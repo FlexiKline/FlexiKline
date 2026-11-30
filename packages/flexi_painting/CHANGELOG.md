@@ -1,4 +1,6 @@
-## 0.2.1
+## 0.3.0
+* Add `LinePainter` with `paintSolid`, `paintDash` and `paintDotted`, which draw a polyline from its vertices and reuse their buffers and path across frames: dashes and dots are computed only inside `bounds` (the clip bounds by default), so cost follows the visible length however far the points lie off the canvas, and each call submits a single `drawRawPoints`.
+* Add `PointBuffer.addDashLine` and `PointBuffer.addDottedLine` so several lines with the same paint share one `drawRawPoints`.
 * Fix `ShapeImage` disposing the bitmap of the previous color while a `LabelPainter` with `capacity` above 1 still cached a span drawing it: it keeps one bitmap per color until `reset` or `dispose`.
 * Reuse the previous layout in `TooltipPainter.paint` when the rows, `style` and constraints equal those of the last call, including a new list with the same content; `TooltipPainter.debugMeasureCount` counts the layouts that were not reused.
 * Keep the outline and shadow paths of `ShapeDecoration`s other than rounded rectangles cached while a label or image moves, by painting the decoration at the origin of a translated canvas.

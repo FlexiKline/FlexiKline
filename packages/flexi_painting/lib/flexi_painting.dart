@@ -34,6 +34,7 @@ export 'src/painters/image_painter.dart';
 export 'src/painters/image_style.dart';
 export 'src/painters/label_painter.dart';
 export 'src/painters/label_style.dart';
+export 'src/painters/line_painter.dart';
 export 'src/painters/point_buffer.dart';
 export 'src/painters/raw_image_span.dart';
 export 'src/painters/text_layout_cache.dart';
