@@ -1,3 +1,7 @@
+## 2.8.3
+* Fix dashed and dotted lines freezing the main thread when their endpoints extrapolate far off screen: dashes are cut only inside the visible area, taken from the new optional `bounds` of `dashPath`, `drawDashPath`, `drawLineType` and `drawLineByConfig`, or from `Canvas.getLocalClipBounds` when omitted.
+* Fix `dashPath` looping forever when the dash intervals do not sum to a positive finite length; it returns an empty path instead.
+
 ## 2.8.2
 * Fix activated indicators being lost on restart in obfuscated or Web release builds: `IIndicatorKey.toString` and its JSON form write a fixed type prefix instead of `runtimeType`.
 * Add `FlexiDrawType.toString`, so the draw type is readable in `Overlay.toString` and logs.

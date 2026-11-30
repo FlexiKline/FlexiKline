@@ -95,6 +95,12 @@ class RecordingCanvas implements Canvas {
     }
   }
 
+  /// 虚线按裁剪区切段; 可设为绘制层的裁剪区, 默认不裁剪。
+  Rect clipBounds = Rect.largest;
+
+  @override
+  Rect getLocalClipBounds() => clipBounds;
+
   /// 文本绘制: 段落实例用来判断缓存是否命中, 矩形用来断言对齐。
   final List<({Paragraph paragraph, Rect rect})> paragraphs = [];
 

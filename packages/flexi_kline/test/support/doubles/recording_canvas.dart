@@ -47,6 +47,10 @@ class RecordingCanvas implements Canvas {
   Iterable<List<Object?>> _argsOf(Symbol member) =>
       invocations.where((i) => i.memberName == member).map((i) => i.positionalArguments);
 
+  /// 虚线按裁剪区切段; 替身不做裁剪, 返回无界区域, 且不计入 [invocations]。
+  @override
+  Rect getLocalClipBounds() => Rect.largest;
+
   @override
   dynamic noSuchMethod(Invocation invocation) {
     invocations.add(invocation);
