@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:flexi_painting/flexi_painting.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -240,6 +241,85 @@ void main() {
       cache.configure(_style(fontSize: 12));
       cache.layout('a');
       expect(TextLayoutCache.debugMissCount, 2);
+    });
+
+    group('debugThrashCount', () {
+      setUp(() => TextLayoutCache.debugThrashCount = 0);
+
+      void draw(TextLayoutCache c, List<String> keys, {int rounds = 3}) {
+        for (var r = 0; r < rounds; r++) {
+          keys.forEach(c.layout);
+        }
+      }
+
+      test('每轮 key 数超过容量时检出, 只提示一次', () {
+        final printed = <String?>[];
+        final original = debugPrint;
+        debugPrint = (message, {wrapWidth}) => printed.add(message);
+        addTearDown(() => debugPrint = original);
+
+        draw(cache, ['a', 'b', 'c']);
+        expect(TextLayoutCache.debugThrashCount, greaterThan(0));
+        expect(printed, hasLength(1));
+        expect(printed.single, contains('capacity: 2'));
+      });
+
+      test('偶发一次刚淘汰又用到: 计数但不提示', () {
+        final printed = <String?>[];
+        final original = debugPrint;
+        debugPrint = (message, {wrapWidth}) => printed.add(message);
+        addTearDown(() => debugPrint = original);
+
+        draw(cache, ['a', 'b', 'c', 'a'], rounds: 1);
+        expect(TextLayoutCache.debugThrashCount, 1);
+        expect(printed, isEmpty);
+      });
+
+      test('容量 1 时快速扫过再扫回: 每个 key 只抖动一次, 不提示', () {
+        final printed = <String?>[];
+        final original = debugPrint;
+        debugPrint = (message, {wrapWidth}) => printed.add(message);
+        addTearDown(() => debugPrint = original);
+        final local = TextLayoutCache()..configure(_style());
+        addTearDown(local.dispose);
+
+        for (final key in ['a', 'b', 'c', 'd', 'c', 'b', 'a']) {
+          local.layout(key);
+        }
+        expect(TextLayoutCache.debugThrashCount, 3);
+        expect(printed, isEmpty);
+      });
+
+      test('容量够用时不检出', () {
+        draw(cache, ['a', 'b']);
+        expect(TextLayoutCache.debugThrashCount, 0);
+      });
+
+      test('每次都是新 key 时不检出', () {
+        draw(cache, ['a', 'b', 'c', 'd', 'e', 'f'], rounds: 1);
+        expect(TextLayoutCache.debugThrashCount, 0);
+      });
+
+      test('来回切换但中间有命中时不检出', () {
+        // 容量 1 的十字线刻度: 在一根蜡烛上停几帧再回到上一根。
+        final local = TextLayoutCache()..configure(_style());
+        addTearDown(local.dispose);
+        for (final key in ['a', 'a', 'b', 'b', 'a', 'a', 'b']) {
+          local.layout(key);
+        }
+        expect(TextLayoutCache.debugThrashCount, 0);
+      });
+
+      test('reset 清掉淘汰记录', () {
+        cache
+          ..layout('a')
+          ..layout('b')
+          ..layout('c')
+          ..reset()
+          ..configure(_style())
+          ..layout('a');
+        expect(TextLayoutCache.debugThrashCount, 0);
+      });
     });
   });
 }

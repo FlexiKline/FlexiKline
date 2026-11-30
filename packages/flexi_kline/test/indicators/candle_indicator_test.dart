@@ -237,20 +237,23 @@ void main() {
       expect(arrow.left, greaterThan(label.left + label.width / 2), reason: '箭头在文字之后');
     });
 
-    testWidgets('同色时跨帧复用同一张图, 主题换色后重建并释放旧图', (tester) async {
+    testWidgets('同色时跨帧复用同一张图, 主题换色后换新图, 旧图保留到 PaintObject 销毁', (tester) async {
       final configuration = _SwitchableConfiguration();
-      await mount(tester, _Candle(), configuration: configuration);
+      final candle = await mount(tester, _Candle(), configuration: configuration);
       await paint(tester);
 
       final first = _arrowOf(await paint(tester));
       expect(_arrowOf(await paint(tester)), same(first));
 
-      // close 与 precision 不变, 只有文字色变: 箭头须随之重建。
+      // close 与 precision 不变, 只有文字色变: 箭头须换成新颜色的图。
       configuration.theme.lastColor = const Color(0xFFFF0000);
       final second = _arrowOf(await paint(tester));
       expect(second, isNot(same(first)));
+      expect(first.debugDisposed, isFalse, reason: '排版缓存可能仍引用旧颜色的 span');
+
+      candle.dispose();
       expect(first.debugDisposed, isTrue);
-      expect(second.debugDisposed, isFalse);
+      expect(second.debugDisposed, isTrue);
     });
 
     testWidgets('PaintObject 销毁时释放箭头图', (tester) async {

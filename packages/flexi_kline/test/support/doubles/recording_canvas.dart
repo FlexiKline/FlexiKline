@@ -51,9 +51,36 @@ class RecordingCanvas implements Canvas {
   @override
   Rect getLocalClipBounds() => Rect.largest;
 
+  /// save / translate / restore 累计的平移; 只跟踪平移, 不支持缩放与旋转。
+  final List<Offset> _translations = [Offset.zero];
+
   @override
   dynamic noSuchMethod(Invocation invocation) {
-    invocations.add(invocation);
+    switch (invocation.memberName) {
+      case #save:
+        _translations.add(_translations.last);
+      case #restore:
+        _translations.removeLast();
+      case #translate:
+        final [dx as double, dy as double] = invocation.positionalArguments;
+        _translations.last += Offset(dx, dy);
+    }
+    invocations.add(_toCanvasSpace(invocation));
     return null;
+  }
+
+  /// 平移下的 drawPath / drawRRect / drawRect 换算回画布坐标后再记录, 断言读到的就是实际落点。
+  Invocation _toCanvasSpace(Invocation invocation) {
+    final offset = _translations.last;
+    if (offset == Offset.zero) return invocation;
+    final [first, ...rest] = invocation.positionalArguments;
+    final shifted = switch (first) {
+      final Path path => path.shift(offset),
+      final RRect rrect => rrect.shift(offset),
+      final Rect rect => rect.shift(offset),
+      _ => null,
+    };
+    if (shifted == null) return invocation;
+    return Invocation.method(invocation.memberName, [shifted, ...rest]);
   }
 }

@@ -261,7 +261,8 @@ void main() {
     test('BubbleBorder: clipPath 用对准后的内轮廓, 含箭头', () {
       const anchor = Offset(100, 100);
       painter.paint(canvas, image, style: bubbleStyle, anchor: anchor, align: Alignment.bottomCenter);
-      expect(calls(), [#drawPath, #save, #clipPath, #drawImageRect, #restore]);
+      // 背景平移画布后在原点绘制, 以便标签移动时复用 BoxPainter 的路径缓存。
+      expect(calls(), [#save, #translate, #drawPath, #restore, #save, #clipPath, #drawImageRect, #restore]);
       final clip = argOf(#clipPath)! as Path;
       expect(clip.getBounds().bottom, anchor.dy);
       expect(clip.contains(anchor + const Offset(0, -0.5)), isTrue);

@@ -14,6 +14,7 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:flutter/painting.dart';
 import 'package:flutter/rendering.dart' show MainAxisAlignment;
 
@@ -49,6 +50,15 @@ final class TooltipPainter implements PaintResource {
   final List<TextPainter> _labelRows = [];
   final List<TextPainter> _valueRows = [];
 
+  /// 上一次的排版结果; 行内容、样式与约束都相同时整卡复用, 不逐行查缓存。
+  ///
+  /// 只有本类会对两个池调 layout, 因此复用期间 [_labelRows] / [_valueRows] 里的 painter 不会被淘汰。
+  _Measured? _measured;
+
+  /// 全部实例累计的整卡排版次数, 复用上一次排版时不增; 只在 debug 下累加, 供计数测试断言。
+  @visibleForTesting
+  static int debugMeasureCount = 0;
+
   TextStyle? _text;
   LabelStyle? _labelStyle;
   LabelStyle? _valueStyle;
@@ -59,6 +69,8 @@ final class TooltipPainter implements PaintResource {
   /// [spacing] 与 [alignment] 的行内排布语义见类文档。
   /// [minContentWidth] / [maxContentWidth] 指内容区宽度, 不含 [padding]; 超出 [maxContentWidth] 时压缩 value 列。
   /// [decoration] 是卡片的背景与边框, 跨帧传同一实例时复用其 BoxPainter; 为 null 时不画。
+  ///
+  /// [infos] 与 [style] 按值与上一次相同且约束不变时, 直接复用上一次的排版。
   ({Rect bounds, List<Rect> rows}) paint(
     Canvas canvas,
     List<TooltipRow> infos, {
@@ -74,11 +86,58 @@ final class TooltipPainter implements PaintResource {
     EdgeInsets padding = EdgeInsets.zero,
   }) {
     if (infos.isEmpty) return (bounds: Rect.zero, rows: const <Rect>[]);
+    final gap = math.max(0.0, spacing);
+    final key = (
+      style: style,
+      gap: gap,
+      alignment: alignment,
+      minContentWidth: minContentWidth,
+      maxContentWidth: maxContentWidth,
+    );
+    final last = _measured;
+    // 按值比较: String 与 TextStyle 的 == 都先判 identical, 调用方每帧新建等值的列表也能命中。
+    final measured = last != null && last.key == key && listEquals(last.rows, infos)
+        ? last
+        : _measured = _measure(infos, key);
+    final (key: _, rows: _, :labelWidth, :valueWidth, :contentWidth, :contentHeight) = measured;
+    final labels = _labelRows;
+    final values = _valueRows;
+
+    final card = align.place(Size(contentWidth + padding.horizontal, contentHeight + padding.vertical), anchor, bounds);
+
+    _decoration.paint(canvas, decoration, card, anchor);
+
+    final rows = <Rect>[];
+    var top = card.top + padding.top;
+    final left = card.left + padding.left;
+    final width = card.width - padding.horizontal;
+    // spaceEvenly 的中缝位置(label 列右缘): 余量平分到两侧; 压缩后余量为负, 中缝贴最宽 label。
+    final seam = labelWidth + math.max(0.0, width - labelWidth - valueWidth - gap) / 2;
+    for (var i = 0; i < infos.length; i++) {
+      final label = labels[i];
+      final value = values[i];
+      final height = math.max(label.height, value.height);
+      // 行内垂直居中; 水平按 alignment 分配余量, gap 始终保底在中缝。
+      final (labelDx, valueDx) = _rowOffsets(alignment, gap, width - label.width - value.width, label.width, seam);
+      label.paint(canvas, Offset(left + labelDx, top + (height - label.height) / 2));
+      value.paint(canvas, Offset(left + valueDx, top + (height - value.height) / 2));
+      rows.add(Rect.fromLTRB(card.left, top, card.right, top + height));
+      top += height;
+    }
+    return (bounds: card, rows: rows);
+  }
+
+  /// 排版各行并定出内容区尺寸, 本帧各行的 painter 留在 [_labelRows] / [_valueRows]。
+  _Measured _measure(List<TooltipRow> infos, _MeasureKey key) {
+    assert(() {
+      debugMeasureCount++;
+      return true;
+    }());
+    final (:style, :gap, :alignment, :minContentWidth, :maxContentWidth) = key;
     _configure(style, infos.length, alignment == MainAxisAlignment.spaceEvenly);
 
     final labels = _labelRows..clear();
     final values = _valueRows..clear();
-    final gap = math.max(0.0, spacing);
     double widest = 0;
     double labelWidth = 0;
     double valueWidth = 0;
@@ -110,28 +169,15 @@ final class TooltipPainter implements PaintResource {
     for (var i = 0; i < infos.length; i++) {
       contentHeight += math.max(labels[i].height, values[i].height);
     }
-    final card = align.place(Size(contentWidth + padding.horizontal, contentHeight + padding.vertical), anchor, bounds);
-
-    _decoration.paint(canvas, decoration, card, anchor);
-
-    final rows = <Rect>[];
-    var top = card.top + padding.top;
-    final left = card.left + padding.left;
-    final width = card.width - padding.horizontal;
-    // spaceEvenly 的中缝位置(label 列右缘): 余量平分到两侧; 压缩后余量为负, 中缝贴最宽 label。
-    final seam = labelWidth + math.max(0.0, width - labelWidth - valueWidth - gap) / 2;
-    for (var i = 0; i < infos.length; i++) {
-      final label = labels[i];
-      final value = values[i];
-      final height = math.max(label.height, value.height);
-      // 行内垂直居中; 水平按 alignment 分配余量, gap 始终保底在中缝。
-      final (labelDx, valueDx) = _rowOffsets(alignment, gap, width - label.width - value.width, label.width, seam);
-      label.paint(canvas, Offset(left + labelDx, top + (height - label.height) / 2));
-      value.paint(canvas, Offset(left + valueDx, top + (height - value.height) / 2));
-      rows.add(Rect.fromLTRB(card.left, top, card.right, top + height));
-      top += height;
-    }
-    return (bounds: card, rows: rows);
+    return (
+      key: key,
+      // 存副本: 调用方之后原地改列表, 下一帧比较的仍是这次排版的内容。
+      rows: List.unmodifiable(infos),
+      labelWidth: labelWidth,
+      valueWidth: valueWidth,
+      contentWidth: contentWidth,
+      contentHeight: contentHeight,
+    );
   }
 
   /// 行内 label / value 的横轴偏移: [free] 是内容区扣除两列后的余量(不小于 [gap]),
@@ -182,6 +228,7 @@ final class TooltipPainter implements PaintResource {
   static Object _span(String text, TextStyle? style) => style == null ? text : TextSpan(text: text, style: style);
 
   void _clearRows() {
+    _measured = null;
     _labelRows.clear();
     _valueRows.clear();
   }
@@ -202,3 +249,21 @@ final class TooltipPainter implements PaintResource {
     _decoration.dispose();
   }
 }
+
+/// 行内容之外决定排版结果的输入, 按记录的 == 比较。
+typedef _MeasureKey = ({
+  TextStyle style,
+  double gap,
+  MainAxisAlignment alignment,
+  double? minContentWidth,
+  double maxContentWidth,
+});
+
+typedef _Measured = ({
+  _MeasureKey key,
+  List<TooltipRow> rows,
+  double labelWidth,
+  double valueWidth,
+  double contentWidth,
+  double contentHeight,
+});

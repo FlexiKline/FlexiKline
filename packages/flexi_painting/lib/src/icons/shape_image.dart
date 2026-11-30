@@ -22,7 +22,8 @@ import 'icon_shape.dart';
 
 /// [shape] 栅格化后的位图缓存, 用作画布标签里的行内 [RawImageSpan]。
 ///
-/// 只缓存当前颜色的一张位图, 换色时释放旧图; 需要多种颜色同时显示时各建一个实例。
+/// 每种颜色一张位图, 保留到 [reset] 或 [dispose]: 标签的排版缓存可能仍持有其他颜色的 span, 换色时不能释放。
+/// 颜色连续变化(如颜色动画)时位图会一直累积, 不适用。[reset] 时引用其 span 的标签也须一并 reset。
 final class ShapeImage implements PaintResource {
   ShapeImage(this.shape, this.size, {this.rasterScale = 4}) : assert(!size.isEmpty), assert(rasterScale > 0);
 
@@ -34,25 +35,20 @@ final class ShapeImage implements PaintResource {
   /// 位图相对 [size] 的倍率; 默认 4, 覆盖到 4x 屏仍清晰。
   final double rasterScale;
 
-  Color? _color;
-  ui.Image? _image;
+  final _images = <Color, ui.Image>{};
 
-  /// [color] 下的位图; 颜色不变时返回同一实例。
-  ui.Image of(Color color) {
-    final cached = _image;
-    if (cached != null && _color == color) return cached;
-    cached?.dispose();
+  /// [color] 下的位图; 同色返回同一实例。
+  ui.Image of(Color color) => _images[color] ??= _rasterize(color);
 
+  ui.Image _rasterize(Color color) {
     final recorder = ui.PictureRecorder();
     shape.paint(Canvas(recorder)..scale(rasterScale), size, color);
     final picture = recorder.endRecording();
     try {
-      _image = picture.toImageSync((size.width * rasterScale).ceil(), (size.height * rasterScale).ceil());
+      return picture.toImageSync((size.width * rasterScale).ceil(), (size.height * rasterScale).ceil());
     } finally {
       picture.dispose();
     }
-    _color = color;
-    return _image!;
   }
 
   /// 以 [size] 占位的行内图片。
@@ -61,9 +57,10 @@ final class ShapeImage implements PaintResource {
 
   @override
   void reset() {
-    _image?.dispose();
-    _image = null;
-    _color = null;
+    for (final image in _images.values) {
+      image.dispose();
+    }
+    _images.clear();
   }
 
   @override

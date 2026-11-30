@@ -35,6 +35,18 @@ final class TextLayoutCache implements PaintResource {
   @visibleForTesting
   static int debugMissCount = 0;
 
+  /// 全部实例累计的抖动次数: 未命中的 key 是自上次命中以来刚被淘汰的。只在 debug 下累加。
+  ///
+  /// 连续未命中期间同一个 key 抖动两次, 说明同一批 key 在池子里轮转、每轮都要重排;
+  /// 每个实例第一次出现这种情况时用 debugPrint 提示一次。
+  @visibleForTesting
+  static int debugThrashCount = 0;
+
+  /// 自上次命中以来被淘汰的 key, 与这段期间已抖动过一次的 key; 只在 debug 下维护。
+  late final _debugEvicted = LinkedHashSet<Object>(equals: _keyEquals, hashCode: _keyHash);
+  late final _debugThrashed = LinkedHashSet<Object>(equals: _keyEquals, hashCode: _keyHash);
+  bool _debugWarned = false;
+
   /// 插入序即使用序: 命中时挪到末尾, 满了淘汰首个。
   ///
   /// 值里带上入池时的 key: 命中后用它重新插入, 而不是调用方本次传入的实例, List key 才能一直保持冻结。
@@ -62,10 +74,23 @@ final class TextLayoutCache implements PaintResource {
     if (entry == null) {
       assert(() {
         debugMissCount++;
+        if (_debugEvicted.remove(key)) _debugReportThrash(key);
         return true;
       }());
       final content = build?.call() ?? key;
-      final painter = _entries.length < capacity ? _create(style) : _entries.remove(_entries.keys.first)!.painter;
+      final TextPainter painter;
+      if (_entries.length < capacity) {
+        painter = _create(style);
+      } else {
+        final evicted = _entries.remove(_entries.keys.first)!;
+        assert(() {
+          _debugEvicted.add(evicted.key);
+          // shortcut: 只记最近 4 倍容量个, 每帧 key 数超过容量 5 倍时会漏报。
+          if (_debugEvicted.length > capacity * 4) _debugEvicted.remove(_debugEvicted.first);
+          return true;
+        }());
+        painter = evicted.painter;
+      }
       // InlineSpan 统一挂在以 style.text 为样式的根 span 下: 子 span 只写差异(如颜色),
       // RawImageSpan 旁边的文字也能继承字号与颜色。
       painter.text = switch (content) {
@@ -74,6 +99,12 @@ final class TextLayoutCache implements PaintResource {
       };
       // 冻结 List key: 调用方之后改动原 List 不会破坏已存条目的哈希。
       entry = (key: key is List ? List.unmodifiable(key) : key, painter: painter);
+    } else {
+      assert(() {
+        _debugEvicted.clear();
+        _debugThrashed.clear();
+        return true;
+      }());
     }
     _entries[entry.key] = entry;
 
@@ -92,12 +123,32 @@ final class TextLayoutCache implements PaintResource {
     ellipsis: style.text.overflow == TextOverflow.ellipsis ? '\u2026' : null,
   );
 
+  void _debugReportThrash(Object key) {
+    debugThrashCount++;
+    // 首次抖动只记下: 指针来回扫过等偶发情况不提示。
+    if (_debugWarned) return;
+    if (_debugThrashed.add(key)) {
+      if (_debugThrashed.length > capacity * 4) _debugThrashed.remove(_debugThrashed.first);
+      return;
+    }
+    _debugWarned = true;
+    debugPrint(
+      'TextLayoutCache(capacity: $capacity) keeps laying out text it just evicted: '
+      'more distinct keys are drawn per frame than it can hold. Raise the capacity of its LabelPainter.',
+    );
+  }
+
   @override
   void reset() {
     for (final entry in _entries.values) {
       entry.painter.dispose();
     }
     _entries.clear();
+    assert(() {
+      _debugEvicted.clear();
+      _debugThrashed.clear();
+      return true;
+    }());
   }
 
   @override

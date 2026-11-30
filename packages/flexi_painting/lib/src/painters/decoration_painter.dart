@@ -77,7 +77,18 @@ final class DecorationPainter implements PaintResource {
       box = _box = source.createBoxPainter(_noop);
     }
     // textDirection 必须给: BorderRadiusDirectional 等方向相关的形状 resolve 时断言非空。
-    box.paint(canvas, body.topLeft, ImageConfiguration(size: body.size, textDirection: TextDirection.ltr));
+    final configuration = ImageConfiguration(size: body.size, textDirection: TextDirection.ltr);
+    if (shape is RoundedRectangleBorder) {
+      // 圆角矩形走 drawRRect, 没有路径缓存可保, 直接按绝对位置画。
+      box.paint(canvas, body.topLeft, configuration);
+    } else {
+      // BoxPainter 以 offset & size 为缓存键: 平移画布后在原点绘制, 标签移动时轮廓与阴影路径仍命中缓存。
+      canvas
+        ..save()
+        ..translate(body.left, body.top);
+      box.paint(canvas, Offset.zero, configuration);
+      canvas.restore();
+    }
     return _shape ?? shape;
   }
 

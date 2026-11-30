@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:ui' as ui;
+
 import 'package:flexi_painting/flexi_painting.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,15 +50,44 @@ void main() {
     expect((bitmap.width, bitmap.height), (15, 19));
   });
 
-  test('换色重建并释放旧图', () {
-    final image = ShapeImage(_Probe(), const Size(5, 6));
+  test('每种颜色一张图, 换色不释放旧图, 换回直接复用', () {
+    final shape = _Probe();
+    final image = ShapeImage(shape, const Size(5, 6));
     addTearDown(image.dispose);
 
     final first = image.of(red);
     final second = image.of(blue);
     expect(second, isNot(same(first)));
-    expect(first.debugDisposed, isTrue);
-    expect(second.debugDisposed, isFalse);
+    expect(first.debugDisposed, isFalse);
+    expect(image.of(red), same(first));
+    expect(shape.paints.map((p) => p.$2), [red, blue], reason: '换回旧色不重画');
+  });
+
+  test('交替颜色时, 排版缓存里旧颜色的 span 仍可绘制', () {
+    final image = ShapeImage(_Probe(), const Size(5, 6));
+    final label = LabelPainter(capacity: 2);
+    addTearDown(() {
+      label.dispose();
+      image.dispose();
+    });
+    const style = LabelStyle(text: TextStyle(fontSize: 12));
+
+    // 第三次以 (1, red) 命中缓存, 绘制首次 build 时的 span。
+    for (final color in const [red, blue, red]) {
+      label.paint(
+        Canvas(ui.PictureRecorder()),
+        (1, color),
+        build: () => TextSpan(
+          children: [
+            const TextSpan(text: '1 '),
+            image.span(color),
+          ],
+        ),
+        style: style,
+        anchor: Offset.zero,
+      );
+    }
+    expect(image.of(red).debugDisposed, isFalse);
   });
 
   test('reset 释放后可继续使用, dispose 释放', () {
@@ -67,8 +98,10 @@ void main() {
 
     final second = image.of(red);
     expect(second, isNot(same(first)), reason: 'reset 后同色也重画');
+    final third = image.of(blue);
     image.dispose();
     expect(second.debugDisposed, isTrue);
+    expect(third.debugDisposed, isTrue, reason: 'dispose 释放所有颜色的图');
   });
 
   test('span 以逻辑尺寸占位, 图片即当前颜色的缓存', () {

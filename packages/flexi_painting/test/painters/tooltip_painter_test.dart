@@ -375,6 +375,37 @@ void main() {
     expect(canvas.invocations.where((i) => i.memberName == #drawDRRect), hasLength(1));
   });
 
+  group('整卡复用', () {
+    test('按值比较: 每帧新建的等值列表复用排版, 原地改内容后重新排版', () {
+      TooltipPainter.debugMeasureCount = 0;
+      final rows = [_row('Open', '1.0'), _row('Close', '2.0')];
+      final first = paint(RecordingCanvas(), rows);
+      expect(paint(RecordingCanvas(), [...rows]).bounds, first.bounds);
+      expect(TooltipPainter.debugMeasureCount, 1, reason: '等值的新列表复用上一次排版');
+
+      rows[1] = _row('Close', '22222.0');
+      expect(paint(RecordingCanvas(), rows).bounds.width, greaterThan(first.bounds.width));
+      expect(TooltipPainter.debugMeasureCount, 2);
+    });
+
+    test('reset 后同一个列表重新排版, 不画已释放的 painter', () {
+      final rows = [_row('Open', '1.0')];
+      paint(RecordingCanvas(), rows);
+      painter.reset();
+
+      final canvas = RecordingCanvas();
+      paint(canvas, rows);
+      expect(_paragraphs(canvas), hasLength(2));
+    });
+
+    test('约束变化时重排: maxContentWidth 收窄后压缩 value 列', () {
+      final rows = [_row('Open', '1234567890.12345')];
+      final wide = paint(RecordingCanvas(), rows);
+      final narrow = paint(RecordingCanvas(), rows, maxContentWidth: wide.bounds.width / 2);
+      expect(narrow.bounds.width, lessThan(wide.bounds.width));
+    });
+  });
+
   test('空列表不画任何东西', () {
     final canvas = RecordingCanvas();
     final card = paint(canvas, const []);

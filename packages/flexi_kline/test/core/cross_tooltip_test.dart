@@ -101,6 +101,36 @@ void main() {
     });
   });
 
+  group('跨帧复用', () {
+    testWidgets('tooltipBuilder 每帧返回内容相同的新列表时, 卡片复用上一帧的排版', (tester) async {
+      await arrange(tester);
+      chart.tooltipBuilder = (model, {prev}) => [
+        TooltipInfo(label: 'Close', value: '${model.close}'),
+        TooltipInfo(label: 'Vol', value: '${model.vol}'),
+      ];
+      // 首帧之后卡片的最小宽度记为首帧实际宽度, 第二帧约束变化会重排一次, 之后稳定。
+      chart.onCrossFollow(focus());
+      paintCross();
+      paintCross();
+
+      TooltipPainter.debugMeasureCount = 0;
+      chart.onCrossFollow(focus() + const Offset(0, 5));
+      paintCross();
+      expect(TooltipPainter.debugMeasureCount, 0);
+    });
+
+    testWidgets('十字线停在同一根蜡烛上时, 第二帧起 Tooltip 不重新排版', (tester) async {
+      await arrange(tester);
+      chart.onCrossFollow(focus());
+      paintCross();
+
+      TextLayoutCache.debugMissCount = 0;
+      chart.onCrossFollow(focus() + const Offset(0, 5));
+      paintCross();
+      expect(TextLayoutCache.debugMissCount, 0);
+    });
+  });
+
   group('卡片装饰', () {
     // Paint 以 float32 存色, 按 ARGB 整数比较。
     Iterable<int> fillColors(RecordingCanvas canvas) => canvas.invocations

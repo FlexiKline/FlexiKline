@@ -1,3 +1,9 @@
+## 0.2.1
+* Fix `ShapeImage` disposing the bitmap of the previous color while a `LabelPainter` with `capacity` above 1 still cached a span drawing it: it keeps one bitmap per color until `reset` or `dispose`.
+* Reuse the previous layout in `TooltipPainter.paint` when the rows, `style` and constraints equal those of the last call, including a new list with the same content; `TooltipPainter.debugMeasureCount` counts the layouts that were not reused.
+* Keep the outline and shadow paths of `ShapeDecoration`s other than rounded rectangles cached while a label or image moves, by painting the decoration at the origin of a translated canvas.
+* Add `TextLayoutCache.debugThrashCount` and a one-time debug warning when a pool keeps laying out text it just evicted, which means its `capacity` is smaller than the keys drawn per frame.
+
 ## 0.2.0
 * Change `TooltipPainter.paint` under `alignment: MainAxisAlignment.spaceEvenly` to size the card like `spaceAround` and align labels right and values left toward the gap, splitting any extra width between both sides; it used to fall back to `spaceBetween` (Breaking Changes).
 

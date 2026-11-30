@@ -49,6 +49,17 @@ void main() {
       expect(canvas.rrectBounds, [body, body.shift(const Offset(10, 0)), body.shift(const Offset(20, 0))]);
     });
 
+    test('非圆角矩形的形状随 body 平移时, BoxPainter 复用同一条轮廓路径', () {
+      final raw = _RawPaths();
+      const decoration = ShapeDecoration(color: _red, shape: _bubble);
+      for (var i = 0; i < 3; i++) {
+        final moved = body.shift(Offset(0, i * 10.0));
+        painter.paint(raw, decoration, moved, moved.bottomCenter);
+      }
+      expect(raw.paths, hasLength(3));
+      expect(raw.paths.every((p) => identical(p, raw.paths.first)), isTrue, reason: '平移不让 BoxPainter 的 rect 缓存失效');
+    });
+
     test('值相等的另一个实例换进来不重建', () {
       final a = ProbeDecoration();
       final b = ProbeDecoration();
@@ -147,4 +158,15 @@ void main() {
     expect(() => painter.paint(canvas, decoration, body, Offset.zero), returnsNormally);
     expect((canvas.invocations.first.positionalArguments[0] as RRect).tlRadius, const Radius.circular(4));
   });
+}
+
+/// 原样记下 drawPath 收到的 Path 实例, 不做坐标换算, 用于判断 BoxPainter 是否复用缓存的路径。
+class _RawPaths implements Canvas {
+  final paths = <Path>[];
+
+  @override
+  void drawPath(Path path, Paint paint) => paths.add(path);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
