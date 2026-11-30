@@ -18,8 +18,9 @@
 /// - Drawing 态点击 → 确认当前指针
 /// - Editing 态点击已有对象 → 切换选中
 /// - Editing 态点击空白 → 确认（提交编辑）
-/// - Exited 态点击 → allowSelectWhenExit 控制是否选中
-/// - Prepared 态点击 → 选中已有对象
+/// - Exited 态 allowSelectWhenExit=false 点击 → 不选中
+///
+/// Exited / Prepared 下点击选中与指标优先级见 `test/view/tap_priority_test.dart`。
 ///
 /// 覆盖边界：覆盖 onTapUp → controller draw API 的分派。
 /// **不覆盖**：绘制对象的具体命中判据（hitTest）、绘制像素。
@@ -169,35 +170,6 @@ void main() {
       expect(controller.drawState, isNotNull);
     });
 
-    testWidgets('Exited 态 allowSelectWhenExit=true → 点击对象选中', (tester) async {
-      final controller = await _pumpNonTouchChart(tester);
-      addTearDown(() => disposeChart(tester, controller));
-      // 默认 allowSelectWhenExit = true。
-
-      final mainRect = controller.mainRect;
-      final lineFrom = Offset(mainRect.left + 20, mainRect.center.dy);
-      final lineTo = Offset(mainRect.left + 100, mainRect.center.dy);
-      drawTestLine(controller, from: lineFrom, to: lineTo);
-      await tester.pump();
-      expect(controller.drawState.isEditing, isTrue);
-
-      // exitDraw 进入 Exited 态（prepareDraw(force:true) 进的是 Prepared）。
-      controller.exitDraw();
-      await tester.pump();
-      expect(controller.drawState.isExited, isTrue);
-
-      // 点击线条位置 → Exited 分支 allowSelectWhenExit=true → hitTest → onDrawSelect。
-      await tester.tapAt(_toGlobal(tester, lineFrom));
-      await tester.pump();
-
-      // 命中时切回 Editing。
-      if (controller.drawState.isEditing) {
-        // hitTest 命中了线条，选中成功。
-        expect(controller.drawState.isEditing, isTrue);
-      }
-      // hitTest 没命中也合法（两点线的命中区域窄），关键是代码路径跑通不崩。
-    });
-
     testWidgets('Exited 态 allowSelectWhenExit=false → 点击不选中', (tester) async {
       final controller = await _pumpNonTouchChart(tester);
       addTearDown(() => disposeChart(tester, controller));
@@ -233,32 +205,6 @@ void main() {
         isTrue,
         reason: 'allowSelectWhenExit=false 时点击不应切入 Editing',
       );
-    });
-
-    testWidgets('Prepared 态点击对象 → 选中', (tester) async {
-      final controller = await _pumpNonTouchChart(tester);
-      addTearDown(() => disposeChart(tester, controller));
-
-      final mainRect = controller.mainRect;
-      final lineFrom = Offset(mainRect.left + 20, mainRect.center.dy);
-      final lineTo = Offset(mainRect.left + 100, mainRect.center.dy);
-      drawTestLine(controller, from: lineFrom, to: lineTo);
-      await tester.pump();
-
-      // 先退出再 prepareDraw 进入 Prepared 态。
-      controller.prepareDraw(force: true);
-      await tester.pump();
-      controller.prepareDraw();
-      await tester.pump();
-      expect(controller.drawState.isPrepared, isTrue, reason: '前置：Prepared 状态');
-
-      // 点击线条位置 → Prepared 分支 → hitTest → onDrawSelect。
-      await tester.tapAt(_toGlobal(tester, lineFrom));
-      await tester.pump();
-
-      // 同 Exited 态：hitTest 命中则进 Editing，没命中也合法。
-      // 重点是 Prepared 分支的代码路径跑通不崩。
-      expect(controller.drawState, isNotNull);
     });
   });
 }

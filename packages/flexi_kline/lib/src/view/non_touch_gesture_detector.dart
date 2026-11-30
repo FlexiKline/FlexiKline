@@ -351,31 +351,24 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
           }
           return;
         case Exited():
-          if (controller.drawConfig.allowSelectWhenExit) {
-            final object = controller.hitTestDrawObject(details.localPosition);
-            if (object != null) {
-              logd('onTapUp draw(exited) select object:$object');
-              controller.onDrawSelect(object);
-              return;
-            }
-          }
-          break;
         case Prepared():
-          final object = controller.hitTestDrawObject(details.localPosition);
-          if (object != null) {
-            logd('onTapUp draw(prepared) select object:$object');
-            controller.onDrawSelect(object);
-            return;
-          }
           break;
       }
     }
 
-    // 这里检测是否命中指标图定制位置
-    final ret = controller.onTap(details.localPosition);
-    if (ret) {
+    // 指标控件(如最后价标签)先于绘制对象选中, 避免被命中区较大的绘制对象遮挡。
+    if (controller.onTap(details.localPosition)) {
       logd('onTapUp handled! :$details');
       return;
+    }
+
+    if (controller.isDrawVisible) {
+      final selectable = drawState is Prepared || (drawState is Exited && controller.drawConfig.allowSelectWhenExit);
+      final object = selectable ? controller.hitTestDrawObject(details.localPosition) : null;
+      if (object != null) {
+        logd('onTapUp draw select object:$object');
+        controller.onDrawSelect(object);
+      }
     }
   }
 
