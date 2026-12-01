@@ -32,13 +32,9 @@ const _frames = 500;
 /// 取各轮最小值: 预热、GC 与调度只会让某轮变慢。
 const _rounds = 7;
 
-final _paint = Paint()
-  ..color = const Color(0xFF000000)
-  ..strokeWidth = 1
-  ..style = PaintingStyle.stroke;
-
-/// 像指标那样跨帧持有一个实例。
-final _line = LinePainter();
+/// 像指标那样跨帧持有实例, 样式在首次绘制时取值。
+final _dash = LinePainter(style: () => const LineStyle.dashed(color: Color(0xFF000000)));
+final _dotted = LinePainter(style: () => const LineStyle.dotted(color: Color(0xFF000000)));
 
 double _lineLength(int days) => days * 1440 * 8.0;
 
@@ -67,7 +63,7 @@ void main() {
     ];
     final us = _measure((canvas) {
       for (final line in lines) {
-        _line.paintDash(canvas, line, _paint);
+        _dash.paint(canvas, line);
       }
     });
     debugPrint('visible 12 x 377px: ${us.toStringAsFixed(1)}µs');
@@ -82,7 +78,7 @@ void main() {
       ];
       final us = _measure((canvas) {
         for (final line in lines) {
-          _line.paintDash(canvas, line, _paint);
+          _dash.paint(canvas, line);
         }
       });
       debugPrint('fib 12 lines, $days days: ${us.toStringAsFixed(1)}µs');
@@ -92,11 +88,35 @@ void main() {
     test('矩形虚线边框, 跨度 $days 天', () {
       final left = 377 - _lineLength(days);
       final rect = [Offset(left, 50), const Offset(300, 50), const Offset(300, 250), Offset(left, 250)];
-      final us = _measure((canvas) => _line.paintDash(canvas, rect, _paint, close: true));
+      final us = _measure((canvas) => _dash.paint(canvas, rect, close: true));
       debugPrint('rect, $days days: ${us.toStringAsFixed(1)}µs');
       expect(us, lessThan(50));
     });
   }
+
+  test('10 条横向实线网格: 逐条新建 Path / paintSegments 一次提交', () {
+    final paint = Paint()
+      ..color = const Color(0xFF000000)
+      ..style = PaintingStyle.stroke;
+    final perLine = _measure((canvas) {
+      for (var i = 1; i <= 10; i++) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(0, i * 27.0)
+            ..lineTo(377, i * 27.0),
+          paint,
+        );
+      }
+    });
+    final grid = [
+      for (var i = 1; i <= 10; i++) ...[Offset(0, i * 27.0), Offset(377, i * 27.0)],
+    ];
+    final solid = LinePainter(style: () => const LineStyle.solid(color: Color(0xFF000000)));
+    final segments = _measure((canvas) => solid.paintSegments(canvas, grid));
+    debugPrint(
+      'grid 10 lines / per-line path: ${perLine.toStringAsFixed(1)}µs, paintSegments: ${segments.toStringAsFixed(1)}µs',
+    );
+  });
 
   test('斐波那契 12 条点线, 跨度 30 天', () {
     final left = 377 - _lineLength(30);
@@ -105,7 +125,7 @@ void main() {
     ];
     final us = _measure((canvas) {
       for (final line in lines) {
-        _line.paintDotted(canvas, line, _paint);
+        _dotted.paint(canvas, line);
       }
     });
     debugPrint('fib 12 dotted lines, 30 days: ${us.toStringAsFixed(1)}µs');

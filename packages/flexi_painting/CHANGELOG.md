@@ -1,5 +1,10 @@
 ## 0.3.0
-* Add `LinePainter` with `paintSolid`, `paintDash` and `paintDotted`, which draw a polyline from its vertices and reuse their buffers and path across frames: dashes and dots are computed only inside `bounds` (the clip bounds by default), so cost follows the visible length however far the points lie off the canvas, and each call submits a single `drawRawPoints`.
+* Add `LinePainter` and `LineStyle` (built from a `LinePattern`, or through `LineStyle.solid`, `dashed` and `dotted`) to draw a polyline from its vertices, reusing its paint, shader, buffers and path across frames: dashes and dots are computed only inside `bounds` (the clip bounds by default), so cost follows the visible length however far the points lie off the canvas, and each call submits a single draw.
+* Add `LinePainter.paintSegments` to draw separate segments (grid lines, crosshairs, a line with a gap) in one draw call.
+* Add `AreaPainter` and `AreaStyle` to fill the area between a polyline and a baseline, a band between two polylines, or a polygon, reusing its paint, shader and path.
+* Let `LinePainter` and `AreaPainter` take a `style` function that is read on the first paint and again after `reset`, so per-frame calls pass only geometry; `paintWith` and the `...With` methods take a style per call for styles that follow the data, and a `null` style skips drawing.
+* Add `belowColor` and `belowGradient` to `LineStyle` and `AreaStyle`: passing `split` colors each side of that line separately with one draw call, and shaders are reused while the reference rect and split stay the same.
+* Add `PaintResourceList` to create painters lazily per index when their count follows the configuration.
 * Add `PointBuffer.addDashLine` and `PointBuffer.addDottedLine` so several lines with the same paint share one `drawRawPoints`.
 * Fix `ShapeImage` disposing the bitmap of the previous color while a `LabelPainter` with `capacity` above 1 still cached a span drawing it: it keeps one bitmap per color until `reset` or `dispose`.
 * Reuse the previous layout in `TooltipPainter.paint` when the rows, `style` and constraints equal those of the last call, including a new list with the same content; `TooltipPainter.debugMeasureCount` counts the layouts that were not reused.

@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:typed_data';
 import 'dart:ui';
 
 /// 记录绘制调用的 [Canvas] 替身。
@@ -79,4 +80,39 @@ class RecordingCanvas implements Canvas {
     if (shifted == null) return invocation;
     return Invocation.method(invocation.memberName, [shifted, ...rest]);
   }
+}
+
+/// 裁剪区固定为 (0, 0, 100, 100) 的记录画布, 供跨调用复用缓冲与 Path 的 Painter 测试使用。
+///
+/// 记录时复制坐标与路径, 断言读到的是调用当时的内容; Paint 只记录引用, 读属性要在下次绘制前。
+class ClippedCanvas extends RecordingCanvas {
+  /// 每次 drawPath 收到的原始 Path, 用来断言复用的是同一个对象。
+  final List<Path> rawPaths = [];
+
+  @override
+  Rect getLocalClipBounds() => const Rect.fromLTRB(0, 0, 100, 100);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    final args = invocation.positionalArguments;
+    if (invocation.memberName == #drawRawPoints) {
+      final points = Float32List.fromList(args[1] as Float32List);
+      return super.noSuchMethod(Invocation.method(#drawRawPoints, [args[0], points, args[2]]));
+    }
+    if (invocation.memberName == #drawPath) {
+      final path = args[0] as Path;
+      rawPaths.add(path);
+      return super.noSuchMethod(Invocation.method(#drawPath, [Path.from(path), args[1]]));
+    }
+    return super.noSuchMethod(invocation);
+  }
+
+  List<(PointMode, Float32List, Paint)> get rawPoints => [
+    for (final i in invocations.where((i) => i.memberName == #drawRawPoints))
+      (
+        i.positionalArguments[0] as PointMode,
+        i.positionalArguments[1] as Float32List,
+        i.positionalArguments[2] as Paint,
+      ),
+  ];
 }

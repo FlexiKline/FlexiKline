@@ -15,85 +15,315 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import '../foundation/paint_resource.dart';
 import 'point_buffer.dart';
+import 'shading.dart';
+import 'style_source.dart';
+
+/// 线型。
+enum LinePattern { solid, dashed, dotted }
 
 const _defaultDashes = <double>[5, 3];
 
-/// 按线型沿折线画线, 跨帧持有坐标缓冲与 Path, 稳态零分配; 不修改传入的 [Paint]。
+/// 线的样式: 实线、虚线或点线; 不可变, 按值比较。
 ///
-/// 虚线和点线只计算 `bounds` 内的部分, 坐标远在画布外时耗时也只随可见长度增长。`bounds` 为画布
-/// 局部坐标, 为空时取当前裁剪区; 两种情况都按线宽外扩, 避免边缘的线段被截掉一半。
-/// 同一画笔的多条虚线要合并成一次提交时, 直接用 [PointBuffer.addDashLine]。
+/// 着色: [color] 与 [gradient] 至少一个不为空, [gradient] 不为空时覆盖 [color], 铺在绘制时的参照矩形上。
+/// [belowColor] / [belowGradient] 是分界线下方的着色, 只在绘制时传了 split 才生效(涨跌分色);
+/// 分色时线型不变, 只换颜色, 且两侧的渐变只能是 [LinearGradient]。
+@immutable
+final class LineStyle {
+  /// 按 [pattern] 构造, 用于线型来自配置的场景; 与线型无关的参数被忽略, 不参与比较:
+  /// [dashes] 只用于虚线(为空时取 `[5, 3]`), [spacing] 只用于点线, [join] 只用于实线, 点线固定为圆点端点。
+  const LineStyle({
+    required this.pattern,
+    this.color,
+    this.gradient,
+    this.belowColor,
+    this.belowGradient,
+    this.width = 1,
+    List<double>? dashes,
+    double? spacing,
+    StrokeCap cap = StrokeCap.butt,
+    StrokeJoin join = StrokeJoin.miter,
+  }) : dashes = pattern == LinePattern.dashed ? dashes ?? _defaultDashes : null,
+       spacing = pattern == LinePattern.dotted ? spacing : null,
+       cap = pattern == LinePattern.dotted ? StrokeCap.round : cap,
+       join = pattern == LinePattern.solid ? join : StrokeJoin.miter,
+       assert(color != null || gradient != null);
+
+  const LineStyle.solid({
+    Color? color,
+    Gradient? gradient,
+    Color? belowColor,
+    Gradient? belowGradient,
+    double width = 1,
+    StrokeCap cap = StrokeCap.butt,
+    StrokeJoin join = StrokeJoin.miter,
+  }) : this(
+         pattern: LinePattern.solid,
+         color: color,
+         gradient: gradient,
+         belowColor: belowColor,
+         belowGradient: belowGradient,
+         width: width,
+         cap: cap,
+         join: join,
+       );
+
+  /// 跨转角的虚线段拆成两段, 转角处没有 join。
+  const LineStyle.dashed({
+    Color? color,
+    Gradient? gradient,
+    Color? belowColor,
+    Gradient? belowGradient,
+    double width = 1,
+    List<double> dashes = _defaultDashes,
+    StrokeCap cap = StrokeCap.butt,
+  }) : this(
+         pattern: LinePattern.dashed,
+         color: color,
+         gradient: gradient,
+         belowColor: belowColor,
+         belowGradient: belowGradient,
+         width: width,
+         dashes: dashes,
+         cap: cap,
+       );
+
+  /// 点的直径为 [width], 固定为圆点。
+  const LineStyle.dotted({
+    Color? color,
+    Gradient? gradient,
+    Color? belowColor,
+    Gradient? belowGradient,
+    double width = 1,
+    double? spacing,
+  }) : this(
+         pattern: LinePattern.dotted,
+         color: color,
+         gradient: gradient,
+         belowColor: belowColor,
+         belowGradient: belowGradient,
+         width: width,
+         spacing: spacing,
+       );
+
+  final LinePattern pattern;
+
+  final Color? color;
+  final Gradient? gradient;
+  final Color? belowColor;
+  final Gradient? belowGradient;
+  final double width;
+  final StrokeCap cap;
+  final StrokeJoin join;
+
+  /// 虚线的实段与空段交替长度; 实线与点线为 null。
+  final List<double>? dashes;
+
+  /// 点线相邻圆心的距离, 为空时取线宽的 3 倍(线宽小于 1 按 1 计); 实线与虚线为 null。
+  final double? spacing;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LineStyle &&
+          pattern == other.pattern &&
+          color == other.color &&
+          gradient == other.gradient &&
+          belowColor == other.belowColor &&
+          belowGradient == other.belowGradient &&
+          width == other.width &&
+          cap == other.cap &&
+          join == other.join &&
+          listEquals(dashes, other.dashes) &&
+          spacing == other.spacing;
+
+  @override
+  int get hashCode => Object.hash(
+    pattern,
+    color,
+    gradient,
+    belowColor,
+    belowGradient,
+    width,
+    cap,
+    join,
+    dashes == null ? null : Object.hashAll(dashes!),
+    spacing,
+  );
+}
+
+/// 画折线或一组独立线段, 跨帧持有 Paint、shader、坐标缓冲与 Path, 稳态零分配。
+///
+/// [paint] 画一条连续折线, 实线转角有 join; [paintSegments] 画互不相连的线段(网格线、十字线、中间留空的价格线),
+/// 全部线段一次提交。
+///
+/// 样式由构造时的 style 在首次绘制时取值, [reset] 后的下一次绘制重新取值; 取到 null 时不画,
+/// 取到的样式与上次相等时继续复用 Paint 与 shader。样式随数据逐帧变化时用 `...With` 系列;
+/// 一个实例只走其中一种, 交替使用会让缓存反复重建。
+///
+/// 虚线和点线只计算 bounds 内的部分, 坐标远在画布外时耗时也只随可见长度增长; bounds 为空时取当前裁剪区,
+/// 两种情况都按线宽外扩, 避免边缘的线段被截掉一半。渐变与分色铺在 shaderRect 上, 为空时依次取 bounds、裁剪区。
 final class LinePainter implements PaintResource {
-  final _segments = PointBuffer();
-  final _dots = PointBuffer();
+  LinePainter({LineStyle? Function()? style}) : _source = StyleSource(style);
+
+  final StyleSource<LineStyle> _source;
+  final _paint = Paint()..style = PaintingStyle.stroke;
+  final _shading = Shading();
+  final _points = PointBuffer();
   final _path = Path();
 
-  /// 沿 [points] 画实线, 转角带 join; 多于两个点时走 drawPath, 描边还是填充由 [Paint.style] 决定。
-  void paintSolid(Canvas canvas, List<Offset> points, Paint paint, {bool close = false}) {
+  /// [paintSegments] 逐段切虚线、点线时复用的两点列表, 不为每条线段分配。
+  final _pair = [Offset.zero, Offset.zero];
+
+  /// 已写进 [_paint] 的样式。
+  LineStyle? _applied;
+
+  /// 用构造时的 style 沿 [points] 画一条折线; [close] 时末点接回首点, 传 [split] 时按样式的下方着色分色。
+  void paint(Canvas canvas, List<Offset> points, {bool close = false, Rect? bounds, Rect? shaderRect, double? split}) {
+    assert(_source.hasResolver, 'LinePainter.paint needs a style function; use paintWith instead.');
+    final style = _source.value;
+    if (style != null) _paintLine(canvas, points, style, close, bounds, shaderRect, split);
+  }
+
+  /// 用 [style] 沿 [points] 画线, 与上次相等时复用 Paint 与 shader; 其余参数同 [paint]。
+  void paintWith(
+    Canvas canvas,
+    List<Offset> points,
+    LineStyle style, {
+    bool close = false,
+    Rect? bounds,
+    Rect? shaderRect,
+    double? split,
+  }) => _paintLine(canvas, points, style, close, bounds, shaderRect, split);
+
+  /// 用构造时的 style 画一组独立线段: [points] 两两一组, 每组一条线段, 末尾落单的点被忽略; 其余参数同 [paint]。
+  ///
+  /// 线段之间没有 join, 虚线与点线的相位在每条线段起点重新开始。
+  void paintSegments(Canvas canvas, List<Offset> points, {Rect? bounds, Rect? shaderRect, double? split}) {
+    assert(_source.hasResolver, 'LinePainter.paintSegments needs a style function; use paintSegmentsWith instead.');
+    final style = _source.value;
+    if (style != null) _paintSegments(canvas, points, style, bounds, shaderRect, split);
+  }
+
+  /// 用 [style] 画 [paintSegments] 的线段, 与上次相等时复用 Paint 与 shader。
+  void paintSegmentsWith(
+    Canvas canvas,
+    List<Offset> points,
+    LineStyle style, {
+    Rect? bounds,
+    Rect? shaderRect,
+    double? split,
+  }) => _paintSegments(canvas, points, style, bounds, shaderRect, split);
+
+  void _paintSegments(
+    Canvas canvas,
+    List<Offset> points,
+    LineStyle style,
+    Rect? bounds,
+    Rect? shaderRect,
+    double? split,
+  ) {
     if (points.length < 2) return;
-    if (points.length == 2 && !close) {
-      canvas.drawLine(points[0], points[1], paint);
-    } else {
-      _path
-        ..reset()
-        ..addPolygon(points, close);
-      canvas.drawPath(_path, paint);
+    _prepare(canvas, style, shaderRect ?? bounds, split);
+    switch (style.pattern) {
+      case LinePattern.solid:
+        for (var i = 0; i + 1 < points.length; i += 2) {
+          final a = points[i], b = points[i + 1];
+          _points.addSegment(a.dx, a.dy, b.dx, b.dy);
+        }
+        _points.flush(canvas, ui.PointMode.lines, _paint);
+      case LinePattern.dashed:
+        final visible = _visible(canvas, bounds, style.width);
+        for (var i = 0; i + 1 < points.length; i += 2) {
+          _pair[0] = points[i];
+          _pair[1] = points[i + 1];
+          _points.addDashLine(_pair, style.dashes!, visible);
+        }
+        _points.flush(canvas, ui.PointMode.lines, _paint);
+      case LinePattern.dotted:
+        final visible = _visible(canvas, bounds, style.width);
+        final step = _dotSpacing(style);
+        for (var i = 0; i + 1 < points.length; i += 2) {
+          _pair[0] = points[i];
+          _pair[1] = points[i + 1];
+          _points.addDottedLine(_pair, step, visible);
+        }
+        _points.flush(canvas, ui.PointMode.points, _paint);
     }
   }
 
-  /// 沿 [points] 画虚线, [dashes] 为实段与空段的交替长度, 为空时取 `[5, 3]`。
-  ///
-  /// 全部实段一次 drawRawPoints 画完, 端点样式取 [Paint.strokeCap]; 跨转角的实段拆成两段,
-  /// 转角处没有 join。
-  void paintDash(
+  void _paintLine(
     Canvas canvas,
     List<Offset> points,
-    Paint paint, {
-    List<double>? dashes,
-    bool close = false,
+    LineStyle style,
+    bool close,
     Rect? bounds,
-  }) {
+    Rect? shaderRect,
+    double? split,
+  ) {
     if (points.length < 2) return;
-    _segments.addDashLine(points, dashes ?? _defaultDashes, _visible(canvas, bounds, paint), close: close);
-    _segments.flush(canvas, ui.PointMode.lines, paint);
+    _prepare(canvas, style, shaderRect ?? bounds, split);
+    switch (style.pattern) {
+      case LinePattern.solid:
+        if (points.length == 2 && !close) {
+          canvas.drawLine(points[0], points[1], _paint);
+        } else {
+          _path
+            ..reset()
+            ..addPolygon(points, close);
+          canvas.drawPath(_path, _paint);
+        }
+      case LinePattern.dashed:
+        _points.addDashLine(points, style.dashes!, _visible(canvas, bounds, style.width), close: close);
+        _points.flush(canvas, ui.PointMode.lines, _paint);
+      case LinePattern.dotted:
+        _points.addDottedLine(points, _dotSpacing(style), _visible(canvas, bounds, style.width), close: close);
+        _points.flush(canvas, ui.PointMode.points, _paint);
+    }
   }
 
-  /// 沿 [points] 每隔 [spacing] 画一个点, [spacing] 为相邻圆心的距离, 为空时取线宽的 3 倍(线宽小于 1 按 1 计)。
-  ///
-  /// 点的直径为线宽, [Paint.strokeCap] 为 round 时是圆点, 否则是方点。
-  void paintDotted(
-    Canvas canvas,
-    List<Offset> points,
-    Paint paint, {
-    double? spacing,
-    bool close = false,
-    Rect? bounds,
-  }) {
-    if (points.length < 2) return;
-    final step = spacing ?? math.max(paint.strokeWidth, 1.0) * 3;
-    _dots.addDottedLine(points, step, _visible(canvas, bounds, paint), close: close);
-    _dots.flush(canvas, ui.PointMode.points, paint);
+  /// 样式变化时更新 Paint 与着色, 再按参照矩形与分界线设置 shader。
+  void _prepare(Canvas canvas, LineStyle style, Rect? shaderRect, double? split) {
+    final applied = _applied;
+    if (!identical(style, applied)) {
+      _applied = style;
+      // 值相等也换成新实例: 调用方之后持续传它时走 identical 快路径。
+      if (style != applied) {
+        _paint
+          ..strokeWidth = style.width
+          ..strokeCap = style.cap
+          ..strokeJoin = style.join;
+        _shading.update(style.color, style.gradient, style.belowColor, style.belowGradient);
+      }
+    }
+    _shading.apply(_paint, canvas, shaderRect, split);
   }
 
-  static Rect _visible(Canvas canvas, Rect? bounds, Paint paint) =>
-      (bounds ?? canvas.getLocalClipBounds()).inflate(paint.strokeWidth);
+  static double _dotSpacing(LineStyle style) => style.spacing ?? math.max(style.width, 1.0) * 3;
 
+  static Rect _visible(Canvas canvas, Rect? bounds, double width) =>
+      (bounds ?? canvas.getLocalClipBounds()).inflate(width);
+
+  /// 样式过期, 下次 [paint] 重新取值; 清空缓冲与 Path, Paint 与 shader 留到取值后比较。
   @override
   void reset() {
-    _segments.reset();
-    _dots.reset();
+    _source.invalidate();
+    _points.reset();
     _path.reset();
   }
 
-  /// 归还缓冲内存; 之后仍可继续使用, 会按最小容量重新分配。
+  /// 归还缓冲内存并丢弃 shader; 之后仍可继续使用, 会按最小容量重新分配。
   @override
   void dispose() {
-    _segments.dispose();
-    _dots.dispose();
+    _source.invalidate();
+    _applied = null;
+    _shading.reset();
+    _points.dispose();
     _path.reset();
   }
 }
