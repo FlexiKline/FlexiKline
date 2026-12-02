@@ -26,7 +26,7 @@ class FibRetracementDrawObject extends DrawObject {
   static FibonacciDrawParam get drawParam => DrawToolsConfig.instance.fibRetracement;
 
   /// 默认 11 个比率, 留余量给自定义比率。
-  late final _labels = own(LabelPainter(capacity: 16));
+  late final _labels = own(LabelPainter(capacity: 16, style: () => drawParam.fibText.toLabelStyle()));
   final _fill = Paint()..style = PaintingStyle.fill;
 
   @override
@@ -94,7 +94,6 @@ class FibRetracementDrawObject extends DrawObject {
     Offset start, end;
 
     // 各比率颜色不同: 颜色进 key 与 span, 样式共用一份, 否则每画一个比率就清一次缓存。
-    final style = fibText.toLabelStyle();
     final txtOffsetDx = dxLen >= 0 ? A.dx : B.dx;
 
     for (final rate in fibRates) {
@@ -131,7 +130,6 @@ class FibRetracementDrawObject extends DrawObject {
             text: '$rate(${formatValueTicksText(value, precision: precision)})',
             style: TextStyle(color: textColor),
           ),
-          style: style,
           anchor: Offset(txtOffsetDx, dy),
           align: Alignment.centerRight,
         );

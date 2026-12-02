@@ -68,19 +68,15 @@ void main() {
     double? minContentWidth,
     double maxContentWidth = double.infinity,
     ShapeDecoration? decoration = _decoration,
-  }) => painter.paint(
+  }) => painter.paintWith(
     canvas,
     rows,
-    style: _style,
+    TooltipStyle(text: _style, spacing: 8, alignment: alignment, decoration: decoration, padding: _padding),
     anchor: anchor,
     align: align,
     bounds: bounds,
-    spacing: 8,
-    alignment: alignment,
     minContentWidth: minContentWidth,
     maxContentWidth: maxContentWidth,
-    decoration: decoration,
-    padding: _padding,
   );
 
   test('卡片宽为最宽一行 label + spacing + value + padding, 各行横向撑满卡片', () {
@@ -193,13 +189,11 @@ void main() {
       final canvas = RecordingCanvas();
       final p = TooltipPainter();
       addTearDown(p.dispose);
-      p.paint(
+      p.paintWith(
         canvas,
         [_row('A', 'aaaa bb cccccc d')],
-        style: _style,
+        TooltipStyle(text: _style, spacing: 8, alignment: alignment),
         anchor: Offset.zero,
-        spacing: 8,
-        alignment: alignment,
         maxContentWidth: 60,
       );
       final lines = _paragraphs(canvas)[1].computeLineMetrics();
@@ -412,5 +406,65 @@ void main() {
     expect(card.bounds, Rect.zero);
     expect(card.rows, isEmpty);
     expect(canvas.invocations, isEmpty);
+  });
+
+  group('构造时的样式', () {
+    test('style 只在首次绘制时取值, reset 后下一次绘制重新取值', () {
+      var current = const TooltipStyle(text: _style, spacing: 8, padding: _padding);
+      var resolves = 0;
+      final local = TooltipPainter(
+        style: () {
+          resolves++;
+          return current;
+        },
+      );
+      addTearDown(local.dispose);
+      final rows = [_row('Open', '100')];
+
+      final first = local.paint(RecordingCanvas(), rows, anchor: Offset.zero).bounds;
+      current = const TooltipStyle(text: _style, spacing: 8, padding: EdgeInsets.all(10));
+      expect(local.paint(RecordingCanvas(), rows, anchor: Offset.zero).bounds, first, reason: 'reset 前沿用旧样式');
+      expect(resolves, 1);
+
+      local.reset();
+      final next = local.paint(RecordingCanvas(), rows, anchor: Offset.zero).bounds;
+      expect(next.size, first.size + const Offset(12, 12));
+      expect(resolves, 2);
+    });
+
+    test('没有 style 时 paint 断言失败', () {
+      expect(() => painter.paint(RecordingCanvas(), [_row('a', 'b')], anchor: Offset.zero), throwsAssertionError);
+    });
+  });
+
+  group('TooltipStyle', () {
+    const base = TooltipStyle(text: _style, spacing: 8, decoration: _decoration, padding: _padding);
+
+    test('默认值', () {
+      const style = TooltipStyle();
+      expect(style.text, const TextStyle());
+      expect(style.spacing, 0);
+      expect(style.alignment, MainAxisAlignment.spaceBetween);
+      expect(style.decoration, isNull);
+      expect(style.padding, EdgeInsets.zero);
+    });
+
+    final variants = <String, TooltipStyle>{
+      'text': base.copyWith(text: const TextStyle(fontSize: 11)),
+      'spacing': base.copyWith(spacing: 9),
+      'alignment': base.copyWith(alignment: MainAxisAlignment.start),
+      'decoration': base.copyWith(decoration: const ShapeDecoration(shape: RoundedRectangleBorder())),
+      'padding': base.copyWith(padding: EdgeInsets.zero),
+    };
+    for (final MapEntry(:key, :value) in variants.entries) {
+      test('$key 变化时不等', () => expect(base == value, isFalse));
+    }
+
+    test('copyWith 不传参: 新实例, 相等且哈希相同', () {
+      final copy = base.copyWith();
+      expect(identical(copy, base), isFalse);
+      expect(copy, base);
+      expect(copy.hashCode, base.hashCode);
+    });
   });
 }

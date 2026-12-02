@@ -23,7 +23,7 @@ class PriceLineDrawObject extends DrawObject {
 
   static PriceLineDrawParam get drawParam => DrawToolsConfig.instance.priceLine;
 
-  late final _label = own(LabelPainter());
+  late final _label = own(LabelPainter(style: () => (drawParam.priceText ?? ticksTextConfig).toLabelStyle()));
 
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
@@ -72,7 +72,6 @@ class PriceLineDrawObject extends DrawObject {
         canvas,
         (value, precision),
         build: () => formatValueTicksText(value, precision: precision),
-        style: (drawParam.priceText ?? ticksTextConfig).toLabelStyle(),
         anchor: Offset(first.dx + margin.left, first.dy - margin.bottom),
         align: Alignment.bottomLeft,
       );

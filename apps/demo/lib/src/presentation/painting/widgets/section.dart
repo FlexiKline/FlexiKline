@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 /// 示例画笔: 用 own() 跨帧持有绘制资源, 只依赖 flexi_painting。
 ///
 /// 实例由 [PaintingSection] 创建并持有一份, 不随 build 重建(重建会丢掉缓存), 退出时 [dispose];
-/// 自身状态变化调 [markNeedsPaint] 重绘, 配色变化时自动重绘。
+/// 自身状态变化调 [markNeedsPaint] 重绘; 配色变化时 reset 已登记的资源并重绘, 构造时传入样式取值函数的
+/// Painter 下一帧按新配色重新取值。
 abstract class SectionPainter extends CustomPainter with PaintResourceOwner {
   SectionPainter({Listenable? repaint}) : this._(_Repaint(), repaint);
 
@@ -22,7 +23,9 @@ abstract class SectionPainter extends CustomPainter with PaintResourceOwner {
     final first = _colors == null;
     _colors = value;
     _byColors.clear();
-    if (!first) markNeedsPaint();
+    if (first) return;
+    resetResources();
+    markNeedsPaint();
   }
 
   final _byColors = <Object, Object>{};

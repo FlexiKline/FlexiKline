@@ -26,9 +26,9 @@ class LabelCacheSection extends StatelessWidget {
 }
 
 class _LabelCachePainter extends SectionPainter {
-  late final _price = own(LabelPainter());
-  late final _clipped = own(LabelPainter());
-  late final _counter = own(LabelPainter());
+  late final _price = own(LabelPainter(style: () => _priceStyle));
+  late final _clipped = own(LabelPainter(style: () => _clippedStyle));
+  late final _counter = own(LabelPainter(style: () => _plainStyle));
 
   /// 底部一行的词各占一个排版槽, 容量覆盖同帧的全部词。
   late final _words = own(TextLayoutCache(capacity: _wordList.length));
@@ -83,20 +83,18 @@ class _LabelCachePainter extends SectionPainter {
         _builds++;
         return value.toStringAsFixed(1);
       },
-      style: _priceStyle,
       anchor: const Offset(0, 36),
       align: Alignment.centerLeft,
     );
     _clipped.paint(
       canvas,
       'a long label limited by maxWidth',
-      style: _clippedStyle,
       anchor: Offset(size.width, 36),
       align: Alignment.centerRight,
     );
     // 计数在 paint 期才变, 画在画布上才能与本帧一致。
     final builds = _builds;
-    _counter.paint(canvas, builds, build: () => 'build 调用 $builds 次', style: _plainStyle, anchor: Offset.zero);
+    _counter.paint(canvas, builds, build: () => 'build 调用 $builds 次', anchor: Offset.zero);
 
     _words.configure(_plainStyle);
     var x = 0.0;

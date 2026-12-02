@@ -74,16 +74,16 @@ void main() {
 
     // 第三次以 (1, red) 命中缓存, 绘制首次 build 时的 span。
     for (final color in const [red, blue, red]) {
-      label.paint(
+      label.paintWith(
         Canvas(ui.PictureRecorder()),
         (1, color),
+        style,
         build: () => TextSpan(
           children: [
             const TextSpan(text: '1 '),
             image.span(color),
           ],
         ),
-        style: style,
         anchor: Offset.zero,
       );
     }

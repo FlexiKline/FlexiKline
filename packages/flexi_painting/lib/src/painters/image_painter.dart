@@ -14,19 +14,24 @@
 
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import '../foundation/paint_resource.dart';
 import 'decoration_painter.dart';
-import 'image_style.dart';
+import 'style_source.dart';
 
 /// 带背景与边框的图片绘制器。
 ///
 /// 不持有 image: ui.Image 的加载与释放归调用方, 且须在绘制完成后才释放。跨帧只持有装饰的 BoxPainter。
+/// 样式由构造时的 style 在首次绘制时取值, [reset] 后的下一次绘制重新取值; 样式随数据逐帧变化时用 [paintWith]。
 final class ImagePainter implements PaintResource {
+  ImagePainter({ImageStyle Function()? style}) : _source = StyleSource(style);
+
+  final StyleSource<ImageStyle> _source;
   final DecorationPainter _decoration = DecorationPainter();
 
-  /// 画图片, 返回容器矩形(含 padding, 不含 AnchoredBorder 的外延); 摆放与夹取同 LabelPainter.paint。
+  /// 用构造时的 style 画图片, 返回容器矩形(含 padding, 不含 AnchoredBorder 的外延); 摆放与夹取同 LabelPainter.paint。
   ///
   /// 图片经 [paintImage] 画进 `style.padding.deflateRect(body)`, 按 [ImageStyle.fit] 适配、居中;
   /// [image] 宽或高为 0、或 [ImageStyle.size] 为空时只画装饰。
@@ -36,7 +41,19 @@ final class ImagePainter implements PaintResource {
   Rect paint(
     Canvas canvas,
     ui.Image image, {
-    required ImageStyle style,
+    required Offset anchor,
+    Alignment align = Alignment.topLeft,
+    Rect? bounds,
+  }) {
+    assert(_source.hasResolver, 'ImagePainter.paint needs a style function; use paintWith instead.');
+    return paintWith(canvas, image, _source.value!, anchor: anchor, align: align, bounds: bounds);
+  }
+
+  /// 用 [style] 画图片; 其余参数与返回值同 [paint]。
+  Rect paintWith(
+    Canvas canvas,
+    ui.Image image,
+    ImageStyle style, {
     required Offset anchor,
     Alignment align = Alignment.topLeft,
     Rect? bounds,
@@ -78,11 +95,18 @@ final class ImagePainter implements PaintResource {
     isAntiAlias: true,
   );
 
+  /// 样式过期, 下次绘制重新取值; 同时丢弃装饰的 BoxPainter。
   @override
-  void reset() => _decoration.reset();
+  void reset() {
+    _source.invalidate();
+    _decoration.reset();
+  }
 
   @override
-  void dispose() => _decoration.dispose();
+  void dispose() {
+    _source.invalidate();
+    _decoration.dispose();
+  }
 }
 
 /// 图片区是否可能越出 [shape] 的内轮廓; 非圆角矩形一律裁切。
@@ -100,4 +124,74 @@ bool _needsClip(ShapeBorder shape, EdgeInsets padding) {
       covered(r.topRight, padding.right, padding.top) &&
       covered(r.bottomRight, padding.right, padding.bottom) &&
       covered(r.bottomLeft, padding.left, padding.bottom));
+}
+
+/// 单张图片的完整外观: 显示尺寸 + 内边距 + 装饰 + 图片绘制参数。不可变, 按值比较。
+@immutable
+final class ImageStyle {
+  const ImageStyle({
+    required this.size,
+    this.fit = BoxFit.fill,
+    this.padding = EdgeInsets.zero,
+    this.decoration,
+    this.clip = true,
+    this.colorFilter,
+    this.opacity = 1.0,
+    this.filterQuality = FilterQuality.medium,
+  });
+
+  /// 图片显示尺寸(不含 padding)。
+  final Size size;
+
+  /// 图片在 [size] 内的适配方式; 默认 fill(拉伸填满)。对齐固定居中。
+  final BoxFit fit;
+
+  final EdgeInsets padding;
+
+  /// 背景、边框与形状; null 不画背景, 也不裁切。形状为 AnchoredBorder 时外延参与摆放。
+  final ShapeDecoration? decoration;
+
+  /// 是否按 decoration.shape 的内轮廓裁切图片; 只在 [decoration] 非空时有效。
+  final bool clip;
+
+  final ColorFilter? colorFilter;
+  final double opacity;
+  final FilterQuality filterQuality;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ImageStyle &&
+          size == other.size &&
+          fit == other.fit &&
+          padding == other.padding &&
+          decoration == other.decoration &&
+          clip == other.clip &&
+          colorFilter == other.colorFilter &&
+          opacity == other.opacity &&
+          filterQuality == other.filterQuality;
+
+  @override
+  int get hashCode => Object.hash(size, fit, padding, decoration, clip, colorFilter, opacity, filterQuality);
+
+  /// 派生变体。参数为 null 表示沿用原值, 因此不能借此清除 [decoration] / [colorFilter]。
+  ImageStyle copyWith({
+    Size? size,
+    BoxFit? fit,
+    EdgeInsets? padding,
+    ShapeDecoration? decoration,
+    bool? clip,
+    ColorFilter? colorFilter,
+    double? opacity,
+    FilterQuality? filterQuality,
+  }) => ImageStyle(
+    size: size ?? this.size,
+    fit: fit ?? this.fit,
+    padding: padding ?? this.padding,
+    decoration: decoration ?? this.decoration,
+    clip: clip ?? this.clip,
+    colorFilter: colorFilter ?? this.colorFilter,
+    opacity: opacity ?? this.opacity,
+    filterQuality: filterQuality ?? this.filterQuality,
+  );
 }

@@ -80,7 +80,7 @@ void main() {
     const style = ImageStyle(size: Size(10, 10), padding: EdgeInsets.all(2));
 
     test('body = size + padding, 落在 anchor 的对齐点上; 图片画进 padding 以内', () {
-      final body = painter.paint(canvas, image, style: style, anchor: const Offset(50, 50), align: Alignment.center);
+      final body = painter.paintWith(canvas, image, style, anchor: const Offset(50, 50), align: Alignment.center);
       expect(body, const Rect.fromLTWH(43, 43, 14, 14));
       expect(canvas.imageDstRects.single, style.padding.deflateRect(body));
     });
@@ -98,17 +98,17 @@ void main() {
         Alignment.bottomCenter,
         Alignment.bottomRight,
       ]) {
-        final body = painter.paint(canvas, image, style: style, anchor: anchor, align: align);
+        final body = painter.paintWith(canvas, image, style, anchor: anchor, align: align);
         expect(body.size, const Size(14, 14), reason: '$align');
         expect(align.withinRect(body), anchor, reason: '$align');
       }
     });
 
     test('bounds 夹取', () {
-      final body = painter.paint(
+      final body = painter.paintWith(
         canvas,
         image,
-        style: style,
+        style,
         anchor: Offset.zero,
         align: Alignment.bottomRight,
         bounds: const Rect.fromLTWH(0, 0, 100, 100),
@@ -118,7 +118,7 @@ void main() {
 
     test('BubbleBorder: body 不含箭头外延', () {
       const anchor = Offset(100, 100);
-      final body = painter.paint(canvas, image, style: bubbleStyle, anchor: anchor, align: Alignment.bottomCenter);
+      final body = painter.paintWith(canvas, image, bubbleStyle, anchor: anchor, align: Alignment.bottomCenter);
       expect(body.size, const Size(14, 14));
       expect(body.bottom + arrowSize.height, anchor.dy);
       expect(body.center.dx, anchor.dx);
@@ -126,10 +126,10 @@ void main() {
 
     test('BubbleBorder: 外延参与 bounds 夹取', () {
       const bounds = Rect.fromLTWH(0, 0, 200, 100);
-      final body = painter.paint(
+      final body = painter.paintWith(
         canvas,
         image,
-        style: bubbleStyle,
+        bubbleStyle,
         anchor: const Offset(100, 150),
         align: Alignment.bottomCenter,
         bounds: bounds,
@@ -141,20 +141,15 @@ void main() {
 
   group('裁切与指令序列', () {
     test('无 decoration: 只有 drawImageRect, 无 save / clip', () {
-      painter.paint(
-        canvas,
-        image,
-        style: const ImageStyle(size: Size(10, 10)),
-        anchor: Offset.zero,
-      );
+      painter.paintWith(canvas, image, const ImageStyle(size: Size(10, 10)), anchor: Offset.zero);
       expect(calls(), [#drawImageRect]);
     });
 
     test('圆角大于 padding: save → clipRRect → drawImageRect → restore', () {
-      final body = painter.paint(
+      final body = painter.paintWith(
         canvas,
         image,
-        style: ImageStyle(size: const Size(20, 20), padding: const EdgeInsets.all(2), decoration: _rounded(8)),
+        ImageStyle(size: const Size(20, 20), padding: const EdgeInsets.all(2), decoration: _rounded(8)),
         anchor: Offset.zero,
       );
       expect(calls(), [#drawRRect, #save, #clipRRect, #drawImageRect, #restore]);
@@ -164,10 +159,10 @@ void main() {
     test('裁切后绘制抛异常: 仍 restore, save 栈平衡', () {
       final throwing = _ThrowOnImageCanvas();
       expect(
-        () => painter.paint(
+        () => painter.paintWith(
           throwing,
           image,
-          style: ImageStyle(size: const Size(20, 20), padding: const EdgeInsets.all(2), decoration: _rounded(8)),
+          ImageStyle(size: const Size(20, 20), padding: const EdgeInsets.all(2), decoration: _rounded(8)),
           anchor: Offset.zero,
         ),
         throwsStateError,
@@ -181,10 +176,10 @@ void main() {
     });
 
     test('padding 盖住圆角: 不裁切', () {
-      painter.paint(
+      painter.paintWith(
         canvas,
         image,
-        style: ImageStyle(size: const Size(20, 20), padding: const EdgeInsets.all(4), decoration: _rounded(4)),
+        ImageStyle(size: const Size(20, 20), padding: const EdgeInsets.all(4), decoration: _rounded(4)),
         anchor: Offset.zero,
       );
       expect(calls(), [#drawRRect, #drawImageRect]);
@@ -192,10 +187,10 @@ void main() {
 
     test('圆角 + 边框内收超过 padding: 按 getInnerPath 同一个 RRect 裁切', () {
       const side = BorderSide(width: 2); // 默认 inside, strokeInset = 2。
-      final body = painter.paint(
+      final body = painter.paintWith(
         canvas,
         image,
-        style: ImageStyle(
+        ImageStyle(
           size: const Size(20, 20),
           padding: const EdgeInsets.all(4),
           decoration: _rounded(4, side: side),
@@ -211,10 +206,10 @@ void main() {
     });
 
     test('圆角 + 边框内收被 padding 盖住: 不裁切', () {
-      painter.paint(
+      painter.paintWith(
         canvas,
         image,
-        style: ImageStyle(
+        ImageStyle(
           size: const Size(20, 20),
           padding: const EdgeInsets.all(6),
           decoration: _rounded(4, side: const BorderSide(width: 2)),
@@ -227,10 +222,10 @@ void main() {
     });
 
     test('某一个角未被盖住时仍裁切', () {
-      painter.paint(
+      painter.paintWith(
         canvas,
         image,
-        style: const ImageStyle(
+        const ImageStyle(
           size: Size(20, 20),
           padding: EdgeInsets.fromLTRB(4, 4, 4, 2),
           decoration: ShapeDecoration(
@@ -244,10 +239,10 @@ void main() {
     });
 
     test('clip: false 不裁切', () {
-      painter.paint(
+      painter.paintWith(
         canvas,
         image,
-        style: ImageStyle(
+        ImageStyle(
           size: const Size(20, 20),
           padding: const EdgeInsets.all(2),
           decoration: _rounded(8),
@@ -260,7 +255,7 @@ void main() {
 
     test('BubbleBorder: clipPath 用对准后的内轮廓, 含箭头', () {
       const anchor = Offset(100, 100);
-      painter.paint(canvas, image, style: bubbleStyle, anchor: anchor, align: Alignment.bottomCenter);
+      painter.paintWith(canvas, image, bubbleStyle, anchor: anchor, align: Alignment.bottomCenter);
       // 背景平移画布后在原点绘制, 以便标签移动时复用 BoxPainter 的路径缓存。
       expect(calls(), [#save, #translate, #drawPath, #restore, #save, #clipPath, #drawImageRect, #restore]);
       final clip = argOf(#clipPath)! as Path;
@@ -269,10 +264,10 @@ void main() {
     });
 
     test('BubbleBorder 贴边夹取后: clipPath 与背景路径同一个已对准形状', () {
-      final body = painter.paint(
+      final body = painter.paintWith(
         canvas,
         image,
-        style: bubbleStyle,
+        bubbleStyle,
         anchor: const Offset(2, 100),
         align: Alignment.bottomCenter,
         bounds: const Rect.fromLTWH(0, 0, 200, 200),
@@ -285,10 +280,10 @@ void main() {
     });
 
     test('style.size 为空: 不画图片, 装饰照画, 仍返回 body', () {
-      final body = painter.paint(
+      final body = painter.paintWith(
         canvas,
         image,
-        style: ImageStyle(size: Size.zero, padding: const EdgeInsets.all(4), decoration: _rounded(2)),
+        ImageStyle(size: Size.zero, padding: const EdgeInsets.all(4), decoration: _rounded(2)),
         anchor: Offset.zero,
       );
       expect(body, const Rect.fromLTWH(0, 0, 8, 8));
@@ -299,10 +294,10 @@ void main() {
   group('图片绘制参数', () {
     test('fit: contain 按比例缩放并居中', () {
       final wide = solidImage(20, 10);
-      painter.paint(
+      painter.paintWith(
         canvas,
         wide,
-        style: const ImageStyle(size: Size(10, 10), fit: BoxFit.contain),
+        const ImageStyle(size: Size(10, 10), fit: BoxFit.contain),
         anchor: Offset.zero,
       );
       expect(canvas.imageDstRects.single, const Rect.fromLTWH(0, 2.5, 10, 5));
@@ -311,22 +306,17 @@ void main() {
 
     test('默认 fill 拉伸铺满', () {
       final wide = solidImage(20, 10);
-      painter.paint(
-        canvas,
-        wide,
-        style: const ImageStyle(size: Size(10, 10)),
-        anchor: Offset.zero,
-      );
+      painter.paintWith(canvas, wide, const ImageStyle(size: Size(10, 10)), anchor: Offset.zero);
       expect(canvas.imageDstRects.single, Offset.zero & const Size(10, 10));
       wide.dispose();
     });
 
     test('opacity / filterQuality / colorFilter 透传, 开启抗锯齿', () {
       const filter = ColorFilter.mode(Color(0xFF00FF00), BlendMode.srcIn);
-      painter.paint(
+      painter.paintWith(
         canvas,
         image,
-        style: const ImageStyle(
+        const ImageStyle(
           size: Size(10, 10),
           opacity: 0.5,
           filterQuality: FilterQuality.low,
@@ -346,17 +336,119 @@ void main() {
     test('同一 style 跨帧不重建; reset 释放后重建; dispose 释放', () {
       final decoration = ProbeDecoration();
       final style = ImageStyle(size: const Size(10, 10), decoration: decoration);
-      painter.paint(canvas, image, style: style, anchor: Offset.zero);
-      painter.paint(canvas, image, style: style, anchor: const Offset(30, 40));
+      painter.paintWith(canvas, image, style, anchor: Offset.zero);
+      painter.paintWith(canvas, image, style, anchor: const Offset(30, 40));
       expect(decoration.counts.created, 1);
 
       painter.reset();
       expect(decoration.counts.disposed, 1);
-      painter.paint(canvas, image, style: style, anchor: Offset.zero);
+      painter.paintWith(canvas, image, style, anchor: Offset.zero);
       expect(decoration.counts.created, 2);
 
       painter.dispose();
       expect(decoration.counts.disposed, 2);
+    });
+  });
+
+  group('构造时的样式', () {
+    test('style 只在首次绘制时取值, reset 后下一次绘制重新取值', () {
+      var current = const ImageStyle(size: Size(10, 10));
+      var resolves = 0;
+      final local = ImagePainter(
+        style: () {
+          resolves++;
+          return current;
+        },
+      );
+      addTearDown(local.dispose);
+
+      expect(local.paint(canvas, image, anchor: Offset.zero).size, const Size(10, 10));
+      current = const ImageStyle(size: Size(20, 20));
+      expect(local.paint(canvas, image, anchor: Offset.zero).size, const Size(10, 10), reason: 'reset 前沿用旧样式');
+      expect(resolves, 1);
+
+      local.reset();
+      expect(local.paint(canvas, image, anchor: Offset.zero).size, const Size(20, 20));
+      expect(resolves, 2);
+    });
+
+    test('没有 style 时 paint 断言失败', () {
+      expect(() => painter.paint(canvas, image, anchor: Offset.zero), throwsAssertionError);
+    });
+  });
+
+  group('ImageStyle', () {
+    const decoration = ShapeDecoration(color: Color(0xFF111111), shape: RoundedRectangleBorder());
+    const colorFilter = ColorFilter.mode(Color(0xFF222222), BlendMode.srcIn);
+    const base = ImageStyle(
+      size: Size(16, 16),
+      fit: BoxFit.contain,
+      padding: EdgeInsets.all(2),
+      decoration: decoration,
+      clip: false,
+      colorFilter: colorFilter,
+      opacity: 0.8,
+      filterQuality: FilterQuality.low,
+    );
+
+    test('默认值', () {
+      const style = ImageStyle(size: Size(10, 10));
+      expect(style.fit, BoxFit.fill);
+      expect(style.padding, EdgeInsets.zero);
+      expect(style.decoration, isNull);
+      expect(style.clip, isTrue);
+      expect(style.colorFilter, isNull);
+      expect(style.opacity, 1);
+      expect(style.filterQuality, FilterQuality.medium);
+    });
+
+    group('==', () {
+      final variants = <String, ImageStyle>{
+        'size': base.copyWith(size: const Size(16, 17)),
+        'fit': base.copyWith(fit: BoxFit.cover),
+        'padding': base.copyWith(padding: const EdgeInsets.all(3)),
+        'decoration': base.copyWith(
+          decoration: const ShapeDecoration(color: Color(0xFF333333), shape: RoundedRectangleBorder()),
+        ),
+        'clip': base.copyWith(clip: true),
+        'colorFilter': base.copyWith(colorFilter: const ColorFilter.mode(Color(0xFF444444), BlendMode.srcIn)),
+        'opacity': base.copyWith(opacity: 0.5),
+        'filterQuality': base.copyWith(filterQuality: FilterQuality.high),
+      };
+      for (final MapEntry(:key, :value) in variants.entries) {
+        test('$key 变化时不等', () => expect(base == value, isFalse));
+      }
+
+      test('等值的两个实例相等且哈希相同', () {
+        // ignore: prefer_const_constructors
+        final a = ImageStyle(size: const Size(16, 16), padding: const EdgeInsets.all(2), decoration: decoration);
+        // ignore: prefer_const_constructors
+        final b = ImageStyle(size: const Size(16, 16), padding: const EdgeInsets.all(2), decoration: decoration);
+        expect(identical(a, b), isFalse);
+        expect(a, b);
+        expect(a.hashCode, b.hashCode);
+      });
+    });
+
+    group('copyWith', () {
+      test('不传参: 新实例, 相等且哈希相同', () {
+        final copy = base.copyWith();
+        expect(identical(copy, base), isFalse);
+        expect(copy, base);
+        expect(copy.hashCode, base.hashCode);
+      });
+
+      test('只改传入的字段', () {
+        final copy = base.copyWith(opacity: 0.5);
+        expect(copy.opacity, 0.5);
+        expect(copy.copyWith(opacity: base.opacity), base);
+      });
+
+      test('null 表示沿用原值, 不能借此清除 decoration / colorFilter', () {
+        final copy = base.copyWith(decoration: null, colorFilter: null);
+        expect(copy.decoration, decoration);
+        expect(copy.colorFilter, colorFilter);
+      });
     });
   });
 }

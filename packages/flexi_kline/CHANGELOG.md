@@ -1,6 +1,9 @@
 ## 2.9.0
 * Add `resetPaintResources()` to the controller: it resets the cached resources and styles of the controller, every `PaintObject` (including detached keepAlive objects) and every `DrawObject` (including the one being drawn), then repaints; theme changes and `syncFlexiKlineConfig` call it, and hosts call it when a style source outside the framework changes, such as `DrawToolsConfig.configure` at runtime.
 * Reset a `DrawObject`'s resources when its line config changes through `setDrawLineConfig`.
+* Reset paint resources when `settingConfig`, `gridConfig`, `crossConfig` or `drawConfig` is replaced at runtime, so labels and the tooltip pick up the new style on the next frame.
+* Add the protected `CandlePaintObject.inViewPriceStyle` and `countdownStyle` so subclasses can restyle the latest price and countdown labels.
+* Follow `flexi_painting` 0.3.0: `LabelPainter`, `ImagePainter` and `TooltipPainter` take a `style` function, styles that change per frame go through `paintWith`, and `LabelPainter.paintAround` is replaced by `AroundLabelPainter` (Breaking Changes).
 
 ## 2.8.5
 * Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.

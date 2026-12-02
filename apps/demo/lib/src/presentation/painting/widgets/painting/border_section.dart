@@ -20,10 +20,10 @@ class BorderSection extends StatelessWidget {
 
 class _BorderPainter extends SectionPainter {
   late final _bubbles = own(LabelPainter(capacity: 4));
-  late final _rounded = own(LabelPainter());
-  late final _tag = own(LabelPainter());
-  late final _gradient = own(LabelPainter());
-  late final _gradientBorder = own(LabelPainter());
+  late final _rounded = own(LabelPainter(style: () => _roundedStyle));
+  late final _tag = own(LabelPainter(style: () => _tagStyle));
+  late final _gradient = own(LabelPainter(style: () => _gradientStyle));
+  late final _gradientBorder = own(LabelPainter(style: () => _gradientBorderStyle));
 
   static const _padding = EdgeInsets.symmetric(horizontal: 6, vertical: 3);
   static const _radius = BorderRadius.all(Radius.circular(4));
@@ -108,25 +108,19 @@ class _BorderPainter extends SectionPainter {
     final step = size.width / 4;
     for (final (i, MapEntry(key: direction, value: align)) in _bubbleAligns.entries.indexed) {
       final anchor = Offset(step * (i + 0.5), 40);
-      _bubbles.paint(canvas, direction.name, style: _bubble(direction), anchor: anchor, align: align);
+      _bubbles.paintWith(canvas, direction.name, _bubble(direction), anchor: anchor, align: align);
       paintAnchor(canvas, anchor);
     }
 
     final y = size.height - 30;
-    _rounded.paint(canvas, 'rounded', style: _roundedStyle, anchor: Offset(step * 0.5, y), align: Alignment.center);
+    _rounded.paint(canvas, 'rounded', anchor: Offset(step * 0.5, y), align: Alignment.center);
 
     final tagAnchor = Offset(step * 1.5 - 20, y);
-    _tag.paint(canvas, '1234.5', style: _tagStyle, anchor: tagAnchor, align: Alignment.centerLeft);
+    _tag.paint(canvas, '1234.5', anchor: tagAnchor, align: Alignment.centerLeft);
     paintAnchor(canvas, tagAnchor);
 
-    _gradient.paint(canvas, 'gradient', style: _gradientStyle, anchor: Offset(step * 2.5, y), align: Alignment.center);
-    _gradientBorder.paint(
-      canvas,
-      'border',
-      style: _gradientBorderStyle,
-      anchor: Offset(step * 3.5, y),
-      align: Alignment.center,
-    );
+    _gradient.paint(canvas, 'gradient', anchor: Offset(step * 2.5, y), align: Alignment.center);
+    _gradientBorder.paint(canvas, 'border', anchor: Offset(step * 3.5, y), align: Alignment.center);
   }
 }
 

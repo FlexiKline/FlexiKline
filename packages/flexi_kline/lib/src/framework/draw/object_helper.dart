@@ -112,8 +112,8 @@ mixin DrawConfigMixin on OverlayObject {
 
 mixin DrawObjectMixin on DrawStateObject, PaintResourceOwner {
   /// 同一时刻最多画两个刻度, 多留一个给拖动中的来回切换。
-  late final _timeTicks = own(LabelPainter(capacity: 3));
-  late final _valueTicks = own(LabelPainter(capacity: 3));
+  late final _timeTicks = own(LabelPainter(capacity: 3, style: () => ticksTextConfig.toLabelStyle()));
+  late final _valueTicks = own(LabelPainter(capacity: 3, style: () => ticksTextConfig.toLabelStyle()));
 
   void doDidChangeTheme(IFlexiKlineTheme theme) {
     didChangeTheme(theme);
@@ -332,7 +332,6 @@ mixin DrawObjectMixin on DrawStateObject, PaintResourceOwner {
           canvas,
           (ts, unit),
           build: () => formatTimeTicksText(ts, unit),
-          style: ticksTextConfig.toLabelStyle(),
           anchor: Offset(dx, drawableRect.top),
           align: Alignment.topCenter,
         )
@@ -357,7 +356,6 @@ mixin DrawObjectMixin on DrawStateObject, PaintResourceOwner {
           canvas,
           (value, precision),
           build: () => formatValueTicksText(value, precision: precision),
-          style: ticksTextConfig.toLabelStyle(),
           anchor: Offset(drawableRect.right - config.spacing, dy),
           align: Alignment.centerRight,
           bounds: drawableRect,

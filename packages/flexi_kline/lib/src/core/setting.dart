@@ -723,8 +723,7 @@ mixin SettingBinding on KlineBindingBase {
   SettingConfig get settingConfig => flexiKlineConfig.setting;
   set settingConfig(SettingConfig config) {
     flexiKlineConfig.setting = config;
-    markRepaintChart();
-    markRepaintCross();
+    resetPaintResources();
   }
 
   void updateSettingConfig(FlexiUpdater<SettingConfig> builder) {
@@ -749,9 +748,7 @@ mixin SettingBinding on KlineBindingBase {
   GridConfig get gridConfig => flexiKlineConfig.grid;
   set gridConfig(GridConfig config) {
     flexiKlineConfig.grid = config;
-    markRepaintChart();
-    markRepaintCross();
-    markRepaintGrid();
+    resetPaintResources();
   }
 
   void updateGridConfig(FlexiUpdater<GridConfig> builder) {
@@ -763,8 +760,7 @@ mixin SettingBinding on KlineBindingBase {
   CrossConfig get crossConfig => flexiKlineConfig.cross;
   set crossConfig(CrossConfig config) {
     flexiKlineConfig.cross = config;
-    markRepaintChart();
-    markRepaintCross();
+    resetPaintResources();
   }
 
   void updateCrossConfig(FlexiUpdater<CrossConfig> builder) {
@@ -776,8 +772,7 @@ mixin SettingBinding on KlineBindingBase {
   DrawConfig get drawConfig => flexiKlineConfig.draw;
   set drawConfig(DrawConfig config) {
     flexiKlineConfig.draw = config;
-    markRepaintChart();
-    markRepaintDraw();
+    resetPaintResources();
   }
 
   void updateDrawConfig(FlexiUpdater<DrawConfig> builder) {

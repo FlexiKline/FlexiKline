@@ -80,7 +80,7 @@ class _IconOutputsPainter extends SectionPainter {
   late final _labels = [for (final _ in _radii) own(LabelPainter())];
   late final _arrowLabels = [for (final _ in _directions) own(LabelPainter())];
   late final _hexagonLabel = own(LabelPainter());
-  late final _names = own(LabelPainter(capacity: _radii.length));
+  late final _names = own(LabelPainter(capacity: _radii.length, style: () => _nameStyle));
 
   final _imagePaint = Paint()..filterQuality = FilterQuality.medium;
 
@@ -115,23 +115,17 @@ class _IconOutputsPainter extends SectionPainter {
         Rect.fromCenter(center: center, width: large.size.width, height: large.size.height),
         _imagePaint,
       );
-      _names.paint(
-        canvas,
-        'radius $radius',
-        style: _nameStyle,
-        anchor: center.translate(0, 22),
-        align: Alignment.topCenter,
-      );
-      _labels[i].paint(
+      _names.paint(canvas, 'radius $radius', anchor: center.translate(0, 22), align: Alignment.topCenter);
+      _labels[i].paintWith(
         canvas,
         radius,
+        labelStyle,
         build: () => TextSpan(
           children: [
             const TextSpan(text: '1234.56 '),
             _inline[i].span(ink),
           ],
         ),
-        style: labelStyle,
         anchor: Offset(step * (i + 0.5), 100),
         align: Alignment.center,
       );
@@ -139,31 +133,31 @@ class _IconOutputsPainter extends SectionPainter {
 
     final arrowStep = size.width / _directions.length;
     for (final (i, direction) in _directions.indexed) {
-      _arrowLabels[i].paint(
+      _arrowLabels[i].paintWith(
         canvas,
         direction,
+        labelStyle,
         build: () => TextSpan(
           children: [
             TextSpan(text: '${direction.name} '),
             _arrows[i].span(ink),
           ],
         ),
-        style: labelStyle,
         anchor: Offset(arrowStep * (i + 0.5), 140),
         align: Alignment.center,
       );
     }
 
-    _hexagonLabel.paint(
+    _hexagonLabel.paintWith(
       canvas,
       'hexagon',
+      labelStyle,
       build: () => TextSpan(
         children: [
           _hexagon.span(ink),
           const TextSpan(text: ' custom IconShape'),
         ],
       ),
-      style: labelStyle,
       anchor: Offset(size.width / 2, 185),
       align: Alignment.center,
     );

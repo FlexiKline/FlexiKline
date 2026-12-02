@@ -42,7 +42,13 @@ class PaintingExample extends StatefulWidget {
 
 class _PaintingExampleState extends State<PaintingExample> {
   /// Lives across frames: the text is laid out again only when the key changes.
-  final _label = LabelPainter();
+  final _label = LabelPainter(
+    style: () => const LabelStyle(
+      text: TextStyle(color: Color(0xFF000000), fontSize: 14),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: ShapeDecoration(color: Color(0xFFFFE082), shape: _bubble),
+    ),
+  );
   int _taps = 0;
 
   @override
@@ -77,19 +83,12 @@ class _LabelChart extends CustomPainter {
   final LabelPainter label;
   final int taps;
 
-  static const _style = LabelStyle(
-    text: TextStyle(color: Color(0xFF000000), fontSize: 14),
-    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: ShapeDecoration(color: Color(0xFFFFE082), shape: _bubble),
-  );
-
   @override
   void paint(Canvas canvas, Size size) {
     label.paint(
       canvas,
       taps,
       build: () => 'Tapped $taps times',
-      style: _style,
       anchor: size.center(Offset.zero),
       align: Alignment.center,
     );

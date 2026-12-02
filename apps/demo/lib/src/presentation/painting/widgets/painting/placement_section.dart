@@ -20,8 +20,8 @@ class PlacementSection extends StatelessWidget {
 
 class _PlacementPainter extends SectionPainter {
   /// 同一帧画 9 + 1 个标签, 容量不能小于同屏数量, 否则后画的会挤掉先画的。
-  late final _labels = own(LabelPainter(capacity: 10));
-  late final _around = [for (var i = 0; i < 2; i++) own(LabelPainter())];
+  late final _labels = own(LabelPainter(capacity: 10, style: () => _style));
+  late final _around = [for (var i = 0; i < 2; i++) own(AroundLabelPainter(styleOf: (_) => _style))];
 
   static const _gridHeight = 170.0;
 
@@ -51,17 +51,16 @@ class _PlacementPainter extends SectionPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final style = _style;
     final grid = Rect.fromLTWH(0, 0, size.width, _gridHeight);
     final cell = Size(size.width / 3, (_gridHeight - 30) / 3);
     for (final (i, MapEntry(key: name, value: align)) in _alignments.entries.indexed) {
       final anchor = Offset(cell.width * (i % 3 + 0.5), cell.height * (i ~/ 3 + 0.5));
       // key 本身就是文本, 省掉 build。
-      _labels.paint(canvas, name, style: style, anchor: anchor, align: align);
+      _labels.paint(canvas, name, anchor: anchor, align: align);
       paintAnchor(canvas, anchor);
     }
     final edge = Offset(size.width - 4, _gridHeight - 10);
-    _labels.paint(canvas, 'clamped into bounds', style: style, anchor: edge, align: Alignment.topLeft, bounds: grid);
+    _labels.paint(canvas, 'clamped into bounds', anchor: edge, align: Alignment.topLeft, bounds: grid);
     paintAnchor(canvas, edge);
 
     final lower = Rect.fromLTRB(0, _gridHeight + 10, size.width, size.height);
@@ -78,10 +77,9 @@ class _PlacementPainter extends SectionPainter {
     );
     for (final (i, target) in targets.indexed) {
       canvas.drawRect(target.rect, targetPaint);
-      _around[i].paintAround(
+      _around[i].paint(
         canvas,
         target.name,
-        styleOf: (_) => style,
         target: target.rect,
         side: AxisDirection.up,
         spacing: 4,

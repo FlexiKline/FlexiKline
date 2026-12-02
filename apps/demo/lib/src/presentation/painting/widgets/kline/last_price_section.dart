@@ -35,7 +35,9 @@ class _LastPricePainter extends KlineSectionPainter {
   _LastPricePainter(super.configuration, super.indicatorConfig);
 
   late final _labels = [for (final _ in _styles) own(LabelPainter())];
-  late final _names = own(LabelPainter(capacity: 3));
+  late final _names = own(
+    LabelPainter(capacity: 3, style: () => _nameConfig.toLabelStyle(textColor: theme.ticksTextColor)),
+  );
 
   /// 箭头与文字同色; 各样式颜色不同, 各持一份(ShapeImage 只缓存一种颜色)。
   late final _arrows = [for (final _ in _styles) own(ShapeImage(const TriangleShape(), const Size(5, 6)))];
@@ -80,16 +82,16 @@ class _LastPricePainter extends KlineSectionPainter {
     for (final (i, style) in _styles.indexed) {
       final y = rowHeight * (i + 0.5);
       final labelStyle = style.resolve(theme, theme.longColor);
-      final label = _labels[i].paint(
+      final label = _labels[i].paintWith(
         canvas,
         _price,
+        labelStyle,
         build: () => TextSpan(
           children: [
             const TextSpan(text: '$_price '),
             _arrows[i].span(labelStyle.text.color!),
           ],
         ),
-        style: labelStyle,
         anchor: Offset(size.width * 0.7, y),
         align: Alignment.center,
       );
@@ -102,13 +104,7 @@ class _LastPricePainter extends KlineSectionPainter {
         ..lineTo(size.width, y);
       canvas.drawLineByConfig(line, style.mark.line, themeColor: theme.markLineColor);
 
-      _names.paint(
-        canvas,
-        style.name,
-        style: _nameConfig.toLabelStyle(textColor: theme.ticksTextColor),
-        anchor: Offset(0, y - 2),
-        align: Alignment.bottomLeft,
-      );
+      _names.paint(canvas, style.name, anchor: Offset(0, y - 2), align: Alignment.bottomLeft);
     }
   }
 }

@@ -26,7 +26,7 @@ class TrendAngleDrawObject extends DrawObject {
   /// 趋势角度绘制参数。通过 [DrawToolsConfig.configure] 定制。
   static TrendAngleDrawParam get drawParam => DrawToolsConfig.instance.trendAngle;
 
-  late final _label = own(LabelPainter());
+  late final _label = own(LabelPainter(style: () => (drawParam.angleText ?? ticksTextConfig).toLabelStyle()));
 
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
@@ -129,7 +129,6 @@ class TrendAngleDrawObject extends DrawObject {
     _label.paint(
       canvas,
       '${(radians * -180 / math.pi).toStringAsFixed(2)}°',
-      style: (drawParam.angleText ?? ticksTextConfig).toLabelStyle(),
       anchor: Offset(A.dx + drawParam.angleBaseLineMinLen, A.dy),
       align: Alignment.centerLeft,
     );

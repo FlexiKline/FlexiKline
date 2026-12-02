@@ -20,8 +20,8 @@ class RichTextSection extends StatelessWidget {
 }
 
 class _RichTextPainter extends SectionPainter {
-  late final _styled = own(LabelPainter());
-  late final _order = own(LabelPainter());
+  late final _styled = own(LabelPainter(style: () => _plainStyle));
+  late final _order = own(LabelPainter(style: () => _orderStyle));
   late final _dot = own(ShapeImage(const CircleShape(), const Size(8, 8)));
   final ui.Image _image = checkerImage();
 
@@ -70,7 +70,6 @@ class _RichTextPainter extends SectionPainter {
           const TextSpan(text: ' image inline'),
         ],
       ),
-      style: _plainStyle,
       anchor: Offset.zero,
     );
 
@@ -83,7 +82,6 @@ class _RichTextPainter extends SectionPainter {
           const TextSpan(text: ' Buy 0.5 BTC'),
         ],
       ),
-      style: _orderStyle,
       anchor: Offset(0, size.height),
       align: Alignment.bottomLeft,
     );

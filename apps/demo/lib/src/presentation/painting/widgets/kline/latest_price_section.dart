@@ -46,7 +46,9 @@ class _LatestPricePainter extends KlineSectionPainter {
 
   late final _latest = [for (final _ in _styles) own(LabelPainter())];
   late final _countdown = [for (final _ in _styles) own(LabelPainter())];
-  late final _names = own(LabelPainter(capacity: 3));
+  late final _names = own(
+    LabelPainter(capacity: 3, style: () => _nameConfig.toLabelStyle(textColor: theme.ticksTextColor)),
+  );
 
   final _random = math.Random(7);
   late final Timer _timer;
@@ -148,19 +150,19 @@ class _LatestPricePainter extends KlineSectionPainter {
         themeColor: resolved.line,
       );
 
-      final latest = _latest[i].paint(
+      final latest = _latest[i].paintWith(
         canvas,
         price,
+        resolved.latest,
         build: () => price.toStringAsFixed(2),
-        style: resolved.latest,
         anchor: Offset(size.width - _mark.spacing, y),
         align: Alignment.centerRight,
       );
-      final countdown = _countdown[i].paint(
+      final countdown = _countdown[i].paintWith(
         canvas,
         next.difference(now).inSeconds,
+        resolved.countdown,
         build: () => next.diffAsCountdown(now),
-        style: resolved.countdown,
         anchor: latest.bottomRight.translate(0, -resolved.seam),
         align: Alignment.topRight,
         bounds: Rect.fromLTRB(latest.left, latest.bottom - resolved.seam, latest.right, double.infinity),
@@ -168,13 +170,7 @@ class _LatestPricePainter extends KlineSectionPainter {
       );
       resolved.frame?.paint(canvas, latest.expandToInclude(countdown));
 
-      _names.paint(
-        canvas,
-        style.name,
-        style: _nameConfig.toLabelStyle(textColor: theme.ticksTextColor),
-        anchor: Offset(0, y - 2),
-        align: Alignment.bottomLeft,
-      );
+      _names.paint(canvas, style.name, anchor: Offset(0, y - 2), align: Alignment.bottomLeft);
     }
   }
 }

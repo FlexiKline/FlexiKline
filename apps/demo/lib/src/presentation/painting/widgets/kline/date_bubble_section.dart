@@ -28,7 +28,10 @@ class _DateBubblePainter extends KlineSectionPainter {
   _DateBubblePainter(super.configuration, super.indicatorConfig);
 
   /// 每个方向一个 painter: 各自持有排版与装饰缓存。
-  late final _labels = {for (final side in AxisDirection.values) side: own(LabelPainter())};
+  late final _labels = {
+    for (final side in AxisDirection.values)
+      side: own(AroundLabelPainter(styleOf: (placed) => _bubbleOf(placed).toLabelStyle(placed))),
+  };
   late final _icon = own(ShapeImage(const StarShape(), const Size(12, 12)));
 
   /// 上下: 胶囊形, 箭头在上下直边上; 边框从两端到中点渐变, mirror 镜像出右半段: 两端浅、中间亮。
@@ -64,14 +67,17 @@ class _DateBubblePainter extends KlineSectionPainter {
     arrowSize: const Size(10, 6),
   );
 
+  static BubbleConfig _bubbleOf(AxisDirection side) =>
+      side == AxisDirection.up || side == AxisDirection.down ? _vertical : _horizontal;
+
   @override
   void paint(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
     final target = Rect.fromCenter(center: size.center(Offset.zero), width: 8, height: 40);
     canvas.drawRect(target, Paint()..color = Colors.grey);
     for (final side in AxisDirection.values) {
-      final bubble = side == AxisDirection.up || side == AxisDirection.down ? _vertical : _horizontal;
-      _labels[side]!.paintAround(
+      final bubble = _bubbleOf(side);
+      _labels[side]!.paint(
         canvas,
         side,
         build: () => TextSpan(
@@ -80,7 +86,6 @@ class _DateBubblePainter extends KlineSectionPainter {
             const TextSpan(text: ' 11-03 17:20'),
           ],
         ),
-        styleOf: bubble.toLabelStyle,
         target: target,
         side: side,
         spacing: bubble.spacing,

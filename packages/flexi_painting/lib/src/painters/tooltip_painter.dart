@@ -14,7 +14,7 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
+import 'package:flutter/foundation.dart' show immutable, listEquals, visibleForTesting;
 import 'package:flutter/painting.dart';
 import 'package:flutter/rendering.dart' show MainAxisAlignment;
 
@@ -22,10 +22,65 @@ import '../foundation/paint_resource.dart';
 import '../geometry/placement.dart';
 import 'decoration_painter.dart';
 import 'label_style.dart';
+import 'style_source.dart';
 import 'text_layout_cache.dart';
 
 /// tooltip 的一行; 行样式为 null 时沿用列样式。
 typedef TooltipRow = ({String label, TextStyle? labelStyle, String value, TextStyle? valueStyle});
+
+/// tooltip 卡片的外观: 列基础文本样式、两列间距、行内排布、装饰与内边距。不可变, 按值比较。
+@immutable
+final class TooltipStyle {
+  const TooltipStyle({
+    this.text = const TextStyle(),
+    this.spacing = 0,
+    this.alignment = MainAxisAlignment.spaceBetween,
+    this.decoration,
+    this.padding = EdgeInsets.zero,
+  });
+
+  /// 两列的基础文本样式; 每行自带的 label / value 样式在其上合并。
+  final TextStyle text;
+
+  /// 两列间的最小间距, 小于 0 按 0 计。
+  final double spacing;
+
+  /// 定宽与行内排布, 语义见 [TooltipPainter]。
+  final MainAxisAlignment alignment;
+
+  /// 卡片的背景与边框; 为 null 时不画。
+  final ShapeDecoration? decoration;
+
+  final EdgeInsets padding;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TooltipStyle &&
+          text == other.text &&
+          spacing == other.spacing &&
+          alignment == other.alignment &&
+          decoration == other.decoration &&
+          padding == other.padding;
+
+  @override
+  int get hashCode => Object.hash(text, spacing, alignment, decoration, padding);
+
+  /// 派生变体。参数为 null 表示沿用原值, 因此不能借此清除 [decoration]。
+  TooltipStyle copyWith({
+    TextStyle? text,
+    double? spacing,
+    MainAxisAlignment? alignment,
+    ShapeDecoration? decoration,
+    EdgeInsets? padding,
+  }) => TooltipStyle(
+    text: text ?? this.text,
+    spacing: spacing ?? this.spacing,
+    alignment: alignment ?? this.alignment,
+    decoration: decoration ?? this.decoration,
+    padding: padding ?? this.padding,
+  );
+}
 
 /// 两列 tooltip 卡片: 返回卡片与逐行命中区。
 ///
@@ -41,7 +96,13 @@ typedef TooltipRow = ({String label, TextStyle? labelStyle, String value, TextSt
 ///
 /// 两列各一个 [TextLayoutCache], 列样式只取基础文本样式(value 列右对齐, spaceEvenly 下左对齐); 每行自带的样式进 key 与子 span, 切行不清缓存。
 /// value 列容量是 label 列的两倍: 在相邻两条数据间来回切换时, 两组值都留在池里。
+///
+/// 样式由构造时的 style 在首次绘制时取值, [reset] 后的下一次绘制重新取值; 整卡样式随数据逐帧变化时用 [paintWith]。
+/// 按方向变化的颜色放在每行的样式里, 不需要换整卡样式。
 final class TooltipPainter implements PaintResource {
+  TooltipPainter({TooltipStyle Function()? style}) : _source = StyleSource(style);
+
+  final StyleSource<TooltipStyle> _source;
   TextLayoutCache _labels = TextLayoutCache(capacity: 16);
   TextLayoutCache _values = TextLayoutCache(capacity: 32);
   final DecorationPainter _decoration = DecorationPainter();
@@ -64,31 +125,48 @@ final class TooltipPainter implements PaintResource {
   LabelStyle? _valueStyle;
   LabelStyle? _valueStartStyle;
 
-  /// 画卡片, 返回卡片矩形(含 padding)与各行矩形(横向撑满卡片)。
+  /// 用构造时的 style 画卡片, 返回卡片矩形(含 padding)与各行矩形(横向撑满卡片)。
   ///
-  /// [spacing] 与 [alignment] 的行内排布语义见类文档。
-  /// [minContentWidth] / [maxContentWidth] 指内容区宽度, 不含 [padding]; 超出 [maxContentWidth] 时压缩 value 列。
-  /// [decoration] 是卡片的背景与边框, 跨帧传同一实例时复用其 BoxPainter; 为 null 时不画。
-  ///
-  /// [infos] 与 [style] 按值与上一次相同且约束不变时, 直接复用上一次的排版。
+  /// [minContentWidth] / [maxContentWidth] 指内容区宽度, 不含 padding; 超出 [maxContentWidth] 时压缩 value 列。
+  /// [infos] 与样式按值与上一次相同且约束不变时, 直接复用上一次的排版。
   ({Rect bounds, List<Rect> rows}) paint(
     Canvas canvas,
     List<TooltipRow> infos, {
-    required TextStyle style,
     required Offset anchor,
     Alignment align = Alignment.topLeft,
     Rect? bounds,
-    double spacing = 0,
-    MainAxisAlignment alignment = MainAxisAlignment.spaceBetween,
     double? minContentWidth,
     double maxContentWidth = double.infinity,
-    ShapeDecoration? decoration,
-    EdgeInsets padding = EdgeInsets.zero,
   }) {
+    assert(_source.hasResolver, 'TooltipPainter.paint needs a style function; use paintWith instead.');
+    return paintWith(
+      canvas,
+      infos,
+      _source.value!,
+      anchor: anchor,
+      align: align,
+      bounds: bounds,
+      minContentWidth: minContentWidth,
+      maxContentWidth: maxContentWidth,
+    );
+  }
+
+  /// 用 [style] 画卡片; 其余参数与返回值同 [paint]。跨帧传同一 decoration 实例时复用其 BoxPainter。
+  ({Rect bounds, List<Rect> rows}) paintWith(
+    Canvas canvas,
+    List<TooltipRow> infos,
+    TooltipStyle style, {
+    required Offset anchor,
+    Alignment align = Alignment.topLeft,
+    Rect? bounds,
+    double? minContentWidth,
+    double maxContentWidth = double.infinity,
+  }) {
+    final TooltipStyle(:spacing, :alignment, :decoration, :padding) = style;
     if (infos.isEmpty) return (bounds: Rect.zero, rows: const <Rect>[]);
     final gap = math.max(0.0, spacing);
     final key = (
-      style: style,
+      style: style.text,
       gap: gap,
       alignment: alignment,
       minContentWidth: minContentWidth,
@@ -233,8 +311,10 @@ final class TooltipPainter implements PaintResource {
     _valueRows.clear();
   }
 
+  /// 样式过期, 下次绘制重新取值; 同时丢弃两列的排版缓存与装饰的 BoxPainter。
   @override
   void reset() {
+    _source.invalidate();
     _clearRows();
     _labels.reset();
     _values.reset();
@@ -243,6 +323,7 @@ final class TooltipPainter implements PaintResource {
 
   @override
   void dispose() {
+    _source.invalidate();
     _clearRows();
     _labels.dispose();
     _values.dispose();

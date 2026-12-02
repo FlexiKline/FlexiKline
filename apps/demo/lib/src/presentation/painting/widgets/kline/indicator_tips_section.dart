@@ -25,7 +25,7 @@ class IndicatorTipsSection extends StatelessWidget {
 class _IndicatorTipsPainter extends KlineSectionPainter {
   _IndicatorTipsPainter(super.configuration, super.indicatorConfig);
 
-  late final _tips = own(LabelPainter());
+  late final _tips = own(LabelPainter(style: () => const TextAreaConfig().toLabelStyle(textColor: theme.textColor)));
 
   static const _tipsConfig = [
     TipsConfig(
@@ -54,7 +54,6 @@ class _IndicatorTipsPainter extends KlineSectionPainter {
             TextSpan(text: '${tips.label}${values[i].toStringAsFixed(tips.getP(2))}  ', style: tips.style),
         ],
       ),
-      style: const TextAreaConfig().toLabelStyle(textColor: theme.textColor),
       anchor: Offset.zero,
     );
   }

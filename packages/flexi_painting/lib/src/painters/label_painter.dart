@@ -17,34 +17,55 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 
 import '../foundation/paint_resource.dart';
-import '../geometry/placement.dart';
 import 'decoration_painter.dart';
 import 'label_style.dart';
 import 'raw_image_span.dart';
+import 'style_source.dart';
 import 'text_layout_cache.dart';
 
 /// 带背景与边框的标签绘制器, 跨帧持有排版结果。
 ///
-/// 对标 RenderParagraph: 持有者每帧照常传 style、key 与 build, 内部 diff;
-/// 内容与样式都没变时不格式化、不排版、不分配。
+/// 样式由构造时的 style 在首次绘制或测量时取值, [reset] 后的下一次重新取值; 每帧只传 key 与 build,
+/// 内容与样式都没变时不格式化、不排版、不分配。样式随数据逐帧变化时用 [paintWith] / [measureWith],
+/// 按值比较, 只有排版字段变化才丢弃排版缓存。
 final class LabelPainter implements PaintResource {
-  LabelPainter({int capacity = 1}) : _text = TextLayoutCache(capacity: capacity);
+  LabelPainter({int capacity = 1, LabelStyle Function()? style})
+    : _text = TextLayoutCache(capacity: capacity),
+      _source = StyleSource(style);
 
   final TextLayoutCache _text;
+  final StyleSource<LabelStyle> _source;
   final DecorationPainter _decoration = DecorationPainter();
 
   /// 行内图片共用的画笔, 采样质量按每个 [RawImageSpan.filterQuality] 设置。
   final Paint _imagePaint = Paint();
 
-  /// 画标签, 返回容器矩形(含 padding, 不含 AnchoredBorder 的外延)。
+  LabelStyle get _style {
+    assert(_source.hasResolver, 'LabelPainter needs a style function; use paintWith / measureWith instead.');
+    return _source.value!;
+  }
+
+  /// 用构造时的 style 画标签, 返回容器矩形(含 padding, 不含 AnchoredBorder 的外延)。
   ///
+  /// [build] 为 null 时 [key] 本身就是文本, key 契约见 [TextLayoutCache]。
   /// [minWidth] 是容器(含 padding)的最小宽度, 用于与相邻标签对齐(如上下两个标签同宽);
   /// 与 bounds 推出的可用宽度一样, 属于本次调用的约束, 不进 style、不进 key。
   Rect paint(
     Canvas canvas,
     Object key, {
     Object Function()? build,
-    required LabelStyle style,
+    required Offset anchor,
+    Alignment align = Alignment.topLeft,
+    Rect? bounds,
+    double minWidth = 0,
+  }) => paintWith(canvas, key, _style, build: build, anchor: anchor, align: align, bounds: bounds, minWidth: minWidth);
+
+  /// 用 [style] 画标签; 其余参数与返回值同 [paint]。
+  Rect paintWith(
+    Canvas canvas,
+    Object key,
+    LabelStyle style, {
+    Object Function()? build,
     required Offset anchor,
     Alignment align = Alignment.topLeft,
     Rect? bounds,
@@ -64,37 +85,14 @@ final class LabelPainter implements PaintResource {
     return body;
   }
 
-  /// 围绕 [target] 画标签, 返回容器矩形: 按 [side] 一侧的样式测量, 经 [placeAround] 决定实际所在侧, 再以该侧样式绘制。
-  ///
-  /// [styleOf] 给出标签位于某侧时的样式(如箭头指向 [target] 的气泡)。各侧外延尺寸相同, 换到对侧后排版仍命中缓存。
-  Rect paintAround(
-    Canvas canvas,
-    Object key, {
-    Object Function()? build,
-    required LabelStyle Function(AxisDirection side) styleOf,
-    required Rect target,
-    required AxisDirection side,
-    double spacing = 0,
-    bool flip = true,
-    Rect? bounds,
-  }) {
-    final size = measure(key, build: build, style: styleOf(side), bounds: bounds);
-    final placed = placeAround(target, size, side: side, spacing: spacing, flip: flip, bounds: bounds);
-    return paint(
-      canvas,
-      key,
-      build: build,
-      style: styleOf(placed.side),
-      anchor: placed.anchor,
-      align: placed.align,
-      bounds: bounds,
-    );
-  }
-
   /// 标签外框尺寸(含 padding 与 AnchoredBorder 的外延), 用于绘制前决定摆放。
   ///
-  /// 与 [paint] 同一套排版约束与缓存: 随后以相同 key、style、bounds 与 minWidth 调用 [paint] 时直接命中。
-  Size measure(Object key, {Object Function()? build, required LabelStyle style, Rect? bounds, double minWidth = 0}) {
+  /// 与 [paint] 同一套排版约束与缓存: 随后以相同 key、bounds 与 minWidth 调用 [paint] 时直接命中。
+  Size measure(Object key, {Object Function()? build, Rect? bounds, double minWidth = 0}) =>
+      measureWith(key, _style, build: build, bounds: bounds, minWidth: minWidth);
+
+  /// 用 [style] 测量; 随后以相同参数调用 [paintWith] 时直接命中。
+  Size measureWith(Object key, LabelStyle style, {Object Function()? build, Rect? bounds, double minWidth = 0}) {
     final outsets = outsetsOf(style.decoration?.shape);
     final painter = _layout(key, build, style, outsets, bounds, minWidth);
     return outsets.inflateSize(style.padding.inflateSize(painter.size));
@@ -141,14 +139,17 @@ final class LabelPainter implements PaintResource {
     });
   }
 
+  /// 样式过期, 下次绘制重新取值; 同时丢弃排版缓存与装饰的 BoxPainter。
   @override
   void reset() {
+    _source.invalidate();
     _text.reset();
     _decoration.reset();
   }
 
   @override
   void dispose() {
+    _source.invalidate();
     _text.dispose();
     _decoration.dispose();
   }

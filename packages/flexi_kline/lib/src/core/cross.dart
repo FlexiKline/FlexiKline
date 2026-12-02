@@ -82,7 +82,18 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
 
   final List<_TooltipTapTarget> _tooltipTapTargets = [];
 
-  late final _tooltip = own(TooltipPainter());
+  late final _tooltip = own(TooltipPainter(style: _tooltipStyle));
+
+  TooltipStyle _tooltipStyle() {
+    final config = crossConfig.tooltipConfig;
+    return TooltipStyle(
+      text: config.style.ensure(theme.tooltipTextColor),
+      spacing: config.spacing,
+      alignment: config.alignment,
+      decoration: config.toDecoration(backgroundColor: theme.tooltipBg),
+      padding: config.padding,
+    );
+  }
 
   /// 当前 crossing 会话内观测到的最大 Tooltip 内容区宽度（不含 padding）。
   double? _tooltipStableContentWidth;
@@ -223,7 +234,6 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
 
     final tooltipConfig = crossConfig.tooltipConfig;
     if (!tooltipConfig.show) return;
-    final tooltipTextStyle = tooltipConfig.style.ensure(theme.tooltipTextColor);
 
     final index = dxToIndex(offset.dx);
     model ??= klineData.get(index);
@@ -256,16 +266,11 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
         for (final info in list)
           (label: info.label, labelStyle: info.labelStyle, value: info.value, valueStyle: info.valueStyle),
       ],
-      style: tooltipTextStyle,
       anchor: tooltipOffset,
       align: drawOnLeft ? Alignment.topLeft : Alignment.topRight,
       bounds: mainChartRect,
-      spacing: tooltipConfig.spacing,
-      alignment: tooltipConfig.alignment,
       minContentWidth: _tooltipStableContentWidth,
       maxContentWidth: maxContentWidth,
-      decoration: tooltipConfig.toDecoration(backgroundColor: theme.tooltipBg),
-      padding: tooltipConfig.padding,
     );
     for (int index = 0; index < list.length; index++) {
       final onTap = list[index].onTap;

@@ -4,6 +4,9 @@
 * Add `AreaPainter` and `AreaStyle` to fill the area between a polyline and a baseline, a band between two polylines, or a polygon, reusing its paint, shader and path.
 * Let `LinePainter` and `AreaPainter` take a `style` function that is read on the first paint and again after `reset`, so per-frame calls pass only geometry; `paintWith` and the `...With` methods take a style per call for styles that follow the data, and a `null` style skips drawing.
 * Add `belowColor` and `belowGradient` to `LineStyle` and `AreaStyle`: passing `split` colors each side of that line separately with one draw call, and shaders are reused while the reference rect and split stay the same.
+* Change `LabelPainter`, `ImagePainter` and `TooltipPainter` to take a `style` function that is read on the first paint and again after `reset`: `paint` and `measure` no longer take a style, and the new `paintWith` and `measureWith` take one per call for styles that follow the data (Breaking Changes).
+* Add `TooltipStyle` holding the column text style, `spacing`, `alignment`, `decoration` and `padding`, which `TooltipPainter.paint` no longer takes (Breaking Changes).
+* Replace `LabelPainter.paintAround` with `AroundLabelPainter`, which takes a style per side and caches each one until `reset` (Breaking Changes).
 * Add `PaintResourceList` to create painters lazily per index when their count follows the configuration.
 * Add `PointBuffer.addDashLine` and `PointBuffer.addDottedLine` so several lines with the same paint share one `drawRawPoints`.
 * Fix `ShapeImage` disposing the bitmap of the previous color while a `LabelPainter` with `capacity` above 1 still cached a span drawing it: it keeps one bitmap per color until `reset` or `dispose`.

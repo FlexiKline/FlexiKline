@@ -121,7 +121,7 @@ class _TooltipPainter extends SectionPainter {
   void paint(Canvas canvas, Size size) {
     final c = colors;
     final up = TextStyle(fontSize: 11, color: c.primary);
-    final card = _tooltip.paint(
+    final card = _tooltip.paintWith(
       canvas,
       [
         (label: 'Time', labelStyle: null, value: '2026-10-09 14:30', valueStyle: null),
@@ -130,17 +130,19 @@ class _TooltipPainter extends SectionPainter {
         (label: 'Change', labelStyle: null, value: '+0.45%', valueStyle: up),
         (label: 'Amplitude', labelStyle: null, value: '1.8%', valueStyle: null),
       ],
-      style: TextStyle(fontSize: 11, color: c.onSurface),
+      TooltipStyle(
+        text: TextStyle(fontSize: 11, color: c.onSurface),
+        spacing: 12,
+        alignment: _alignment,
+        decoration: ShapeDecoration(
+          color: c.surfaceContainerHighest,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(4))),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      ),
       anchor: Offset(size.width / 2, 0),
       align: Alignment.topCenter,
-      spacing: 12,
-      alignment: _alignment,
       maxContentWidth: _limited ? _limitedWidth : double.infinity,
-      decoration: ShapeDecoration(
-        color: c.surfaceContainerHighest,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(4))),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     );
     final selected = _selected;
     if (selected != null) {

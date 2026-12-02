@@ -65,6 +65,38 @@ class _Candle extends CandleIndicator {
   CandlePaintObject createPaintObject() => object = CandlePaintObject();
 }
 
+/// 复写最新价与倒计时的样式 hook, 换成可辨认的背景色并记下调用次数。
+class _StyledCandle extends _Candle {
+  _StyledCandle({super.showCountdown, super.inViewPriceMark});
+
+  @override
+  _StyledObject createPaintObject() => object = _StyledObject();
+}
+
+class _StyledObject extends CandlePaintObject {
+  static const latestBg = Color(0xFFFF00FF);
+  static const countdownBg = Color(0xFF00FFFF);
+
+  int latestCalls = 0;
+  int countdownCalls = 0;
+
+  static LabelStyle _filled(LabelStyle style, Color color) => style.copyWith(
+    decoration: ShapeDecoration(color: color, shape: const RoundedRectangleBorder()),
+  );
+
+  @override
+  LabelStyle inViewPriceStyle(LabelStyle markStyle, {required bool withCountdown, required bool candleColor}) {
+    latestCalls++;
+    return _filled(markStyle, latestBg);
+  }
+
+  @override
+  LabelStyle countdownStyle() {
+    countdownCalls++;
+    return _filled(super.countdownStyle(), countdownBg);
+  }
+}
+
 /// 在 paint 阶段记下 [PaintContext.latestPriceLabelWidth] 与 [PaintObject.isLatestCandleInView]。
 class _Probe extends DirectIndicator {
   _Probe(DirectIndicatorKey key) : super(key: key, height: 60, padding: EdgeInsets.zero, autoActivate: true);
@@ -237,7 +269,7 @@ void main() {
       expect(arrow.left, greaterThan(label.left + label.width / 2), reason: '箭头在文字之后');
     });
 
-    testWidgets('同色时跨帧复用同一张图, 主题换色后换新图, 旧图保留到 PaintObject 销毁', (tester) async {
+    testWidgets('同色时跨帧复用同一张图, 主题换色后换新图, 旧图随标签的排版缓存一起释放', (tester) async {
       final configuration = _SwitchableConfiguration();
       final candle = await mount(tester, _Candle(), configuration: configuration);
       await paint(tester);
@@ -247,12 +279,12 @@ void main() {
 
       // close 与 precision 不变, 只有文字色变: 箭头须换成新颜色的图。
       configuration.theme.lastColor = const Color(0xFFFF0000);
+      chart.onThemeChanged();
       final second = _arrowOf(await paint(tester));
       expect(second, isNot(same(first)));
-      expect(first.debugDisposed, isFalse, reason: '排版缓存可能仍引用旧颜色的 span');
+      expect(first.debugDisposed, isTrue, reason: '主题变化同时 reset 标签与箭头, 不再有 span 引用旧图');
 
       candle.dispose();
-      expect(first.debugDisposed, isTrue);
       expect(second.debugDisposed, isTrue);
     });
 
@@ -363,6 +395,24 @@ void main() {
         (i) => i.memberName == #drawDRRect && (i.positionalArguments[2] as Paint).shader != null,
       );
       expect(strokes, hasLength(1), reason: '只有倒计时配了边框渐变');
+    });
+
+    testWidgets('子类复写 inViewPriceStyle 与 countdownStyle: 用复写的样式, 跨帧只取值一次', (tester) async {
+      final base = smallLatest();
+      final candle = _StyledCandle(showCountdown: true, inViewPriceMark: base.inViewPriceMark);
+      final object = await mount(tester, candle, candles: live()) as _StyledObject;
+      await paint(tester);
+      final canvas = await paint(tester);
+      expect(object.offViewPriceLabelSize, isNull, reason: '前置条件: 停在视区内分支');
+
+      final fills = {
+        for (final i in canvas.invocations)
+          for (final arg in i.positionalArguments)
+            if (arg is Paint) arg.color,
+      };
+      expect(fills, containsAll([_StyledObject.latestBg, _StyledObject.countdownBg]));
+      expect(object.latestCalls, 1);
+      expect(object.countdownCalls, 1);
     });
 
     testWidgets('同一秒内的第二帧, 最新价与倒计时都复用 Paragraph', (tester) async {

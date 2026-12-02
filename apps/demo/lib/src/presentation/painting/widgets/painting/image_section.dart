@@ -53,7 +53,7 @@ class _ImagePainter extends SectionPainter {
     final step = size.width / _styles.length;
     for (final (i, style) in _styles.indexed) {
       final anchor = Offset(step * (i + 0.5), size.height - 10);
-      _painters[i].paint(canvas, _image, style: style, anchor: anchor, align: Alignment.bottomCenter);
+      _painters[i].paintWith(canvas, _image, style, anchor: anchor, align: Alignment.bottomCenter);
       paintAnchor(canvas, anchor);
     }
   }

@@ -25,8 +25,8 @@ class FibFansDrawObject extends DrawObject {
   static FibFansDrawParam get drawParam => DrawToolsConfig.instance.fibFans;
 
   /// 横、纵两排各一个: 默认 7 个比率, 留余量给自定义比率。
-  late final _horiLabels = own(LabelPainter(capacity: 8));
-  late final _vertLabels = own(LabelPainter(capacity: 8));
+  late final _horiLabels = own(LabelPainter(capacity: 8, style: () => drawParam.fibText.toLabelStyle()));
+  late final _vertLabels = own(LabelPainter(capacity: 8, style: () => drawParam.fibText.toLabelStyle()));
 
   Rect? getRectangleRect() {
     final points = allPoints;
@@ -98,7 +98,6 @@ class FibFansDrawObject extends DrawObject {
     double dx, dy;
 
     // 各比率颜色不同: 颜色进 key 与 span, 样式共用一份。
-    final style = fibText.toLabelStyle();
     final horiAlign = dyLen >= 0 ? Alignment.bottomCenter : Alignment.topCenter;
     final vertAlign = dxLen >= 0 ? Alignment.centerRight : Alignment.centerLeft;
 
@@ -150,8 +149,8 @@ class FibFansDrawObject extends DrawObject {
         text: rate.toString(),
         style: TextStyle(color: textColor),
       );
-      _horiLabels.paint(canvas, (rate, textColor), build: build, style: style, anchor: hori, align: horiAlign);
-      _vertLabels.paint(canvas, (rate, textColor), build: build, style: style, anchor: vert, align: vertAlign);
+      _horiLabels.paint(canvas, (rate, textColor), build: build, anchor: hori, align: horiAlign);
+      _vertLabels.paint(canvas, (rate, textColor), build: build, anchor: vert, align: vertAlign);
     }
   }
 }

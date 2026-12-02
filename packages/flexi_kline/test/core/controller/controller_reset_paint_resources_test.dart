@@ -181,6 +181,15 @@ void main() {
     expect({for (final name in names) name: chart.spies[name]!.style}, {for (final name in names) name: 'new'});
   });
 
+  testWidgets('运行期替换全局配置: 全部绘制对象重新取值', (tester) async {
+    final chart = await mountChart(tester);
+    chart.source = 'new';
+
+    chart.controller.crossConfig = chart.controller.crossConfig.copyWith(spacing: 6);
+
+    expect(chart.read(), {for (final name in chart.spies.keys) name: 'new'});
+  });
+
   testWidgets('DrawObject 换线样式: 该对象重新取值', (tester) async {
     final chart = await mountChart(tester);
     chart.source = 'new';

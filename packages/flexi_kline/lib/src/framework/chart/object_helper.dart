@@ -451,7 +451,9 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
   }
 
   /// 同屏刻度不超过 16 个; [formatTicksValue] 是本对象固定的格式器, key 取 (value, precision) 即可。
-  late final _yAxisTicks = own(LabelPainter(capacity: 16));
+  late final _yAxisTicks = own(
+    LabelPainter(capacity: 16, style: () => defTicksTextConfig.toLabelStyle(textColor: theme.ticksTextColor)),
+  );
 
   /// 画 Y 轴刻度文本, 返回本次文本的最大宽度(未画任何文本时为 0)。
   ///
@@ -477,7 +479,6 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
     final rect = drawableRect;
     final dx = isLeft ? rect.left : chartRect.right;
     final align = isLeft ? Alignment.bottomLeft : Alignment.bottomRight;
-    final style = defTicksTextConfig.toLabelStyle(textColor: theme.ticksTextColor);
     double maxWidth = 0;
     for (final dy in dys) {
       if (!showTopTick && dy == rect.top) continue;
@@ -491,7 +492,6 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
         canvas,
         (value, precision),
         build: () => formatTicksValue(value, precision: precision),
-        style: style,
         anchor: Offset(dx, dy),
         align: align,
         bounds: rect,
@@ -530,15 +530,16 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
     if (value == null) return null;
 
     final isLeft = yAxisSide == AxisDirection.left;
-    final label = _crossTick.paint(
+    // 颜色由调用方逐帧指定, 走 paintWith 按值比较。
+    final label = _crossTick.paintWith(
       canvas,
       (value, precision),
-      build: () => formatTicksValueOnCross(value, precision: precision),
-      style: crossConfig.ticksText.toLabelStyle(
+      crossConfig.ticksText.toLabelStyle(
         textColor: textColor ?? theme.crossTextColor,
         backgroundColor: bgColor ?? theme.crossTextBg,
         borderColor: borderColor,
       ),
+      build: () => formatTicksValueOnCross(value, precision: precision),
       anchor: isLeft
           ? Offset(drawableRect.left + crossConfig.spacing, offset.dy)
           : Offset(chartRect.right - crossConfig.spacing, offset.dy),

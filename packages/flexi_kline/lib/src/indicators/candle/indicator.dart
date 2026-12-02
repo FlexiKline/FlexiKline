@@ -14,9 +14,6 @@
 
 part of 'candle.dart';
 
-/// 最新价与倒计时的派生样式, 见 [CandlePaintObject._resolveLatestStyles]。
-typedef _LatestStyles = ({LabelStyle latest, LabelStyle countdown});
-
 @CopyWith()
 @FlexiSerializable
 class CandleIndicator extends CandleBaseIndicator {
@@ -246,23 +243,40 @@ class CandleIndicator extends CandleBaseIndicator {
 class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject<T> with PaintCandleChartMixin {
   double? _maxHigh, _minLow;
 
-  /// 最高价与最低价共用: 默认配置下两者是同一个 const 实例, 样式一致, 两个 key 都留在池里。
+  /// 最高价与最低价共用: 样式随 [paintPriceMark] 传入的配置, 默认配置下两者样式一致, 两个 key 都留在池里。
   late final _extremePriceLabels = own(LabelPainter(capacity: 2));
 
+  /// 背景可按涨跌换色, 样式逐帧传入。
   late final _inViewPriceLabel = own(LabelPainter());
-  late final _countdownLabel = own(LabelPainter());
-  late final _offViewPriceLabel = own(LabelPainter());
+  late final _countdownLabel = own(LabelPainter(style: countdownStyle));
+  late final _offViewPriceLabel = own(
+    LabelPainter(
+      style: () => indicator.offViewPriceMark.text.toLabelStyle(
+        textColor: theme.lastPriceColor,
+        backgroundColor: theme.lastPriceBg,
+      ),
+    ),
+  );
 
   late final _offViewArrow = own(createOffViewPriceArrow());
 
-  /// [_resolveLatestStyles] 的单项记忆: 输入与上次相同(样式按 identical)时直接返回上次的结果。
-  ({LabelStyle latestBase, LabelStyle countdownBase, bool withCountdown, bool candleColor, _LatestStyles styles})?
-  _latestStyles;
+  /// [inViewPriceStyle] 的单项记忆: 输入与上次相同(样式按 identical)时直接返回上次的结果。
+  ({LabelStyle markStyle, bool withCountdown, bool candleColor, LabelStyle style})? _inViewPriceStyle;
 
   /// 日期气泡指向的蜡烛 ts, null 不显示; 存 ts 不存 index: 新蜡烛插入 index 0 时下标整体后移。
   int? _dateMarkTs;
   Timer? _dateMarkTimer;
-  late final _dateMarkLabel = own(LabelPainter());
+  late final _dateMarkLabel = own(
+    AroundLabelPainter(
+      // 边框兜底取文本色: 与 crossTextBg 底色对比清楚, 动态边框渐变以它为基色。
+      styleOf: (side) => indicator.dateMark.toLabelStyle(
+        side,
+        textColor: theme.crossTextColor,
+        backgroundColor: theme.crossTextBg,
+        borderColor: theme.crossTextColor,
+      ),
+    ),
+  );
 
   /// 日期气泡指向的蜡烛 ts; null 不显示。
   int? get dateMarkTs => _dateMarkTs;
@@ -518,11 +532,11 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     );
 
     final precision = klineData.precision;
-    _extremePriceLabels.paint(
+    _extremePriceLabels.paintWith(
       canvas,
       (val, precision),
+      markConfig.text.toLabelStyle(textColor: theme.textColor),
       build: () => formatPrice(val.d, precision: precision),
-      style: markConfig.text.toLabelStyle(textColor: theme.textColor),
       anchor: Offset(lineEnd.dx + flag * markConfig.spacing, lineEnd.dy),
       align: flag < 0 ? Alignment.centerRight : Alignment.centerLeft,
     );
@@ -580,13 +594,12 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
       if (next != null && next.millisecondsSinceEpoch <= now.millisecondsSinceEpoch) next = null;
     }
 
-    final styles = _resolveLatestStyles(
+    final latestStyle = _resolveInViewPriceStyle(
       mark.text.toLabelStyle(
         textColor: useCandleColor ? white : theme.textColor,
         backgroundColor: useCandleColor ? updownColor : theme.latestPriceBg,
         borderColor: useCandleColor ? null : theme.markLineColor,
       ),
-      indicator.countdown.toLabelStyle(textColor: theme.textColor, backgroundColor: theme.countdownBg),
       withCountdown: next != null,
       candleColor: useCandleColor,
     );
@@ -597,16 +610,14 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     String buildCountdown() => countdownEnd!.diffAsCountdown(now);
     final countdownWidth = countdownEnd == null
         ? 0.0
-        : _countdownLabel
-              .measure(countdownKey!, build: buildCountdown, style: styles.countdown, bounds: drawableRect)
-              .width;
+        : _countdownLabel.measure(countdownKey!, build: buildCountdown, bounds: drawableRect).width;
 
     final precision = klineData.precision;
-    final latest = _inViewPriceLabel.paint(
+    final latest = _inViewPriceLabel.paintWith(
       canvas,
       (model.close, precision),
+      latestStyle,
       build: () => formatPrice(model.close.d, precision: precision, cutInvalidZero: false),
-      style: styles.latest,
       anchor: Offset(rdx - mark.spacing, lineDy),
       align: Alignment.centerRight,
       bounds: drawableRect,
@@ -619,7 +630,6 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
         canvas,
         countdownKey!,
         build: buildCountdown,
-        style: styles.countdown,
         anchor: latest.bottomRight,
         align: Alignment.topRight,
         bounds: Rect.fromLTRB(drawableRect.left, latest.bottom, drawableRect.right, double.infinity),
@@ -651,75 +661,78 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     canvas.drawLineByConfig(lastPath, mark.line, themeColor: theme.markLineColor);
 
     final precision = klineData.precision;
-    final style = mark.text.toLabelStyle(
-      textColor: theme.lastPriceColor,
-      backgroundColor: theme.lastPriceBg,
-    );
     return _offViewPriceLabel.paint(
       canvas,
       (model.close, precision),
-      // 箭头颜色取自 style: 颜色一变 style.text 随之变, 排版缓存被丢弃后 build 会重跑。
+      // 箭头颜色取自配置与主题, 两者变化时资源 reset, build 随之重跑。
       build: () => buildOffViewPriceSpan(
         formatPrice(model.close.d, precision: precision, cutInvalidZero: false),
-        style.text.color ?? theme.lastPriceColor,
+        mark.text.style.color ?? theme.lastPriceColor,
       ),
-      style: style,
       anchor: Offset(labelRight, lineDy),
       align: Alignment.centerRight,
       bounds: drawableRect,
     );
   }
 
-  /// 最新价与倒计时的派生样式: 有倒计时时最新价只留上圆角, 倒计时以其上圆角作下圆角;
-  /// 涨跌色背景时边框透明。倒计时不用 padding, 改由行高撑到 areaHeight - 1。
-  _LatestStyles _resolveLatestStyles(
-    LabelStyle latestBase,
-    LabelStyle countdownBase, {
-    required bool withCountdown,
-    required bool candleColor,
-  }) {
-    final memo = _latestStyles;
+  LabelStyle _resolveInViewPriceStyle(LabelStyle markStyle, {required bool withCountdown, required bool candleColor}) {
+    final memo = _inViewPriceStyle;
     if (memo != null &&
-        identical(memo.latestBase, latestBase) &&
-        identical(memo.countdownBase, countdownBase) &&
+        identical(memo.markStyle, markStyle) &&
         memo.withCountdown == withCountdown &&
         memo.candleColor == candleColor) {
-      return memo.styles;
+      return memo.style;
     }
+    final style = inViewPriceStyle(markStyle, withCountdown: withCountdown, candleColor: candleColor);
+    _inViewPriceStyle = (markStyle: markStyle, withCountdown: withCountdown, candleColor: candleColor, style: style);
+    return style;
+  }
 
-    final radius = indicator.inViewPriceMark.text.borderRadius;
-    var latest = latestBase;
-    final decoration = latestBase.decoration;
+  /// 最新价标签的样式: [markStyle] 是按涨跌与主题取色后的配置样式; 有倒计时时只留上圆角, 涨跌色背景时边框透明。
+  ///
+  /// 结果须只由参数与 [indicator] 决定: 参数与上一帧相同(样式按 identical)时直接复用上一次的结果。
+  @protected
+  LabelStyle inViewPriceStyle(LabelStyle markStyle, {required bool withCountdown, required bool candleColor}) {
+    final decoration = markStyle.decoration;
     final shape = decoration?.shape;
-    if (decoration != null && shape is RoundedRectangleBorder && (withCountdown || candleColor)) {
-      latest = latestBase.copyWith(
-        decoration: ShapeDecoration(
-          color: decoration.color,
-          gradient: decoration.gradient,
-          shadows: decoration.shadows,
-          shape: shape.copyWith(
-            side: candleColor ? shape.side.copyWith(color: transparent) : null,
-            borderRadius: withCountdown && radius != null
-                ? radius.copyWith(bottomLeft: Radius.zero, bottomRight: Radius.zero)
-                : null,
-          ),
+    if (decoration == null || shape is! RoundedRectangleBorder || !(withCountdown || candleColor)) return markStyle;
+    final radius = indicator.inViewPriceMark.text.borderRadius;
+    return markStyle.copyWith(
+      decoration: ShapeDecoration(
+        color: decoration.color,
+        gradient: decoration.gradient,
+        shadows: decoration.shadows,
+        shape: shape.copyWith(
+          side: candleColor ? shape.side.copyWith(color: transparent) : null,
+          borderRadius: withCountdown && radius != null
+              ? radius.copyWith(bottomLeft: Radius.zero, bottomRight: Radius.zero)
+              : null,
         ),
-      );
-    }
+      ),
+    );
+  }
 
+  /// 倒计时标签的样式: 以最新价的上圆角作下圆角, 涨跌色背景时边框透明; 不用 padding, 改由行高撑到 areaHeight - 1。
+  ///
+  /// 首次绘制与资源 reset(声明更新、主题或配置变化)后取值。
+  @protected
+  LabelStyle countdownStyle() {
     final config = indicator.countdown;
-    final countdown = countdownBase.copyWith(
-      text: countdownBase.text.copyWith(height: (config.areaHeight - 1) / config.textHeight),
+    final style = config.toLabelStyle(textColor: theme.textColor, backgroundColor: theme.countdownBg);
+    final decoration = style.decoration;
+    final radius = indicator.inViewPriceMark.text.borderRadius;
+    return style.copyWith(
+      text: style.text.copyWith(height: (config.areaHeight - 1) / config.textHeight),
       maxLines: config.maxLines ?? 1,
       padding: EdgeInsets.zero,
       decoration: ShapeDecoration(
-        color: countdownBase.decoration?.color,
-        gradient: countdownBase.decoration?.gradient,
-        shadows: countdownBase.decoration?.shadows,
+        color: decoration?.color,
+        gradient: decoration?.gradient,
+        shadows: decoration?.shadows,
         // copyWith 保留 toLabelStyle 产出的边框渐变。
-        shape: (countdownBase.decoration?.shape as RoundedRectangleBorder? ?? const RoundedRectangleBorder()).copyWith(
+        shape: (decoration?.shape as RoundedRectangleBorder? ?? const RoundedRectangleBorder()).copyWith(
           side: BorderSide(
-            color: candleColor ? transparent : theme.markLineColor,
+            color: indicator.useCandleColorForLatestPriceBackground ? transparent : theme.markLineColor,
             width: config.border?.width ?? 0.5,
           ),
           borderRadius: radius == null
@@ -728,16 +741,6 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
         ),
       ),
     );
-
-    final styles = (latest: latest, countdown: countdown);
-    _latestStyles = (
-      latestBase: latestBase,
-      countdownBase: countdownBase,
-      withCountdown: withCountdown,
-      candleColor: candleColor,
-      styles: styles,
-    );
-    return styles;
   }
 
   /// 绘制最新蜡烛点; 最新蜡烛的下标落在 [start, end) 内才绘制。
@@ -804,18 +807,10 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     final half = candleWidth / 2;
     final target = Rect.fromLTRB(dx - half, valueToDy(top, correct: true), dx + half, valueToDy(bottom, correct: true));
 
-    // 边框兜底取文本色: 与 crossTextBg 底色对比清楚, 动态边框渐变以它为基色。
-    LabelStyle styleOf(AxisDirection side) => bubble.toLabelStyle(
-      side,
-      textColor: theme.crossTextColor,
-      backgroundColor: theme.crossTextBg,
-      borderColor: theme.crossTextColor,
-    );
-    _dateMarkLabel.paintAround(
+    _dateMarkLabel.paint(
       canvas,
       (ts, klineData.interval),
       build: () => buildDateMarkSpan(model, bubble.text.style.color ?? theme.crossTextColor),
-      styleOf: styleOf,
       target: target,
       side: bubble.placement,
       spacing: bubble.spacing,

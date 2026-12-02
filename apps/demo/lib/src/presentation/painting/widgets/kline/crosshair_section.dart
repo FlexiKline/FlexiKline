@@ -41,8 +41,22 @@ class _CrosshairPainter extends KlineSectionPainter {
     return _tooltipConfig!;
   }
 
-  late final _ticks = own(LabelPainter(capacity: 2));
-  late final _tooltip = own(TooltipPainter());
+  late final _ticks = own(LabelPainter(capacity: 2, style: _tickStyle));
+  late final _tooltip = own(TooltipPainter(style: _tooltipStyle));
+
+  // 与 cross 刻度同一配置、同一主题兜底, 见 PaintGridTicksMixin.paintYAxisTicksOnCross。
+  LabelStyle _tickStyle() =>
+      _cross.ticksText.toLabelStyle(textColor: theme.crossTextColor, backgroundColor: theme.crossTextBg);
+
+  TooltipStyle _tooltipStyle() {
+    final config = tooltipConfig;
+    return TooltipStyle(
+      text: config.style.ensure(theme.tooltipTextColor),
+      spacing: config.spacing,
+      decoration: config.toDecoration(backgroundColor: theme.tooltipBg),
+      padding: config.padding,
+    );
+  }
 
   Offset? _point;
 
@@ -75,17 +89,11 @@ class _CrosshairPainter extends KlineSectionPainter {
       themeColor: theme.crosshairColor,
     );
 
-    // 与 cross 刻度同一配置、同一主题兜底, 见 PaintGridTicksMixin.paintYAxisTicksOnCross。
-    final tickStyle = _cross.ticksText.toLabelStyle(
-      textColor: theme.crossTextColor,
-      backgroundColor: theme.crossTextBg,
-    );
     final price = 1300 - point.dy / size.height * 100;
     _ticks.paint(
       canvas,
       ('y', price),
       build: () => price.toStringAsFixed(2),
-      style: tickStyle,
       anchor: Offset(size.width, point.dy),
       align: Alignment.centerRight,
       bounds: bounds,
@@ -95,7 +103,6 @@ class _CrosshairPainter extends KlineSectionPainter {
       canvas,
       ('x', minute),
       build: () => '10-09 18:${minute.toString().padLeft(2, '0')}',
-      style: tickStyle,
       anchor: Offset(point.dx, size.height),
       align: Alignment.bottomCenter,
       bounds: bounds,
@@ -112,12 +119,8 @@ class _CrosshairPainter extends KlineSectionPainter {
         (label: 'Close', labelStyle: null, value: '1240.00', valueStyle: up),
         (label: 'Change', labelStyle: null, value: '+0.45%', valueStyle: up),
       ],
-      style: config.style.ensure(theme.tooltipTextColor),
       anchor: onLeft ? const Offset(4, 4) : Offset(size.width - 4, 4),
       align: onLeft ? Alignment.topLeft : Alignment.topRight,
-      spacing: config.spacing,
-      decoration: config.toDecoration(backgroundColor: theme.tooltipBg),
-      padding: config.padding,
     );
     final selected = _selected;
     if (selected != null) {

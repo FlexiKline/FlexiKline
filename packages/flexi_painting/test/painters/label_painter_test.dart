@@ -90,14 +90,14 @@ void main() {
 
   group('摆放', () {
     test('body = 文本尺寸 + padding, 落在 anchor 的对齐点上', () {
-      final body = label.paint(canvas, 'abc', style: style, anchor: const Offset(10, 20));
+      final body = label.paintWith(canvas, 'abc', style, anchor: const Offset(10, 20));
       expect(body, const Rect.fromLTWH(10, 20, 38, 18));
       expect(canvas.paragraphOffsets.single, const Offset(14, 24));
     });
 
     test('带 BubbleBorder 时 body 不含箭头外延', () {
       const anchor = Offset(100, 100);
-      final body = label.paint(canvas, 'abc', style: bubbleStyle, anchor: anchor, align: Alignment.bottomCenter);
+      final body = label.paintWith(canvas, 'abc', bubbleStyle, anchor: anchor, align: Alignment.bottomCenter);
       expect(body.size, const Size(38, 18));
       expect(body.bottom + arrowSize.height, anchor.dy);
       expect(body.center.dx, anchor.dx);
@@ -107,10 +107,10 @@ void main() {
 
     test('带 BubbleBorder 时外延参与 bounds 夹取', () {
       const bounds = Rect.fromLTWH(0, 0, 200, 100);
-      final body = label.paint(
+      final body = label.paintWith(
         canvas,
         'abc',
-        style: bubbleStyle,
+        bubbleStyle,
         anchor: const Offset(100, 150),
         align: Alignment.bottomCenter,
         bounds: bounds,
@@ -121,38 +121,38 @@ void main() {
 
     test('bounds 限制可用宽度', () {
       const bounds = Rect.fromLTWH(0, 0, 40, 100);
-      final body = label.paint(canvas, 'abcdefghij', style: style, anchor: Offset.zero, bounds: bounds);
+      final body = label.paintWith(canvas, 'abcdefghij', style, anchor: Offset.zero, bounds: bounds);
       expect(body.width, lessThanOrEqualTo(bounds.width));
     });
 
     test('minWidth 撑开容器(含 padding)', () {
-      final body = label.paint(canvas, 'a', style: style, anchor: Offset.zero, minWidth: 100);
+      final body = label.paintWith(canvas, 'a', style, anchor: Offset.zero, minWidth: 100);
       expect(body.width, 100);
     });
   });
 
   group('measure', () {
     test('外框 = 文本 + padding + 箭头外延, 与 paint 的 body 一致', () {
-      expect(label.measure('abc', style: style), const Size(38, 18));
-      final size = label.measure('abc', style: bubbleStyle);
+      expect(label.measureWith('abc', style), const Size(38, 18));
+      final size = label.measureWith('abc', bubbleStyle);
       expect(size, const Size(38, 18 + 6));
-      final body = label.paint(canvas, 'abc', style: bubbleStyle, anchor: Offset.zero);
+      final body = label.paintWith(canvas, 'abc', bubbleStyle, anchor: Offset.zero);
       expect(body.size, const Size(38, 18));
     });
 
     test('bounds 与 minWidth 和 paint 同样参与排版约束', () {
       const bounds = Rect.fromLTWH(0, 0, 40, 100);
-      expect(label.measure('abcdefghij', style: style, bounds: bounds).width, lessThanOrEqualTo(40));
-      expect(label.measure('a', style: style, minWidth: 100).width, 100);
+      expect(label.measureWith('abcdefghij', style, bounds: bounds).width, lessThanOrEqualTo(40));
+      expect(label.measureWith('a', style, minWidth: 100).width, 100);
     });
 
     test('随后同参 paint 命中排版缓存, 不再 build', () {
-      label.measure('k', build: counted('abc'), style: bubbleStyle, bounds: const Rect.fromLTWH(0, 0, 200, 100));
-      label.paint(
+      label.measureWith('k', bubbleStyle, build: counted('abc'), bounds: const Rect.fromLTWH(0, 0, 200, 100));
+      label.paintWith(
         canvas,
         'k',
+        bubbleStyle,
         build: counted('abc'),
-        style: bubbleStyle,
         anchor: Offset.zero,
         bounds: const Rect.fromLTWH(0, 0, 200, 100),
       );
@@ -160,81 +160,81 @@ void main() {
     });
   });
 
-  group('paintAround', () {
-    // 气泡位于某侧时箭头指向反方向。
-    final styles = {
-      for (final side in AxisDirection.values)
-        side: bubbleStyle.copyWith(
-          decoration: ShapeDecoration(
-            color: red,
-            shape: BubbleBorder(arrowSize: arrowSize, direction: flipAxisDirection(side)),
-          ),
-        ),
-    };
-    const target = Rect.fromLTWH(96, 10, 8, 20);
-    const bounds = Rect.fromLTWH(0, 0, 200, 100);
-
-    test('首选侧放得下时贴在该侧, 箭头尖端在锚点', () {
-      final body = label.paintAround(
-        canvas,
-        'k',
-        build: counted('abc'),
-        styleOf: (side) => styles[side]!,
-        target: const Rect.fromLTWH(96, 50, 8, 20),
-        side: AxisDirection.up,
-        spacing: 4,
-        bounds: bounds,
+  group('构造时的样式', () {
+    test('style 只在首次绘制时取值, 之后 paint 与 measure 都不再取', () {
+      var resolves = 0;
+      final local = LabelPainter(
+        style: () {
+          resolves++;
+          return style;
+        },
       );
-      expect(body.bottom + arrowSize.height, 50 - 4);
-      expect(body.center.dx, 100);
+      addTearDown(local.dispose);
+
+      final body = local.paint(canvas, 'abc', anchor: const Offset(10, 20));
+      expect(local.measure('abc'), const Size(38, 18));
+      local.paint(canvas, 'abc', anchor: Offset.zero);
+
+      expect(body, const Rect.fromLTWH(10, 20, 38, 18));
+      expect(resolves, 1);
     });
 
-    test('首选侧放不下时换到对侧并用该侧样式, 只 build 一次', () {
-      final body = label.paintAround(
-        canvas,
-        'k',
-        build: counted('abc'),
-        styleOf: (side) => styles[side]!,
-        target: target,
-        side: AxisDirection.up,
-        spacing: 4,
-        bounds: bounds,
+    test('reset 后下一次绘制重新取值, 用上新样式', () {
+      var current = style;
+      var resolves = 0;
+      final local = LabelPainter(
+        style: () {
+          resolves++;
+          return current;
+        },
       );
-      expect(body.top - arrowSize.height, target.bottom + 4);
-      expect(builds, 1);
+      addTearDown(local.dispose);
+
+      local.paint(canvas, 'abc', anchor: Offset.zero);
+      current = style.copyWith(text: const TextStyle(fontSize: 12));
+      expect(local.paint(canvas, 'abc', anchor: Offset.zero).size, const Size(38, 18), reason: 'reset 前沿用旧样式');
+
+      local.reset();
+      expect(local.paint(canvas, 'abc', anchor: Offset.zero).size, const Size(36 + 8, 12 + 8));
+      expect(resolves, 2);
+    });
+
+    test('没有 style 时 paint 与 measure 断言失败', () {
+      expect(() => label.paint(canvas, 'abc', anchor: Offset.zero), throwsAssertionError);
+      expect(() => label.measure('abc'), throwsAssertionError);
     });
   });
 
   group('缓存', () {
     test('同一 style 实例连续 paint 走快路径, 不重复 build', () {
-      label.paint(canvas, 'k', build: counted('abc'), style: style, anchor: Offset.zero);
-      label.paint(canvas, 'k', build: counted('abc'), style: style, anchor: Offset.zero);
+      label.paintWith(canvas, 'k', style, build: counted('abc'), anchor: Offset.zero);
+      label.paintWith(canvas, 'k', style, build: counted('abc'), anchor: Offset.zero);
       expect(builds, 1);
     });
 
     test('只换背景色时不 build, 装饰已更新', () {
-      label.paint(canvas, 'k', build: counted('abc'), style: style, anchor: Offset.zero);
+      label.paintWith(canvas, 'k', style, build: counted('abc'), anchor: Offset.zero);
       final recolored = style.copyWith(
         decoration: const ShapeDecoration(color: blue, shape: rounded),
       );
       canvas.clear();
-      label.paint(canvas, 'k', build: counted('abc'), style: recolored, anchor: Offset.zero);
+      label.paintWith(canvas, 'k', recolored, build: counted('abc'), anchor: Offset.zero);
       expect(builds, 1);
       final paint = canvas.invocations.firstWhere((i) => i.memberName == #drawRRect).positionalArguments[1] as Paint;
       expect(paint.color, blue);
     });
 
     test('排版字段变化时重新 build', () {
-      label.paint(canvas, 'k', build: counted('abc'), style: style, anchor: Offset.zero);
+      label.paintWith(canvas, 'k', style, build: counted('abc'), anchor: Offset.zero);
       final bigger = style.copyWith(text: const TextStyle(fontSize: 12));
-      final body = label.paint(canvas, 'k', build: counted('abc'), style: bigger, anchor: Offset.zero);
+      final body = label.paintWith(canvas, 'k', bigger, build: counted('abc'), anchor: Offset.zero);
       expect(builds, 2);
       expect(body.size, const Size(36 + 8, 12 + 8));
     });
 
     test('AnchoredBorder 锚点变化时箭头跟随', () {
-      label.paint(canvas, 'abc', style: bubbleStyle, anchor: const Offset(100, 100), align: Alignment.bottomCenter);
-      label.paint(canvas, 'abc', style: bubbleStyle, anchor: const Offset(150, 80), align: Alignment.bottomCenter);
+      label.paintWith(canvas, 'abc', bubbleStyle, anchor: const Offset(100, 100), align: Alignment.bottomCenter);
+      label.paintWith(canvas, 'abc', bubbleStyle, anchor: const Offset(150, 80), align: Alignment.bottomCenter);
       final [first, second] = canvas.pathBounds;
       expect(first.bottom, 100);
       expect(second.bottom, 80);
@@ -251,8 +251,8 @@ void main() {
       expect(identical(a, b), isFalse);
       expect(a, b);
 
-      label.paint(canvas, 'k', build: counted('abc'), style: a, anchor: Offset.zero);
-      label.paint(canvas, 'k', build: counted('abc'), style: b, anchor: Offset.zero);
+      label.paintWith(canvas, 'k', a, build: counted('abc'), anchor: Offset.zero);
+      label.paintWith(canvas, 'k', b, build: counted('abc'), anchor: Offset.zero);
       expect(builds, 1);
       expect(decoration.counts.created, 1);
       expect(decoration.counts.disposed, 0);
@@ -260,7 +260,7 @@ void main() {
       // b 已成为当前实例: 继续传 b 不再深比较。
       compares[0] = 0;
       for (var i = 0; i < 3; i++) {
-        label.paint(canvas, 'k', build: counted('abc'), style: b, anchor: Offset.zero);
+        label.paintWith(canvas, 'k', b, build: counted('abc'), anchor: Offset.zero);
       }
       expect(compares[0], 0);
       expect(builds, 1);
@@ -274,8 +274,8 @@ void main() {
         padding: const EdgeInsets.all(4),
         decoration: ShapeDecoration(color: red, shape: probe),
       );
-      label.paint(canvas, 'abc', style: probed, anchor: const Offset(100, 100), align: Alignment.bottomCenter);
-      label.paint(canvas, 'abc', style: probed, anchor: const Offset(150, 80), align: Alignment.bottomCenter);
+      label.paintWith(canvas, 'abc', probed, anchor: const Offset(100, 100), align: Alignment.bottomCenter);
+      label.paintWith(canvas, 'abc', probed, anchor: const Offset(150, 80), align: Alignment.bottomCenter);
       // body 38 x 18, 箭头高 6: anchor 相对 body 左上角恒为 (19, 24)。
       expect(probe.anchors, [const Offset(19, 24)]);
       final [first, second] = canvas.pathBounds;
@@ -290,11 +290,11 @@ void main() {
         decoration: ShapeDecoration(color: red, shape: probe),
       );
       const bounds = Rect.fromLTWH(0, 0, 200, 100);
-      label.paint(canvas, 'abc', style: probed, anchor: const Offset(100, 50), align: Alignment.bottomCenter);
-      final body = label.paint(
+      label.paintWith(canvas, 'abc', probed, anchor: const Offset(100, 50), align: Alignment.bottomCenter);
+      final body = label.paintWith(
         canvas,
         'abc',
-        style: probed,
+        probed,
         anchor: const Offset(2, 50),
         align: Alignment.bottomCenter,
         bounds: bounds,
@@ -320,7 +320,7 @@ void main() {
         ),
       );
       const anchor = Offset(100, 100);
-      label.paint(canvas, 'abc', style: shadowed, anchor: anchor, align: Alignment.bottomCenter);
+      label.paintWith(canvas, 'abc', shadowed, anchor: anchor, align: Alignment.bottomCenter);
       final [shadow, fill] = [
         for (final i in canvas.invocations.where((i) => i.memberName == #drawPath)) i.positionalArguments[0] as Path,
       ];
@@ -333,10 +333,10 @@ void main() {
     test('reset 释放 BoxPainter, 之后同 key 重新 build 并重建装饰', () {
       final decoration = ProbeDecoration();
       final probed = LabelStyle(text: const TextStyle(fontSize: 10), decoration: decoration);
-      label.paint(canvas, 'k', build: counted('abc'), style: probed, anchor: Offset.zero);
+      label.paintWith(canvas, 'k', probed, build: counted('abc'), anchor: Offset.zero);
       label.reset();
       expect(decoration.counts.disposed, 1);
-      label.paint(canvas, 'k', build: counted('abc'), style: probed, anchor: Offset.zero);
+      label.paintWith(canvas, 'k', probed, build: counted('abc'), anchor: Offset.zero);
       expect(builds, 2);
       expect(decoration.counts.created, 2);
     });
@@ -346,8 +346,8 @@ void main() {
       final decoration = ProbeDecoration();
       final probed = LabelStyle(text: const TextStyle(fontSize: 10), decoration: decoration);
       final local = LabelPainter(capacity: 2);
-      local.paint(canvas, 'a', style: probed, anchor: Offset.zero);
-      local.paint(canvas, 'b', style: probed, anchor: Offset.zero);
+      local.paintWith(canvas, 'a', probed, anchor: Offset.zero);
+      local.paintWith(canvas, 'b', probed, anchor: Offset.zero);
       final paragraphs = [
         for (final i in canvas.invocations.where((i) => i.memberName == #drawParagraph))
           i.positionalArguments[0] as ui.Paragraph,
@@ -364,34 +364,29 @@ void main() {
 
   group('绘制指令序列', () {
     test('纯色圆角矩形: drawRRect + drawParagraph', () {
-      final body = label.paint(canvas, 'abc', style: style, anchor: Offset.zero);
+      final body = label.paintWith(canvas, 'abc', style, anchor: Offset.zero);
       expect(calls(), [#drawRRect, #drawParagraph]);
       expect(canvas.rrectBounds.single, body);
     });
 
     test('无装饰: 只有 drawParagraph', () {
-      label.paint(
-        canvas,
-        'abc',
-        style: const LabelStyle(text: TextStyle(fontSize: 10)),
-        anchor: Offset.zero,
-      );
+      label.paintWith(canvas, 'abc', const LabelStyle(text: TextStyle(fontSize: 10)), anchor: Offset.zero);
       expect(calls(), [#drawParagraph]);
     });
 
     test('带图片: drawRRect + drawParagraph + drawImageRect, 目标框尺寸等于 RawImageSpan.size', () {
       final image = solidImage(4, 4);
       const size = Size(12, 12);
-      final body = label.paint(
+      final body = label.paintWith(
         canvas,
         'img',
+        style,
         build: () => TextSpan(
           children: [
             RawImageSpan(image, size),
             const TextSpan(text: 'ab'),
           ],
         ),
-        style: style,
         anchor: const Offset(10, 10),
       );
       expect(calls(), [#drawRRect, #drawParagraph, #drawImageRect]);
@@ -406,11 +401,11 @@ void main() {
 
     test('drawImageRect 的采样质量取自 RawImageSpan.filterQuality', () {
       final image = solidImage(4, 4);
-      label.paint(
+      label.paintWith(
         canvas,
         'img-medium',
+        style,
         build: () => RawImageSpan(image, const Size(12, 12), filterQuality: FilterQuality.medium),
-        style: style,
         anchor: Offset.zero,
       );
       expect(calls().last, #drawImageRect);
@@ -423,9 +418,10 @@ void main() {
       final image = solidImage(4, 4);
       const size = Size(10, 10);
       const truncated = LabelStyle(text: TextStyle(fontSize: 10, overflow: TextOverflow.ellipsis), maxLines: 1);
-      label.paint(
+      label.paintWith(
         canvas,
         'img',
+        truncated,
         build: () => TextSpan(
           children: [
             RawImageSpan(image, size),
@@ -433,7 +429,6 @@ void main() {
             RawImageSpan(image, size),
           ],
         ),
-        style: truncated,
         anchor: Offset.zero,
         bounds: const Rect.fromLTWH(0, 0, 50, 100),
       );

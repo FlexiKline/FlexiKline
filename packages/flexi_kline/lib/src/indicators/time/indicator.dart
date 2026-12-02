@@ -59,7 +59,9 @@ class TimePaintObject<T extends TimeIndicator> extends TimeBasePaintObject<T> {
   /// key 为 (ts, interval, tickFormatter): 宿主换了格式器, 函数身份不同, 文本随之重建。
   ///
   /// 约每 60px 一个刻度, 1200px 宽同屏已有 15 个; 64 覆盖桌面宽度, 并给缩放时来回切换的刻度组留余量。
-  late final _timeLabels = own(LabelPainter(capacity: 64));
+  late final _timeLabels = own(
+    LabelPainter(capacity: 64, style: () => indicator.timeLabel.toLabelStyle(textColor: theme.ticksTextColor)),
+  );
   late final _crossTimeLabel = own(LabelPainter());
 
   /// 两个时间刻度间隔的蜡烛数
@@ -83,7 +85,6 @@ class TimePaintObject<T extends TimeIndicator> extends TimeBasePaintObject<T> {
     final data = klineData;
     final interval = data.interval;
     if (!interval.isValid) return;
-    final style = indicator.timeLabel.toLabelStyle(textColor: theme.ticksTextColor);
     final formatter = indicator.tickFormatter;
     final dy = chartRect.top + height / 2;
     final step = timeLabelIntervalCount;
@@ -96,7 +97,6 @@ class TimePaintObject<T extends TimeIndicator> extends TimeBasePaintObject<T> {
         canvas,
         (model.ts, interval, formatter),
         build: () => formatTimeLabel(model, interval),
-        style: style,
         anchor: Offset(indexToDx(i), dy),
         align: Alignment.center,
       );
@@ -116,14 +116,11 @@ class TimePaintObject<T extends TimeIndicator> extends TimeBasePaintObject<T> {
     final interval = klineData.interval;
     if (selectedModel == null || !interval.isValid) return;
 
-    _crossTimeLabel.paint(
+    _crossTimeLabel.paintWith(
       canvas,
       (selectedModel.ts, interval, indicator.tickFormatter),
+      crossConfig.ticksText.toLabelStyle(textColor: theme.crossTextColor, backgroundColor: theme.crossTextBg),
       build: () => formatTimeLabel(selectedModel, interval),
-      style: crossConfig.ticksText.toLabelStyle(
-        textColor: theme.crossTextColor,
-        backgroundColor: theme.crossTextBg,
-      ),
       anchor: Offset(offset.dx, chartRect.top + height / 2),
       align: Alignment.center,
     );
