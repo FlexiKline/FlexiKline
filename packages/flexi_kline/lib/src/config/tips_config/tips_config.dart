@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:copy_with_extension/copy_with_extension.dart';
+import 'package:flexi_painting/flexi_painting.dart';
 import 'package:flutter/painting.dart';
 
 import '../../constant.dart';
@@ -94,6 +95,10 @@ class TipsConfig {
       ),
     );
   }
+
+  /// tips 对应指标线的实线样式: 颜色取 [style] 的颜色, 无效时取 [themeColor]; 线宽取 [lineWidth], 为空时取 [width]。
+  LineStyle toLineStyle({required Color themeColor, required double width}) =>
+      LineStyle.solid(color: style.color.ensure(themeColor), width: lineWidth ?? width);
 
   factory TipsConfig.fromJson(Map<String, dynamic> json) => _$TipsConfigFromJson(json);
 

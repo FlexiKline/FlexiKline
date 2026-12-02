@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:copy_with_extension/copy_with_extension.dart';
+import 'package:flexi_painting/flexi_painting.dart';
 import 'package:flutter/painting.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -60,6 +61,25 @@ class LineConfig {
 
   /// 获取画笔(使用 paint color 或 transparent)
   Paint get linePaint => paint.paint;
+
+  /// 跨帧绘制用的线样式: 配置色无效时取 [themeColor], 两者都无效时返回 null, 表示不画。
+  ///
+  /// 点线的点距由 [LineStyle] 按线宽决定, 不读 [dashes]。
+  /// shortcut: [PaintConfig.blendMode] 与 [PaintConfig.isAntiAlias] 不带入, 出现非默认值的需求时再给 LineStyle 加字段。
+  LineStyle? toLineStyle({Color? themeColor}) {
+    final color = paint.color.isValid ? paint.color : themeColor;
+    if (color.isInvalid) return null;
+    return LineStyle(
+      pattern: switch (type) {
+        LineType.solid => LinePattern.solid,
+        LineType.dashed => LinePattern.dashed,
+        LineType.dotted => LinePattern.dotted,
+      },
+      color: color,
+      width: paint.strokeWidth,
+      dashes: dashes,
+    );
+  }
 
   factory LineConfig.fromJson(Map<String, dynamic> json) => _$LineConfigFromJson(json);
 

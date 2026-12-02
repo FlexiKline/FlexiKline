@@ -3,6 +3,7 @@
 * Reset a `DrawObject`'s resources when its line config changes through `setDrawLineConfig`.
 * Reset paint resources when `settingConfig`, `gridConfig`, `crossConfig` or `drawConfig` is replaced at runtime, so labels and the tooltip pick up the new style on the next frame.
 * Add the protected `CandlePaintObject.inViewPriceStyle` and `countdownStyle` so subclasses can restyle the latest price and countdown labels.
+* Add `LineConfig.toLineStyle` and `TipsConfig.toLineStyle` to build a `flexi_painting` `LineStyle` from the config, falling back to `themeColor`; the tips line falls back to the given `width` when `lineWidth` is null.
 * Follow `flexi_painting` 0.3.0: `LabelPainter`, `ImagePainter` and `TooltipPainter` take a `style` function, styles that change per frame go through `paintWith`, and `LabelPainter.paintAround` is replaced by `AroundLabelPainter` (Breaking Changes).
 
 ## 2.8.5
