@@ -63,13 +63,14 @@ class ControllerScenario {
     List<Indicator> subIndicators = const [],
     double? canvasWidth,
     TestCandleIndicator? candle,
+    TimeBaseIndicator? time,
   }) async {
     controller.switchKlineData(spec);
     controller.replaceKlineData(spec, candles);
     this.candle = candle ?? TestCandleIndicator();
     controller.mountIndicators(
       candle: this.candle,
-      time: TestTimeIndicator(),
+      time: time ?? TestTimeIndicator(),
       mainIndicators: mainIndicators,
       subIndicators: subIndicators,
     );

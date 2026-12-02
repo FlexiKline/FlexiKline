@@ -39,6 +39,9 @@ class DrawToolsConfig {
   FibFansDrawParam fibFans = const FibFansDrawParam();
 
   /// Only the parameters you pass in are overwritten; the rest stay unchanged.
+  ///
+  /// 绘图对象跨帧缓存由这些参数派生的样式: 运行期(已有绘图对象之后)调用时, 对使用它的每个 controller
+  /// 调 `resetPaintResources()`, 下一帧才会用新参数。
   static void configure({
     ArrowLineDrawParam? arrowLine,
     PriceLineDrawParam? priceLine,

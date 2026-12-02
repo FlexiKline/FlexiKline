@@ -695,6 +695,20 @@ final class IndicatorPaintObjectManager with FlexiLog {
     return indicator?.autoActivate ?? false;
   }
 
+  /// reset 全部 PaintObject 的资源：主区对象与其子对象、副区队列（含时间轴）、detached keepAlive 常驻对象。
+  void resetPaintResources() {
+    if (!_isInitialized) return;
+    final targets = <PaintObject>{
+      _mainPaintObject,
+      ..._mainPaintObject.children,
+      ...subPaintObjects,
+      ..._keepAlivePaintObjects.values,
+    };
+    for (final obj in targets) {
+      obj.doResetResources();
+    }
+  }
+
   /// K 线 spec.key 变化时，通知 attached 树对象与 detached keepAlive 常驻对象（去重）。
   void notifySpecChanged(KlineSpec oldSpec) {
     // 未初始化时尚无任何 PaintObject（含 late 的 _mainPaintObject），直接跳过。

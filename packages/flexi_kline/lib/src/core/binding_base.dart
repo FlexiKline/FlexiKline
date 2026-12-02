@@ -14,7 +14,7 @@
 
 part of 'core.dart';
 
-/// [PaintResourceOwner] 资源(如 tooltip)只在 [dispose] 时释放: 没有声明更新入口, 配置与主题变化由资源自行失效。
+/// [PaintResourceOwner] 资源(如 tooltip)在 [resetPaintResources] 时 reset、[dispose] 时释放。
 abstract class KlineBindingBase with FlexiLog, PaintResourceOwner implements PaintContext, DrawContext {
   @override
   String get logTag => 'Controller';
@@ -123,11 +123,26 @@ abstract class KlineBindingBase with FlexiLog, PaintResourceOwner implements Pai
     }
   }
 
+  /// 主题变化: 先 [resetPaintResources], 子类覆写里的回调读到的资源已是新样式。
   @mustCallSuper
   void onThemeChanged([covariant IFlexiKlineTheme? oldTheme]) {
     logd('onThemeChanged base');
     // 不在此落盘：主题变化只让各 PaintObject / DrawObject 重建主题派生资源，
     // 不修改 [FlexiKlineConfig] 的任何字段。
+    resetPaintResources();
+  }
+
+  /// 丢弃所有绘制对象跨帧持有的资源缓存与已取的样式, 并请求重绘全部图层。
+  ///
+  /// 覆盖 Controller 自身、全部 PaintObject(含 keepAlive 常驻对象)与全部 DrawObject(含正在绘制的对象)。
+  /// 主题变化与 `syncFlexiKlineConfig` 时框架自动调用; 样式来自框架不知道的状态
+  /// (如运行期调用 `DrawToolsConfig.configure`、宿主指标读取的应用设置)时由宿主调用。
+  @mustCallSuper
+  void resetPaintResources() {
+    resetResources();
+    _paintObjectManager.resetPaintResources();
+    _drawObjectManager.resetPaintResources();
+    markRepaintAll();
   }
 
   @mustCallSuper
@@ -200,11 +215,10 @@ abstract class KlineBindingBase with FlexiLog, PaintResourceOwner implements Pai
     logd('requestReleasePaintObject base ${object.key}');
   }
 
-  /// 请求重绘 Chart / Cross / Draw 三个绘制层（不含 Grid）。
-  ///
-  /// 用于数据合并、指标计算完成等需要整体刷新绘制层的场景。
+  /// 请求重绘全部图层; Cross 图层只在十字线显示时重绘。
   @protected
   void markRepaintAll() {
+    markRepaintGrid();
     markRepaintChart();
     markRepaintCross();
     markRepaintDraw();

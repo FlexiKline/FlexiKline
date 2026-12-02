@@ -101,7 +101,8 @@ abstract class IndicatorObject<T extends Indicator>
 
 /// 所有指标绘制对象的基类, 混入边界计算、几何状态与画笔缓存。
 ///
-/// [PaintResourceOwner] 资源在指标声明更新时 reset、[dispose] 时释放; keepAlive 对象出树不释放。
+/// [PaintResourceOwner] 资源在指标声明更新与 Controller 的 `resetPaintResources` 时 reset、[dispose] 时释放;
+/// keepAlive 对象出树不释放。
 abstract class PaintObject<T extends Indicator<IIndicatorKey>> extends IndicatorObject<T>
     with FlexiLog, PaintResourceOwner, PaintStyleMixin<T>, PaintObjectBoundingMixin<T>, PaintObjectGeometryStateMixin<T>
     implements IPaintObject, IPaintLifecycle {

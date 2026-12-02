@@ -220,7 +220,7 @@ abstract interface class IDrawObject {
   void draw(DrawContext context, Canvas canvas, Size size);
 }
 
-/// [PaintResourceOwner] 资源只在 [dispose] 时释放: 没有声明更新入口, 输入变化由资源按值比较自行失效。
+/// [PaintResourceOwner] 资源在换线样式与 Controller 的 `resetPaintResources` 时 reset、[dispose] 时释放。
 abstract class DrawObject<T extends Overlay> extends DrawStateObject
     with PaintResourceOwner, DrawObjectMixin
     implements IDrawObject {

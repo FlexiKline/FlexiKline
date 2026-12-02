@@ -111,6 +111,13 @@ mixin DrawBinding on KlineBindingBase, SettingBinding {
   bool isSelectedDrawObject(DrawObject object) => drawState.object == object;
 
   @override
+  void resetPaintResources() {
+    super.resetPaintResources();
+    // 正在绘制的对象还没进 manager 的列表。
+    if (drawState is Drawing) drawState.object?.doResetResources();
+  }
+
+  @override
   void onThemeChanged([covariant IFlexiKlineTheme? oldTheme]) {
     super.onThemeChanged(oldTheme);
     if (drawState is Drawing) {

@@ -145,10 +145,15 @@ extension PaintDelegateExt<T extends Indicator> on PaintObject<T> {
     final T oldIndicator = indicator;
     _indicator = newIndicator;
     // 先 reset 再回调: 回调里读到的资源不会命中旧声明的缓存。
+    doResetResources();
+    didUpdateIndicator(oldIndicator);
+  }
+
+  /// 丢弃已登记资源的缓存与已取的样式, 下一帧重新取值。
+  void doResetResources() {
     // 扩展不算子类成员, 跨 library 调 @protected 需豁免。
     // ignore: invalid_use_of_protected_member
     resetResources();
-    didUpdateIndicator(oldIndicator);
   }
 
   void doDidChangeTheme() {

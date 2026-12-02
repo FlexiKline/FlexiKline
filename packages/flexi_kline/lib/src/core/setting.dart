@@ -703,10 +703,9 @@ mixin SettingBinding on KlineBindingBase {
       showSubIndicator(key);
     }
 
-    markRepaintGrid();
+    // gridConfig、crossConfig 等全局配置是所有绘制对象的样式来源。
+    resetPaintResources();
     markRepaintChart(geometry: true);
-    markRepaintCross();
-    markRepaintDraw();
   }
 
   /// 把当前 [FlexiKlineConfig] 交给 [IConfiguration] 落盘。

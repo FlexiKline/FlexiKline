@@ -1,3 +1,7 @@
+## 2.9.0
+* Add `resetPaintResources()` to the controller: it resets the cached resources and styles of the controller, every `PaintObject` (including detached keepAlive objects) and every `DrawObject` (including the one being drawn), then repaints; theme changes and `syncFlexiKlineConfig` call it, and hosts call it when a style source outside the framework changes, such as `DrawToolsConfig.configure` at runtime.
+* Reset a `DrawObject`'s resources when its line config changes through `setDrawLineConfig`.
+
 ## 2.8.5
 * Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.
 * Fix disposing one gesture detector clearing `moveToPositionCallback` already registered by its replacement on the same controller (for example when `isTouchDevice` changes).

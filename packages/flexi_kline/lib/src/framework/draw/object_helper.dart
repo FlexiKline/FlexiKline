@@ -119,6 +119,16 @@ mixin DrawObjectMixin on DrawStateObject, PaintResourceOwner {
     didChangeTheme(theme);
   }
 
+  /// 丢弃已登记资源的缓存与已取的样式, 下一帧重新取值。
+  void doResetResources() => resetResources();
+
+  /// 线样式是资源的样式来源, 换线后 reset。
+  @override
+  void setDrawLineConfig(LineConfig line) {
+    super.setDrawLineConfig(line);
+    resetResources();
+  }
+
   /// 绘制[points]中所有点.
   void drawPoints(DrawContext context, Canvas canvas) {
     for (final point in points) {

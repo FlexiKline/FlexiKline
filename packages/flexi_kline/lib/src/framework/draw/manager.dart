@@ -121,6 +121,13 @@ final class OverlayDrawObjectManager with FlexiLog {
     }
   }
 
+  /// reset 列表中全部 DrawObject 的资源; 尚未入列表的半成品归 `DrawState`, 由持有者 reset。
+  void resetPaintResources() {
+    for (final obj in _overlayObjectList) {
+      obj.doResetResources();
+    }
+  }
+
   void dispose() {
     for (final obj in _overlayObjectList) {
       obj.dispose();
