@@ -654,127 +654,53 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
     }
   }
 
-  /// 绘制基于蜡烛数据的普通折线图
+  /// 下标区间 [start, end) 内的收盘价折线; 区间无效时返回 null。
+  List<Offset>? _closePoints(int start, int end) {
+    // 区间来自调用方, 不受绘制入口担保, 故校验。
+    if (!klineData.checkStartAndEnd(start, end)) return null;
+    return List.generate(
+      end - start,
+      (k) => Offset(indexToDx(start + k), valueToDy(klineData[start + k].close)),
+      growable: false,
+    );
+  }
+
+  /// 下标区间 [start, end) 的收盘价折线图: [fill] 填充折线向下投影的区域, 底边取 chart 底边与最低点中更低的那个; [line] 画在填充之上。
+  ///
+  /// 线与填充的样式由调用方持有的 Painter 决定, 渐变铺在 [chartRect] 上。
   void paintLineChart(
     Canvas canvas, {
-    int? start,
-    int? end,
-    required Paint linePaint, // 蜡烛线图画笔.
-    LinearGradient? gradient, // 线图渐变.
+    required int start,
+    required int end,
+    required LinePainter line,
+    AreaPainter? fill,
   }) {
-    // 默认在可见区两侧各多画一根, 让图形从视区外接入。
-    start ??= math.max(klineData.start - 1, 0);
-    end ??= math.min(klineData.end + 1, klineData.length);
-    // start/end 可由调用方传入, 不受绘制入口担保, 故校验实际生效的区间。
-    if (!klineData.checkStartAndEnd(start, end)) return;
-
-    final points = <Offset>[];
-    double boundDy = chartRect.bottom;
-    for (var i = start; i < end; i++) {
-      final dy = valueToDy(klineData[i].close);
-      points.add(Offset(indexToDx(i), dy));
-      boundDy = math.max(boundDy, dy);
+    final points = _closePoints(start, end);
+    if (points == null) return;
+    if (fill != null) {
+      var baseline = chartRect.bottom;
+      for (final point in points) {
+        baseline = math.max(baseline, point.dy);
+      }
+      fill.paintToBaseline(canvas, points, baseline, shaderRect: chartRect);
     }
-
-    paintLinePoints(
-      canvas,
-      points: points,
-      boundEnd: Offset(points.last.dx, boundDy),
-      boundStart: Offset(points.first.dx, boundDy),
-      linePaint: linePaint,
-      shader: gradient,
-    );
+    line.paint(canvas, points, shaderRect: chartRect);
   }
 
-  @protected
-  void paintLinePoints(
-    Canvas canvas, {
-    required List<Offset> points, // 绘制线
-    required Paint linePaint, // 蜡烛线图画笔.
-    Offset? boundEnd, // 边界结束坐标
-    Offset? boundStart, // 边界起始坐标
-    LinearGradient? shader, // 阴影配置.
-  }) {
-    canvas.drawPath(
-      Path()..addPolygon(points, false),
-      linePaint,
-    );
-    if (boundEnd != null && boundStart != null && shader != null) {
-      final path = Path()..addPolygon([...points, boundEnd, boundStart], true);
-      canvas.drawPath(
-        path,
-        Paint()..shader = shader.createShader(path.getBounds()),
-      );
-    }
-  }
-
-  /// 绘制基于蜡烛数据的涨跌线图
+  /// 下标区间 [start, end) 的涨跌线图: 以最新价为分界, 上方按样式的上方着色、下方按下方着色(如 `LineStyle.belowColor`);
+  /// [fill] 填充折线与最新价水平线之间的区域。渐变铺在 [chartRect] 上。
   void paintUpDownLineChart(
     Canvas canvas, {
-    int? start,
-    int? end,
-    required Paint longLinePaint, // 上涨线图画笔.
-    required Paint shortLinePaint, // 下跌线图画笔.
-    LinearGradient? longGradient, // 上涨渐变.
-    LinearGradient? shortGradient, // 下跌渐变.
+    required int start,
+    required int end,
+    required LinePainter line,
+    AreaPainter? fill,
   }) {
-    // 默认在可见区两侧各多画一根, 让图形从视区外接入。
-    start ??= math.max(klineData.start - 1, 0);
-    end ??= math.min(klineData.end + 1, klineData.length);
-    // start/end 可由调用方传入, 不受绘制入口担保, 故校验实际生效的区间。
-    if (!klineData.checkStartAndEnd(start, end)) return;
-
-    final latestDy = valueToDy(klineData.latest!.close);
-
-    // 默认策略：使用最新价作为基准线
-    Offset boundStart, boundEnd, prev, point;
-    boundStart = Offset(indexToDx(start).clamp(chartRect.left, chartRect.right), latestDy);
-    prev = point = Offset(indexToDx(start), valueToDy(klineData[start].close));
-    final points = [point];
-    bool isLong = point.dy <= latestDy;
-    for (var i = start + 1; i <= end; i++) {
-      if (i < end) {
-        point = Offset(
-          indexToDx(i),
-          valueToDy(klineData[i].close),
-        );
-      }
-      if (point.dy <= latestDy != isLong || i == end) {
-        if (point.dy <= latestDy != isLong) {
-          boundEnd = latestDy.offsetWithDyOnAB(prev, point);
-          points.add(boundEnd);
-        } else {
-          points.add(point);
-          boundEnd = Offset(point.dx, boundStart.dy);
-        }
-        if (isLong) {
-          // 绘制上涨区间的线图
-          paintLinePoints(
-            canvas,
-            points: points,
-            boundEnd: boundEnd,
-            boundStart: boundStart,
-            linePaint: longLinePaint,
-            shader: longGradient,
-          );
-        } else {
-          // 绘制下跌区间的线图
-          paintLinePoints(
-            canvas,
-            points: points,
-            boundEnd: boundEnd,
-            boundStart: boundStart,
-            linePaint: shortLinePaint,
-            shader: shortGradient,
-          );
-        }
-        isLong = !isLong;
-        boundStart = boundEnd;
-        points.clear();
-        points.add(boundEnd);
-      }
-      points.add(point);
-      prev = point;
-    }
+    final latest = klineData.latest;
+    final points = _closePoints(start, end);
+    if (latest == null || points == null) return;
+    final split = valueToDy(latest.close);
+    fill?.paintToBaseline(canvas, points, split, split: split, shaderRect: chartRect);
+    line.paint(canvas, points, split: split, shaderRect: chartRect);
   }
 }

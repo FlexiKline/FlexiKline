@@ -5,6 +5,8 @@
 * Add the protected `CandlePaintObject.inViewPriceStyle` and `countdownStyle` so subclasses can restyle the latest price and countdown labels.
 * Add `LineConfig.toLineStyle` and `TipsConfig.toLineStyle` to build a `flexi_painting` `LineStyle` from the config, falling back to `themeColor`; the tips line falls back to the given `width` when `lineWidth` is null.
 * Draw grid lines, borders, drag lines, the crosshair, the latest and last price lines and draw-object selection lines with cached `LinePainter`s, one draw call per group of segments; dotted lines in these places space their dots by `LineStyle` (3x the line width), and `PaintConfig.blendMode` / `isAntiAlias` no longer apply to them.
+* Change `PaintCandleChartMixin.paintLineChart` and `paintUpDownLineChart` to take a `LinePainter` and an optional `AreaPainter` instead of paints and gradients, with `start` and `end` required; remove `paintLinePoints` (Breaking Changes).
+* Draw the up/down line chart in one stroke and one fill split at the latest price, with gradients spread over the chart area: segments that stay close to the latest price get lighter fills, and the line chart gradient no longer stretches with the highest visible point; the fill is drawn under the line.
 * Follow `flexi_painting` 0.3.0: `LabelPainter`, `ImagePainter` and `TooltipPainter` take a `style` function, styles that change per frame go through `paintWith`, and `LabelPainter.paintAround` is replaced by `AroundLabelPainter` (Breaking Changes).
 
 ## 2.8.5

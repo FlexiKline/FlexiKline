@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// `paintLineChart` 的点列与填充区。
+/// `paintLineChart` 与 `paintUpDownLineChart` 的点列与填充区。
 ///
 /// 折线在可见区两侧各多画一根，让线从视区外接入；填充区的底边取 chart 底边与最低点中更低的那个，
 /// 视区外那根比可见区间更低时填充不会在底边处断开。
@@ -73,15 +73,22 @@ void main() {
   }
 
   const gradient = LinearGradient(colors: [Color(0xFFFFFFFF), Color(0x00FFFFFF)]);
+  LinePainter lineOf(LineStyle style) => LinePainter(style: () => style);
+  AreaPainter fillOf(AreaStyle style) => AreaPainter(style: () => style);
 
   testWidgets('折线自左向右覆盖可见区及两侧各一根', (tester) async {
     final (:chart, :object) = await arrange(tester);
     final data = chart.klineData;
     final canvas = RecordingCanvas();
 
-    object.paintLineChart(canvas, start: object.paintStart, end: object.paintEnd, linePaint: Paint());
+    object.paintLineChart(
+      canvas,
+      start: object.paintStart,
+      end: object.paintEnd,
+      line: lineOf(const LineStyle.solid(color: Color(0xFF000000))),
+    );
 
-    expect(canvas.countOf(#drawPath), 1, reason: '不传渐变时只画折线');
+    expect(canvas.countOf(#drawPath), 1, reason: '不传填充时只画折线');
     final line = canvas.pathBounds.single;
     expect(line.left, closeTo(chart.indexToDx(data.start - 1), 1e-3));
     expect(line.right, closeTo(chart.indexToDx(data.end), 1e-3));
@@ -98,18 +105,42 @@ void main() {
       canvas,
       start: object.paintStart,
       end: object.paintEnd,
-      linePaint: Paint(),
-      gradient: gradient,
+      line: lineOf(const LineStyle.solid(color: Color(0xFF000000))),
+      fill: fillOf(const AreaStyle(gradient: gradient)),
     );
 
-    expect(canvas.countOf(#drawPath), 2, reason: '折线 + 填充');
-    final fill = canvas.pathBounds.last;
+    expect(canvas.countOf(#drawPath), 2, reason: '填充 + 折线');
+    final fill = canvas.pathBounds.first;
     expect(fill.bottom, closeTo(oldestDy, 1e-3));
     expect(fill.left, closeTo(chart.indexToDx(data.start - 1), 1e-3));
     expect(fill.right, closeTo(chart.indexToDx(data.end), 1e-3));
     // 底边是一条水平线: 最新侧 chart 底边之下的点也在填充区内。
-    final fillPath = canvas.invocations.lastWhere((i) => i.memberName == #drawPath).positionalArguments[0] as Path;
+    final fillPath = canvas.invocations.firstWhere((i) => i.memberName == #drawPath).positionalArguments[0] as Path;
     final belowBottom = (object.chartRect.bottom + oldestDy) / 2;
     expect(fillPath.contains(Offset(chart.indexToDx(data.end - 1), belowBottom)), isTrue);
+  });
+
+  testWidgets('涨跌线图: 填充以最新价为底边, 线与填充都按最新价分色', (tester) async {
+    final (:chart, :object) = await arrange(tester);
+    final data = chart.klineData;
+    final canvas = RecordingCanvas();
+    final split = object.valueToDy(data.latest!.close);
+
+    object.paintUpDownLineChart(
+      canvas,
+      start: object.paintStart,
+      end: object.paintEnd,
+      line: lineOf(const LineStyle.solid(color: Color(0xFF00FF00), belowColor: Color(0xFFFF0000))),
+      fill: fillOf(const AreaStyle(gradient: gradient, belowGradient: gradient)),
+    );
+
+    final paths = canvas.invocations.where((i) => i.memberName == #drawPath).toList();
+    expect(paths, hasLength(2), reason: '填充 + 折线');
+    // 价格单调上行, 最新价在全部点之上: 填充区的顶边就是最新价。
+    expect(canvas.pathBounds.first.top, closeTo(split, 1e-3));
+    expect(canvas.pathBounds.last.left, closeTo(chart.indexToDx(data.start - 1), 1e-3));
+    for (final call in paths) {
+      expect((call.positionalArguments[1] as Paint).shader, isNotNull, reason: '分色经 shader 一次提交');
+    }
   });
 }
