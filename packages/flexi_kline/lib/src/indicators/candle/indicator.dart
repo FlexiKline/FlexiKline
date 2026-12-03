@@ -260,6 +260,12 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
 
   late final _offViewArrow = own(createOffViewPriceArrow());
 
+  /// 最新价刻度线可按涨跌换色, 样式逐帧传入。
+  late final _inViewPriceLine = own(LinePainter());
+  late final _offViewPriceLine = own(
+    LinePainter(style: () => indicator.offViewPriceMark.line.toLineStyle(themeColor: theme.markLineColor)),
+  );
+
   /// [inViewPriceStyle] 的单项记忆: 输入与上次相同(样式按 identical)时直接返回上次的结果。
   ({LabelStyle markStyle, bool withCountdown, bool candleColor, LabelStyle style})? _inViewPriceStyle;
 
@@ -578,13 +584,13 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     final rdx = chartRect.right;
     final useCandleColor = indicator.useCandleColorForLatestPriceBackground;
     final updownColor = model.close >= model.open ? longColor : shortColor;
-    canvas.drawLineByConfig(
-      Path()
-        ..moveTo(rdx, lineDy)
-        ..lineTo(latestCandleDx + candleWidthHalf, lineDy),
-      mark.line,
-      themeColor: useCandleColor ? updownColor : theme.markLineColor,
-    );
+    final lineStyle = mark.line.toLineStyle(themeColor: useCandleColor ? updownColor : theme.markLineColor);
+    if (lineStyle != null) {
+      _inViewPriceLine.paintWith(canvas, [
+        Offset(rdx, lineDy),
+        Offset(latestCandleDx + candleWidthHalf, lineDy),
+      ], lineStyle);
+    }
 
     // 倒计时: 时间周期 > 1 秒且下次更新在未来时显示; 文本由剩余整秒数唯一决定, 以它作 key。
     DateTime? next;
@@ -650,15 +656,13 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
 
     final rdx = chartRect.right;
     final labelRight = rdx - latestPriceLabelWidth - mark.spacing;
-    final lastPath = Path()..moveTo(rdx, lineDy);
     final lastSize = offViewPriceLabelSize;
-    if (lastSize != null) {
-      lastPath
-        ..lineTo(labelRight, lineDy)
-        ..moveTo(labelRight - lastSize.width, lineDy);
-    }
-    lastPath.lineTo(0, lineDy);
-    canvas.drawLineByConfig(lastPath, mark.line, themeColor: theme.markLineColor);
+    _offViewPriceLine.paintSegments(canvas, [
+      Offset(rdx, lineDy),
+      // 在标签处断开。
+      if (lastSize != null) ...[Offset(labelRight, lineDy), Offset(labelRight - lastSize.width, lineDy)],
+      Offset(0, lineDy),
+    ]);
 
     final precision = klineData.precision;
     return _offViewPriceLabel.paint(

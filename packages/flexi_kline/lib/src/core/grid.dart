@@ -43,6 +43,32 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
   /// 拖拽热区的填充画笔; 每次绘制只改颜色。
   final Paint _dragBgPaint = Paint();
 
+  late final _horizontalBorder = own(
+    LinePainter(style: () => gridConfig.horizontal.line.toLineStyle(themeColor: theme.gridLineColor)),
+  );
+  late final _verticalBorder = own(
+    LinePainter(style: () => gridConfig.vertical.line.toLineStyle(themeColor: theme.gridLineColor)),
+  );
+
+  /// 正在拖拽的分隔线。
+  late final _draggingLine = own(
+    LinePainter(style: () => gridConfig.dragLine?.toLineStyle(themeColor: theme.markLineColor)),
+  );
+
+  /// 可拖拽的分隔线标识: 固定为实线, 配置色无效时取半透明的 dragBg。
+  late final _dragMarks = own(
+    LinePainter(
+      style: () {
+        final line = gridConfig.dragLine;
+        if (line == null) return null;
+        final color = line.paint.color.isValid
+            ? line.paint.color!
+            : theme.dragBg.withAlpha(gridConfig.dragLineOpacity.alpha);
+        return LineStyle.solid(color: color, width: line.paint.strokeWidth);
+      },
+    ),
+  );
+
   bool get isStartDragGrid {
     return gridConfig.isAllowDragIndicatorHeight && _upObject != null;
   }
@@ -73,21 +99,15 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
 
     final list = subPaintObjects.where((obj) => obj.key != timeIndicatorKey);
     final lastObj = list.lastOrNull;
+    final marks = <Offset>[];
     for (final object in [mainPaintObject, ...list]) {
-      if (isFixedLayoutMode && object == lastObj) {
-        // fixed 下最后一个副区不能继续向下拖动。
-        return;
-      }
+      // fixed 下最后一个副区不能继续向下拖动。
+      if (isFixedLayoutMode && object == lastObj) break;
       final objRect = object.drawableRect;
+      final dy = objRect.bottom - dragLineHalf;
       if (_upObject != null && _upObject == object) {
         if (dragLine != null) {
-          canvas.drawLineByConfig(
-            Path()
-              ..moveTo(objRect.left, objRect.bottom - dragLineHalf)
-              ..lineTo(objRect.right, objRect.bottom - dragLineHalf),
-            dragLine,
-            themeColor: theme.markLineColor,
-          );
+          _draggingLine.paint(canvas, [Offset(objRect.left, dy), Offset(objRect.right, dy)]);
         } else if (gridConfig.draggingBgOpacity > 0) {
           // 正在拖拽的底部热区。
           canvas.drawRect(
@@ -99,14 +119,9 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
         if (dragLine != null) {
           if (dragLineLen > 0) {
             final delta = (objRect.width - dragLineLen) / 2;
-            canvas.drawLineType(
-              LineType.solid,
-              Path()
-                ..moveTo(objRect.left + delta, objRect.bottom - dragLineHalf)
-                ..lineTo(objRect.right - delta, objRect.bottom - dragLineHalf),
-              dragLine.getLinePaint(dragBg.withAlpha(gridConfig.dragLineOpacity.alpha)),
-              dashes: dragLine.dashes,
-            );
+            marks
+              ..add(Offset(objRect.left + delta, dy))
+              ..add(Offset(objRect.right - delta, dy));
           }
         } else if (gridConfig.dragBgOpacity > 0) {
           // 可拖拽的底部热区。
@@ -117,6 +132,7 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
         }
       }
     }
+    _dragMarks.paintSegments(canvas, marks);
   }
 
   /// 绘制主区顶边框与各 pane 底部分隔线。
@@ -126,43 +142,22 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
   /// minMax。grid 层因此只余布局线, 与价格无关。
   void _paintHorizontalBorder(Canvas canvas, Size size) {
     if (!gridConfig.horizontal.show) return;
-    final border = gridConfig.horizontal.line;
     final main = mainRect;
     final sub = subRect;
 
-    double dy = main.top;
-
-    // 顶部边框线
-    canvas.drawLineByConfig(
-      Path()
-        ..moveTo(main.left, dy)
-        ..lineTo(main.right, dy),
-      border,
-      themeColor: theme.gridLineColor,
-    );
-
-    // 主区底部分隔线
-    canvas.drawLineByConfig(
-      Path()
-        ..moveTo(main.left, main.bottom)
-        ..lineTo(main.right, main.bottom),
-      border,
-      themeColor: theme.gridLineColor,
-    );
+    // 顶部边框线与主区底部分隔线
+    final lines = [main.topLeft, main.topRight, main.bottomLeft, main.bottomRight];
 
     // 副区底部分隔线
     double height = 0.0;
     for (final object in subPaintObjects) {
       height += object.height;
-      dy = sub.top + height;
-      canvas.drawLineByConfig(
-        Path()
-          ..moveTo(main.left, dy)
-          ..lineTo(main.right, dy),
-        border,
-        themeColor: theme.gridLineColor,
-      );
+      final dy = sub.top + height;
+      lines
+        ..add(Offset(main.left, dy))
+        ..add(Offset(main.right, dy));
     }
+    _horizontalBorder.paintSegments(canvas, lines);
   }
 
   /// 绘制左右边框, 贯穿主区到副区底。
@@ -171,26 +166,13 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
   /// Candle 指标时才拿得到竖线的定制权。
   void _paintVerticalBorder(Canvas canvas, Size size) {
     if (!gridConfig.vertical.show) return;
-    final border = gridConfig.vertical.line;
     final main = mainRect;
     final sub = subRect;
 
-    // 左边框线
-    canvas.drawLineByConfig(
-      Path()
-        ..moveTo(main.left, main.top)
-        ..lineTo(main.left, sub.bottom),
-      border,
-      themeColor: theme.gridLineColor,
-    );
-
-    // 右边框线
-    canvas.drawLineByConfig(
-      Path()
-        ..moveTo(main.right, main.top)
-        ..lineTo(main.right, sub.bottom),
-      border,
-      themeColor: theme.gridLineColor,
+    // 左右边框线
+    _verticalBorder.paintSegments(
+      canvas,
+      [main.topLeft, Offset(main.left, sub.bottom), main.topRight, Offset(main.right, sub.bottom)],
     );
   }
 

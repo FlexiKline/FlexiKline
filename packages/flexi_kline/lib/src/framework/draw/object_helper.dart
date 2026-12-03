@@ -115,6 +115,9 @@ mixin DrawObjectMixin on DrawStateObject, PaintResourceOwner {
   late final _timeTicks = own(LabelPainter(capacity: 3, style: () => ticksTextConfig.toLabelStyle()));
   late final _valueTicks = own(LabelPainter(capacity: 3, style: () => ticksTextConfig.toLabelStyle()));
 
+  /// 选择线与指针十字线; [crosshairConfig] 已按线色兜底。
+  late final _crosshairLine = own(LinePainter(style: () => crosshairConfig.toLineStyle()));
+
   void doDidChangeTheme(IFlexiKlineTheme theme) {
     didChangeTheme(theme);
   }
@@ -153,13 +156,7 @@ mixin DrawObjectMixin on DrawStateObject, PaintResourceOwner {
         final offset = point.offset;
         canvas.drawCirclePoint(offset, drawPointConfig);
         if (last != null) {
-          final linePath = Path()
-            ..moveTo(offset.dx, offset.dy)
-            ..lineTo(last.dx, last.dy);
-          canvas.drawLineByConfig(
-            linePath,
-            crosshairConfig,
-          );
+          _crosshairLine.paint(canvas, [offset, last]);
         }
         last = offset;
       } else if (pointer != null) {
@@ -177,24 +174,18 @@ mixin DrawObjectMixin on DrawStateObject, PaintResourceOwner {
     Offset? last,
   ) {
     final mainRect = context.mainRect;
-    final path = Path()
-      ..moveTo(mainRect.left, pointer.dy)
-      ..lineTo(mainRect.right, pointer.dy)
-      ..moveTo(pointer.dx, mainRect.top)
-      ..lineTo(pointer.dx, mainRect.bottom);
-    canvas.drawLineByConfig(
-      path,
-      crosshairConfig,
+    _crosshairLine.paintSegments(
+      canvas,
+      [
+        Offset(mainRect.left, pointer.dy),
+        Offset(mainRect.right, pointer.dy),
+        Offset(pointer.dx, mainRect.top),
+        Offset(pointer.dx, mainRect.bottom),
+      ],
     );
 
     if (last != null && last.isFinite) {
-      final linePath = Path()
-        ..moveTo(pointer.dx, pointer.dy)
-        ..lineTo(last.dx, last.dy);
-      canvas.drawLineByConfig(
-        linePath,
-        crosshairConfig,
-      );
+      _crosshairLine.paint(canvas, [pointer, last]);
     }
     canvas.drawCirclePoint(pointer, crosspointConfig);
   }

@@ -23,7 +23,8 @@
 /// 用户精确控制的跨度就会被撑回去，平滑插值也会在换档时整幅跳一下。缩放与平移两组各守一端。
 library;
 
-import 'dart:ui' show Paragraph;
+import 'dart:typed_data' show Float32List;
+import 'dart:ui' show Paragraph, PointMode;
 
 import 'package:flexi_formatter/date_time.dart' show TimeUnit;
 import 'package:flexi_kline/flexi_kline.dart';
@@ -375,7 +376,7 @@ void main() {
   });
 }
 
-/// 只记录 `drawPath` 的路径包围盒与 `drawParagraph` 次数的 Canvas 替身。
+/// 只记录线(`drawPath`、`drawLine` 与 `drawRawPoints` 的每段)的包围盒与 `drawParagraph` 次数的 Canvas 替身。
 ///
 /// 用替身而不是 `Canvas(PictureRecorder())`：真 Canvas 收下了指令却读不回来，而「画了几条横线、
 /// 画了几段文本」是本组唯一的观察点。
@@ -385,6 +386,17 @@ class _TickSpyCanvas implements Canvas {
 
   @override
   void drawPath(Path path, Paint paint) => pathBounds.add(path.getBounds());
+
+  @override
+  void drawLine(Offset p1, Offset p2, Paint paint) => pathBounds.add(Rect.fromPoints(p1, p2));
+
+  @override
+  void drawRawPoints(PointMode pointMode, Float32List points, Paint paint) {
+    if (pointMode != PointMode.lines) return;
+    for (var i = 0; i + 3 < points.length; i += 4) {
+      pathBounds.add(Rect.fromPoints(Offset(points[i], points[i + 1]), Offset(points[i + 2], points[i + 3])));
+    }
+  }
 
   @override
   void drawParagraph(Paragraph paragraph, Offset offset) => paragraphs++;

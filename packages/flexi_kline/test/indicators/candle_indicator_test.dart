@@ -19,6 +19,7 @@
 // ignore_for_file: invalid_use_of_protected_member
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Image, Paragraph, PointMode;
 
@@ -48,6 +49,13 @@ List<CandleModel> _alternating({int count = 200, int latestTimestamp = 12000000}
     return (open: up ? 100 : 105, high: 110, low: 90, close: up ? 105 : 100);
   },
 );
+
+/// [PointMode.lines] 点集里每段的起始下标, 与点集成对给出。
+Iterable<(Float32List, int)> _segments(Float32List points) sync* {
+  for (var k = 0; k + 3 < points.length; k += 4) {
+    yield (points, k);
+  }
+}
 
 /// 记下创建的 [CandlePaintObject], 供用例读它的几何与标签状态。
 class _Candle extends CandleIndicator {
@@ -218,6 +226,34 @@ void main() {
       final mark = candle.indicator.offViewPriceMark;
       expect(body.right, candle.chartRect.right - chart.latestPriceLabelWidth - mark.spacing);
       expect(candle.offViewPriceLabelRect, body);
+    });
+
+    testWidgets('最后价线横穿画板, 在标签处断开', (tester) async {
+      final candle = await mount(tester, _Candle());
+      // 断开处取上一帧的标签尺寸: 第二帧才画出最后价, 第三帧才断开。
+      await paint(tester);
+      await paint(tester);
+      final canvas = await paint(tester);
+      final label = candle.offViewPriceLabelRect!;
+
+      // 最后价线落在标签中线上的线段端点; 蜡烛实体的端点也可能在这条线上, 按两端同高排除竖线。
+      bool onLine(double y) => (y - label.center.dy).abs() < 0.5;
+      final color = candle.indicator.offViewPriceMark.line
+          .toLineStyle(themeColor: chart.theme.markLineColor)!
+          .color!
+          .toARGB32();
+      final xs = <double>[
+        for (final i in canvas.invocations)
+          if (i.memberName == #drawRawPoints &&
+              i.positionalArguments[0] == PointMode.lines &&
+              (i.positionalArguments[2] as Paint).color.toARGB32() == color)
+            for (final (p, k) in _segments(i.positionalArguments[1] as Float32List))
+              if (onLine(p[k + 1]) && onLine(p[k + 3])) ...[p[k], p[k + 2]],
+      ];
+      expect(xs, isNotEmpty, reason: '前置条件: 画了最后价线');
+      expect(xs.reduce(math.min), lessThan(label.left));
+      expect(xs.reduce(math.max), greaterThan(label.right));
+      expect(xs.where((x) => x > label.left + 0.5 && x < label.right - 0.5), isEmpty, reason: '标签内不画线');
     });
 
     testWidgets('关闭 offViewPriceMark 后不再画最后价, 也不再命中', (tester) async {
@@ -448,8 +484,15 @@ void main() {
   });
 
   group('批量蜡烛', () {
-    List<Invocation> rawPoints(RecordingCanvas canvas) =>
-        canvas.invocations.where((i) => i.memberName == #drawRawPoints).toList();
+    /// 蜡烛影线与实体的批量绘制, 按线宽认: 网格线与最新价虚线也走 drawRawPoints, 不计入。
+    List<Invocation> rawPoints(RecordingCanvas canvas) {
+      final widths = {chart.settingConfig.candleLineWidth, chart.candleWidth};
+      return canvas.invocations
+          .where(
+            (i) => i.memberName == #drawRawPoints && widths.contains((i.positionalArguments[2] as Paint).strokeWidth),
+          )
+          .toList();
+    }
 
     testWidgets('实心: 涨跌影线与实体共 4 次 drawRawPoints, 实体线宽为 candleWidth、端帽 butt', (tester) async {
       final candle = await mount(tester, _Candle(chartType: FlexiChartType.barSolid));

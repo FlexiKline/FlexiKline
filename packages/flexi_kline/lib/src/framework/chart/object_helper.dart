@@ -406,6 +406,10 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
 
   // ---- 画: 只消费已算好的位置 ----
 
+  /// 网格线按调用传入的 [LineConfig] 取样式, 走 `paintSegmentsWith`: 样式与上一帧相等时复用 Paint。
+  late final _horizontalGridLines = own(LinePainter());
+  late final _verticalGridLines = own(LinePainter());
+
   /// 画横向网格线。[line] 为 null 则不画; 自动跳过与 [bounds] 顶/底重合的位置。
   @protected
   void paintHorizontalGridLines(
@@ -414,18 +418,14 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
     LineConfig? line,
     Rect? bounds,
   }) {
-    if (line == null) return;
+    final style = line?.toLineStyle(themeColor: theme.gridLineColor);
+    if (style == null) return;
     final rect = bounds ?? drawableRect;
-    for (final dy in dys) {
-      if (dy == rect.top || dy == rect.bottom) continue;
-      canvas.drawLineByConfig(
-        Path()
-          ..moveTo(rect.left, dy)
-          ..lineTo(rect.right, dy),
-        line,
-        themeColor: theme.gridLineColor,
-      );
-    }
+    final segments = [
+      for (final dy in dys)
+        if (dy != rect.top && dy != rect.bottom) ...[Offset(rect.left, dy), Offset(rect.right, dy)],
+    ];
+    _horizontalGridLines.paintSegmentsWith(canvas, segments, style);
   }
 
   /// 画纵向网格线。[line] 为 null 则不画; 自动跳过与 [bounds] 左/右重合的位置。
@@ -436,18 +436,14 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
     LineConfig? line,
     Rect? bounds,
   }) {
-    if (line == null) return;
+    final style = line?.toLineStyle(themeColor: theme.gridLineColor);
+    if (style == null) return;
     final rect = bounds ?? drawableRect;
-    for (final dx in dxs) {
-      if (dx == rect.left || dx == rect.right) continue;
-      canvas.drawLineByConfig(
-        Path()
-          ..moveTo(dx, rect.top)
-          ..lineTo(dx, rect.bottom),
-        line,
-        themeColor: theme.gridLineColor,
-      );
-    }
+    final segments = [
+      for (final dx in dxs)
+        if (dx != rect.left && dx != rect.right) ...[Offset(dx, rect.top), Offset(dx, rect.bottom)],
+    ];
+    _verticalGridLines.paintSegmentsWith(canvas, segments, style);
   }
 
   /// 同屏刻度不超过 16 个; [formatTicksValue] 是本对象固定的格式器, key 取 (value, precision) 即可。

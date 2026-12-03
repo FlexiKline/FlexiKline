@@ -208,17 +208,19 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
     _paintTooltip(canvas, offset, model: model);
   }
 
-  void _paintCrossLine(Canvas canvas, Offset offset) {
-    final path = Path()
-      ..moveTo(mainChartLeft, offset.dy)
-      ..lineTo(mainChartRight, offset.dy)
-      ..moveTo(offset.dx, 0)
-      ..lineTo(offset.dx, canvasHeight);
+  late final _crosshair = own(
+    LinePainter(style: () => crossConfig.crosshair.toLineStyle(themeColor: theme.crosshairColor)),
+  );
 
-    canvas.drawLineByConfig(
-      path,
-      crossConfig.crosshair,
-      themeColor: theme.crosshairColor,
+  void _paintCrossLine(Canvas canvas, Offset offset) {
+    _crosshair.paintSegments(
+      canvas,
+      [
+        Offset(mainChartLeft, offset.dy),
+        Offset(mainChartRight, offset.dy),
+        Offset(offset.dx, 0),
+        Offset(offset.dx, canvasHeight),
+      ],
     );
 
     canvas.drawCirclePoint(

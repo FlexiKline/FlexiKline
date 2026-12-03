@@ -33,7 +33,8 @@
 /// 四是**数据未就绪时网格线仍要画**，否则加载中的图表只剩 grid 层的边框。
 library;
 
-import 'dart:ui' show Paragraph;
+import 'dart:typed_data' show Float32List;
+import 'dart:ui' show Paragraph, PointMode;
 
 import 'package:flexi_formatter/date_time.dart' show TimeUnit;
 import 'package:flexi_formatter/flexi_formatter.dart' show FlexiNumberFormatterDoubleExt, formatPrice;
@@ -398,7 +399,7 @@ void main() {
   });
 }
 
-/// 一帧的绘制记录：按顺序存下每次 `drawPath` 的包围盒，并数 `drawParagraph`。
+/// 一帧的绘制记录：按顺序存下每条线(`drawPath`、`drawLine` 与 `drawRawPoints` 的每段)的包围盒，并数 `drawParagraph`。
 ///
 /// 用替身而不是 `Canvas(PictureRecorder())`：真 Canvas 收下了指令却读不回来，而「画了什么、
 /// 按什么顺序画」是本组唯一的观察点。
@@ -409,6 +410,17 @@ class _PaintLog implements Canvas {
 
   @override
   void drawPath(Path path, Paint paint) => paths.add(path.getBounds());
+
+  @override
+  void drawLine(Offset p1, Offset p2, Paint paint) => paths.add(Rect.fromPoints(p1, p2));
+
+  @override
+  void drawRawPoints(PointMode pointMode, Float32List points, Paint paint) {
+    if (pointMode != PointMode.lines) return;
+    for (var i = 0; i + 3 < points.length; i += 4) {
+      paths.add(Rect.fromPoints(Offset(points[i], points[i + 1]), Offset(points[i + 2], points[i + 3])));
+    }
+  }
 
   @override
   void drawParagraph(Paragraph paragraph, Offset offset) => paragraphs++;
