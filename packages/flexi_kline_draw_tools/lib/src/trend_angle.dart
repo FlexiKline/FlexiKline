@@ -23,6 +23,11 @@ import 'draw_tools_config.dart';
 class TrendAngleDrawObject extends DrawObject {
   TrendAngleDrawObject(super.overlay, super.config);
 
+  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+
+  /// 基线固定为虚线。
+  late final _baseLine = own(LinePainter(style: () => line.copyWith(type: LineType.dashed).toLineStyle()));
+
   /// 趋势角度绘制参数。通过 [DrawToolsConfig.configure] 定制。
   static TrendAngleDrawParam get drawParam => DrawToolsConfig.instance.trendAngle;
 
@@ -75,10 +80,7 @@ class TrendAngleDrawObject extends DrawObject {
     }
 
     // 画TrendLine
-    canvas.drawLineByConfig(
-      Path()..addPolygon([first, second], false),
-      line,
-    );
+    _line.paint(canvas, [first, second]);
 
     // 画基线与弧度
     _drawAngleLineAndRadVal(context, canvas, first, second);
@@ -99,12 +101,7 @@ class TrendAngleDrawObject extends DrawObject {
     final vAH = H - A;
 
     // 画基线
-    canvas.drawLineType(
-      LineType.dashed, // 用虚线
-      Path()..addPolygon([A, H], false),
-      line.linePaint,
-      dashes: line.dashes,
-    );
+    _baseLine.paint(canvas, [A, H]);
 
     // 弧度
     final radians = vAH.angleToSigned(vAB);

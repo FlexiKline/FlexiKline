@@ -19,6 +19,8 @@ import 'package:flexi_kline/flexi_kline.dart';
 class ElliottImpulseWaveDrawObject extends DrawObject {
   ElliottImpulseWaveDrawObject(super.overlay, super.config);
 
+  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
     assertCheck();
@@ -33,10 +35,7 @@ class ElliottImpulseWaveDrawObject extends DrawObject {
     for (final point in points) {
       if (point?.offset.isFinite == true && last != null) {
         // 画线
-        canvas.drawLineByConfig(
-          Path()..addPolygon([last.offset, point!.offset], false),
-          line,
-        );
+        _line.paint(canvas, [last.offset, point!.offset]);
       }
       last = point;
     }

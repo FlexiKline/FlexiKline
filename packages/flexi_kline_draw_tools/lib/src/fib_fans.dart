@@ -17,8 +17,9 @@ import 'package:flutter/painting.dart';
 
 import 'draw_param.dart';
 import 'draw_tools_config.dart';
+import 'fib_painters.dart';
 
-class FibFansDrawObject extends DrawObject {
+class FibFansDrawObject extends DrawObject with FibPaintersMixin {
   FibFansDrawObject(super.overlay, super.config);
 
   /// 斐波那契扇形绘制参数。通过 [DrawToolsConfig.configure] 定制。
@@ -27,6 +28,24 @@ class FibFansDrawObject extends DrawObject {
   /// 横、纵两排各一个: 默认 7 个比率, 留余量给自定义比率。
   late final _horiLabels = own(LabelPainter(capacity: 8, style: () => drawParam.fibText.toLabelStyle()));
   late final _vertLabels = own(LabelPainter(capacity: 8, style: () => drawParam.fibText.toLabelStyle()));
+
+  /// 扇形网格线: 线型与线宽取 [line], 颜色取 fibFansGridColor, 未设置或全透明时不画。
+  late final _gridLines = own(
+    LinePainter(
+      style: () {
+        final color = drawParam.fibFansGridColor;
+        if (color == null || color.a == 0) return null;
+        return line.copyWith(paint: line.paint.copyWith(color: color)).toLineStyle();
+      },
+    ),
+  );
+
+  @override
+  List<Color> get fibColors => drawParam.fibFansColors;
+
+  /// 扇形不填充。
+  @override
+  double get fibBgOpacity => 0;
 
   Rect? getRectangleRect() {
     final points = allPoints;
@@ -85,12 +104,6 @@ class FibFansDrawObject extends DrawObject {
     final fibFansParams = drawParam.fibFansParams;
     final fibText = drawParam.fibText;
     final fibTextColor = fibText.style.color != null && fibText.style.color!.a != 0 ? fibText.style.color : null;
-    final fibGridColor = drawParam.fibFansGridColor;
-    final isDrawGrid = fibGridColor != null && fibGridColor.a != 0;
-    final fibColors = drawParam.fibFansColors;
-    // 末项兜底必须非空: 取色按 `colors[i % colors.length]` 循环, 空列表会除零。
-    final colors = fibColors.isNotEmpty ? fibColors : [line.paint.color ?? context.theme.drawToolColor];
-    int i = 0;
 
     final dxLen = B.dx - A.dx;
     final dyLen = B.dy - A.dy;
@@ -101,7 +114,7 @@ class FibFansDrawObject extends DrawObject {
     final horiAlign = dyLen >= 0 ? Alignment.bottomCenter : Alignment.topCenter;
     final vertAlign = dxLen >= 0 ? Alignment.centerRight : Alignment.centerLeft;
 
-    for (final rate in fibFansParams) {
+    for (final (i, rate) in fibFansParams.indexed) {
       dx = A.dx + dxLen * rate;
       dy = A.dy + dyLen * rate;
       hori = Offset(dx, A.dy);
@@ -109,42 +122,16 @@ class FibFansDrawObject extends DrawObject {
       fans1 = Offset(B.dx, dy);
       fans2 = Offset(dx, B.dy);
 
-      if (isDrawGrid) {
-        /// 画扇形网格线
-        canvas.drawLineType(
-          line.type,
-          Path()..addPolygon([vert, fans1], false),
-          line.linePaint..color = fibGridColor,
-          dashes: line.dashes,
-        );
-        canvas.drawLineType(
-          line.type,
-          Path()..addPolygon([hori, fans2], false),
-          line.linePaint..color = fibGridColor,
-          dashes: line.dashes,
-        );
-      }
-
-      final color = colors[i++ % colors.length];
+      /// 画扇形网格线
+      _gridLines.paintSegments(canvas, [vert, fans1, hori, fans2]);
 
       /// 画扇形线
-      final fnas1Points = reflectPointsOnRect(A, fans1, mainRect);
-      canvas.drawLineType(
-        line.type,
-        Path()..addPolygon(fnas1Points, false),
-        line.linePaint..color = color,
-        dashes: line.dashes,
-      );
-      final fnas2Points = reflectPointsOnRect(A, fans2, mainRect);
-      canvas.drawLineType(
-        line.type,
-        Path()..addPolygon(fnas2Points, false),
-        line.linePaint..color = color,
-        dashes: line.dashes,
-      );
+      final fan = fibLines[i];
+      fan.paint(canvas, reflectPointsOnRect(A, fans1, mainRect));
+      fan.paint(canvas, reflectPointsOnRect(A, fans2, mainRect));
 
       /// 画扇形参数值
-      final textColor = fibTextColor ?? color;
+      final textColor = fibTextColor ?? fibColorAt(i) ?? transparent;
       TextSpan build() => TextSpan(
         text: rate.toString(),
         style: TextStyle(color: textColor),

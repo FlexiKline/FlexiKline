@@ -19,6 +19,8 @@ import 'package:flexi_kline/flexi_kline.dart';
 class VerticalLineDrawObject extends DrawObject {
   VerticalLineDrawObject(super.overlay, super.config);
 
+  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
     assertCheck();
@@ -51,12 +53,6 @@ class VerticalLineDrawObject extends DrawObject {
       return;
     }
 
-    canvas.drawLineByConfig(
-      Path()..addPolygon(
-        [Offset(dx, mainRect.top), Offset(dx, mainRect.bottom)],
-        false,
-      ),
-      line,
-    );
+    _line.paint(canvas, [Offset(dx, mainRect.top), Offset(dx, mainRect.bottom)]);
   }
 }

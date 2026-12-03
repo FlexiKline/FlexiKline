@@ -112,6 +112,49 @@ void main() {
       );
     });
 
+    test('运行期改调色板: reset 前沿用已取的颜色, reset 后的下一帧用新颜色', () {
+      const before = Color(0xFFFF0000), after = Color(0xFF0000FF);
+      DrawToolsConfig.configure(
+        fibRetracement: const FibonacciDrawParam(fibRates: [0, 1], fibColors: [before], fibBgOpacity: 0),
+      );
+      final object = buildEditingObject(
+        FibRetracementDrawObject.new,
+        type: fibRetracement,
+        offsets: const [Offset(100, 200), Offset(220, 100)],
+      );
+      Set<int> levelColors() {
+        final canvas = RecordingCanvas();
+        object.draw(context, canvas, context.mainRect.size);
+        return {for (final e in canvas.drawn) e.color.toARGB32()}..remove(testLine.paint.color!.toARGB32());
+      }
+
+      expect(levelColors(), {before.toARGB32()});
+      DrawToolsConfig.configure(
+        fibRetracement: const FibonacciDrawParam(fibRates: [0, 1], fibColors: [after], fibBgOpacity: 0),
+      );
+      expect(levelColors(), {before.toARGB32()});
+
+      object.doResetResources();
+      expect(levelColors(), {after.toARGB32()});
+    });
+
+    test('扇形每档按自己的颜色画', () {
+      const palette = [Color(0xFFFF0000), Color(0xFF00FF00)];
+      DrawToolsConfig.configure(
+        fibFans: const FibFansDrawParam(fibFansParams: [0.5, 0.75], fibFansColors: palette, fibFansGridColor: null),
+      );
+      final object = buildEditingObject(
+        FibFansDrawObject.new,
+        type: fibFans,
+        offsets: const [Offset(100, 200), Offset(220, 100)],
+      );
+      final canvas = RecordingCanvas();
+
+      object.draw(context, canvas, context.mainRect.size);
+
+      expect(canvas.drawn.map((e) => e.color.toARGB32()).toSet(), palette.map((e) => e.toARGB32()).toSet());
+    });
+
     test('调色板短于比率数时循环取用', () {
       const palette = [Color(0xFFFF0000), Color(0xFF00FF00)];
       DrawToolsConfig.configure(

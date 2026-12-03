@@ -19,6 +19,8 @@ import 'package:flexi_kline/flexi_kline.dart';
 class TrendLineDrawObject extends DrawObject {
   TrendLineDrawObject(super.overlay, super.config);
 
+  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
     assertCheck();
@@ -44,9 +46,6 @@ class TrendLineDrawObject extends DrawObject {
     }
 
     // 画线
-    canvas.drawLineByConfig(
-      Path()..addPolygon([first, second], false),
-      line,
-    );
+    _line.paint(canvas, [first, second]);
   }
 }

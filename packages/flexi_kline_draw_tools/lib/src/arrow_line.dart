@@ -22,6 +22,8 @@ import 'draw_tools_config.dart';
 class ArrowLineDrawObject extends DrawObject {
   ArrowLineDrawObject(super.overlay, super.config);
 
+  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+
   static ArrowLineDrawParam get drawParam => DrawToolsConfig.instance.arrowLine;
 
   @override
@@ -49,10 +51,7 @@ class ArrowLineDrawObject extends DrawObject {
     }
 
     // 画线
-    canvas.drawLineByConfig(
-      Path()..addPolygon([first, second], false),
-      line,
-    );
+    _line.paint(canvas, [first, second]);
 
     // 画箭头
     final drawRect = context.mainRect;
@@ -61,14 +60,8 @@ class ArrowLineDrawObject extends DrawObject {
       final arrow1 = vector.rotate(drawParam.arrowsRadians) + second;
       final arrow2 = vector.rotate(-drawParam.arrowsRadians) + second;
 
-      canvas.drawLineByConfig(
-        Path()..addPolygon([second, arrow1], false),
-        line,
-      );
-      canvas.drawLineByConfig(
-        Path()..addPolygon([second, arrow2], false),
-        line,
-      );
+      _line.paint(canvas, [second, arrow1]);
+      _line.paint(canvas, [second, arrow2]);
     }
   }
 }

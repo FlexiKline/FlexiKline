@@ -19,6 +19,8 @@ import 'package:flexi_kline/flexi_kline.dart';
 class CrossLineDrawObject extends DrawObject {
   CrossLineDrawObject(super.overlay, super.config);
 
+  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
     assertCheck();
@@ -54,14 +56,12 @@ class CrossLineDrawObject extends DrawObject {
 
     final mainRect = context.mainRect;
     if (mainRect.includeDx(first.dx) || mainRect.includeDy(first.dy)) {
-      canvas.drawLineByConfig(
-        Path()
-          ..moveTo(mainRect.left, first.dy)
-          ..lineTo(mainRect.right, first.dy)
-          ..moveTo(first.dx, mainRect.top)
-          ..lineTo(first.dx, mainRect.bottom),
-        line,
-      );
+      _line.paintSegments(canvas, [
+        Offset(mainRect.left, first.dy),
+        Offset(mainRect.right, first.dy),
+        Offset(first.dx, mainRect.top),
+        Offset(first.dx, mainRect.bottom),
+      ]);
     }
   }
 }

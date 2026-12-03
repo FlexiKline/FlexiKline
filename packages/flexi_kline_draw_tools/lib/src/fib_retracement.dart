@@ -17,9 +17,10 @@ import 'package:flutter/painting.dart';
 
 import 'draw_param.dart';
 import 'draw_tools_config.dart';
+import 'fib_painters.dart';
 
 /// 斐波那契回撤绘图对象（2 点）。
-class FibRetracementDrawObject extends DrawObject {
+class FibRetracementDrawObject extends DrawObject with FibPaintersMixin {
   FibRetracementDrawObject(super.overlay, super.config);
 
   /// 斐波那契扩展绘制参数。通过 [DrawToolsConfig.configure] 定制。
@@ -27,7 +28,12 @@ class FibRetracementDrawObject extends DrawObject {
 
   /// 默认 11 个比率, 留余量给自定义比率。
   late final _labels = own(LabelPainter(capacity: 16, style: () => drawParam.fibText.toLabelStyle()));
-  final _fill = Paint()..style = PaintingStyle.fill;
+
+  @override
+  List<Color> get fibColors => drawParam.fibColors;
+
+  @override
+  double get fibBgOpacity => drawParam.fibBgOpacity;
 
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
@@ -58,18 +64,8 @@ class FibRetracementDrawObject extends DrawObject {
     final second = points.secondOrNull?.offset;
     if (first == null || second == null) return;
 
-    _drawFibConnectingLine(canvas, [first, second]);
+    fibConnectingLine.paint(canvas, [first, second]);
     _drawFibonacciLevel(context, canvas, first, second);
-  }
-
-  void _drawFibConnectingLine(Canvas canvas, List<Offset> pts) {
-    if (pts.length < 2) return;
-    canvas.drawLineType(
-      LineType.dashed,
-      Path()..addPolygon(pts, false),
-      line.linePaint,
-      dashes: line.dashes,
-    );
   }
 
   /// 绘制斐波那契回撤水平线（A→B 区间）。
@@ -83,11 +79,7 @@ class FibRetracementDrawObject extends DrawObject {
     final fibRates = drawParam.fibRates;
     final fibText = drawParam.fibText;
     final fibTextColor = fibText.style.color != null && fibText.style.color!.a != 0 ? fibText.style.color : null;
-    final fibBgOpacity = drawParam.fibBgOpacity;
-    final fibColors = drawParam.fibColors;
-    final colors = fibColors.isNotEmpty ? fibColors : [line.paint.color ?? context.theme.drawToolColor];
-    int i = 0;
-    List<Offset> linePoints = [];
+    Offset? prevStart, prevEnd;
 
     final dxLen = B.dx - A.dx;
     final dyLen = A.dy - B.dy;
@@ -96,33 +88,25 @@ class FibRetracementDrawObject extends DrawObject {
     // 各比率颜色不同: 颜色进 key 与 span, 样式共用一份, 否则每画一个比率就清一次缓存。
     final txtOffsetDx = dxLen >= 0 ? A.dx : B.dx;
 
-    for (final rate in fibRates) {
+    for (final (i, rate) in fibRates.indexed) {
       final dy = B.dy + dyLen * rate;
       start = Offset(B.dx, dy);
       end = Offset(B.dx - dxLen, dy);
 
-      final color = colors[i++ % colors.length];
-      if (fibBgOpacity > 0) {
-        /// 填充背景
-        canvas.drawPath(
-          Path()..addPolygon([...linePoints, end, start], true),
-          _fill..color = color.withAlpha(fibBgOpacity.alpha),
-        );
+      /// 填充与上一档之间的背景
+      if (prevStart != null) {
+        fibFills[i].paintPolygon(canvas, [prevStart, prevEnd!, end, start]);
       }
-      linePoints = [start, end];
+      prevStart = start;
+      prevEnd = end;
 
       /// 画比率线
-      canvas.drawLineType(
-        line.type,
-        Path()..addPolygon(linePoints, false),
-        line.linePaint..color = color,
-        dashes: line.dashes,
-      );
+      fibLines[i].paint(canvas, [start, end]);
 
       /// 画比率值
       final value = context.dyToValue(start.dy);
       if (value != null) {
-        final textColor = fibTextColor ?? color;
+        final textColor = fibTextColor ?? fibColorAt(i) ?? transparent;
         _labels.paint(
           canvas,
           (rate, value, precision, textColor),

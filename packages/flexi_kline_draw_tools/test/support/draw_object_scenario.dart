@@ -15,7 +15,8 @@
 /// 绘制工具单测的公共 arrange / act。
 library;
 
-import 'dart:ui' show Paragraph;
+import 'dart:typed_data' show Float32List;
+import 'dart:ui' show Paragraph, PointMode;
 
 import 'package:flexi_kline/flexi_kline.dart';
 import 'package:flutter/painting.dart';
@@ -92,6 +93,20 @@ class RecordingCanvas implements Canvas {
       final end = metric.getTangentForOffset(metric.length)?.position;
       if (start == null || end == null) continue;
       drawn.add((start: start, end: end, length: metric.length, color: paint.color));
+    }
+  }
+
+  /// 两点实线走 drawLine, 记成一段。
+  @override
+  void drawLine(Offset p1, Offset p2, Paint paint) =>
+      drawn.add((start: p1, end: p2, length: (p2 - p1).distance, color: paint.color));
+
+  /// 线段批量(虚线、成组线段)每两个点记成一段; 点线不记。
+  @override
+  void drawRawPoints(PointMode pointMode, Float32List points, Paint paint) {
+    if (pointMode != PointMode.lines) return;
+    for (var i = 0; i + 3 < points.length; i += 4) {
+      drawLine(Offset(points[i], points[i + 1]), Offset(points[i + 2], points[i + 3]), paint);
     }
   }
 

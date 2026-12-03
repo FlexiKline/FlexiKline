@@ -22,6 +22,23 @@ import 'draw_tools_config.dart';
 class ParallelChannelDrawObject extends DrawObject {
   ParallelChannelDrawObject(super.overlay, super.config);
 
+  late final _fill = own(
+    AreaPainter(
+      style: () {
+        final color = line.paint.color;
+        final opacity = drawParam.parallelBgOpacity;
+        if (color == null || opacity <= 0) return null;
+        return AreaStyle(color: color.withAlpha(opacity.alpha));
+      },
+    ),
+  );
+
+  /// 中线固定为虚线。
+  late final _middleLine = own(LinePainter(style: () => line.copyWith(type: LineType.dashed).toLineStyle()));
+  late final _connectingLine = own(LinePainter(style: () => crosshairConfig.toLineStyle()));
+
+  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+
   static ParallelChannelDrawParam get drawParam => DrawToolsConfig.instance.parallelChannel;
 
   Parallelogram? getParallelChannel() {
@@ -84,36 +101,16 @@ class ParallelChannelDrawObject extends DrawObject {
     Parallelogram channel,
   ) {
     /// 填充通道
-    canvas.drawPath(
-      Path()..addPolygon(channel.points, true),
-      line.linePaint
-        ..color =
-            line.paint.color?.withAlpha(
-              drawParam.parallelBgOpacity.alpha,
-            ) ??
-            transparent
-        ..style = PaintingStyle.fill,
-    );
+    _fill.paintPolygon(canvas, channel.points);
 
     // 画中线
-    canvas.drawLineType(
-      LineType.dashed,
-      Path()..addPolygon(channel.middleLine, false),
-      line.linePaint,
-      dashes: line.dashes,
-    );
+    _middleLine.paint(canvas, channel.middleLine);
 
     // 画基线AB
-    canvas.drawLineByConfig(
-      Path()..addPolygon([channel.A, channel.B], false),
-      line,
-    );
+    _line.paint(canvas, [channel.A, channel.B]);
 
     /// 画平行线CD
-    canvas.drawLineByConfig(
-      Path()..addPolygon([channel.C, channel.D], false),
-      line,
-    );
+    _line.paint(canvas, [channel.C, channel.D]);
   }
 
   /// 绘制第三点到平行线CD的连接线.
@@ -135,9 +132,6 @@ class ParallelChannelDrawObject extends DrawObject {
       return; // 已落在CD横向范围内, 无需连接线.
     }
 
-    canvas.drawLineByConfig(
-      Path()..addPolygon([third, end], false),
-      crosshairConfig,
-    );
+    _connectingLine.paint(canvas, [third, end]);
   }
 }
