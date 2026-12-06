@@ -35,8 +35,12 @@ HARNESS=packages/flexi_kline/test/support/benchmark/bench_harness.dart
 VERSIONED=packages/flexi_kline/test/benchmark/versioned
 cd "$BENCH_ROOT"
 
+# 本机签名文件不入库, 但构建 iOS 需要。
+LOCAL=apps/benchmark/ios/Flutter/Local.xcconfig
+
 if $OWN_CODE; then
   git show HEAD:.fvmrc >"$WT/.fvmrc"
+  [[ ! -f "$LOCAL" || ! -d "$WT/$(dirname "$LOCAL")" ]] || cp "$LOCAL" "$WT/$LOCAL"
   rm -f "$WT/.bench-overlay-id" "$WT/.bench-overlay-files"
   (cd "$WT" && fvm flutter pub get >/dev/null)
   exit 0
@@ -84,8 +88,6 @@ if $APP; then
     rm -f "$MANIFEST"
   fi
   export_paths apps/benchmark
-  # 本机签名文件不入库, 但构建 iOS 需要。
-  LOCAL=apps/benchmark/ios/Flutter/Local.xcconfig
   [[ ! -f "$LOCAL" ]] || cp "$LOCAL" "$WT/$LOCAL"
   # 版本差异的唯一适配点, 见 integration_test/src/compat.dart。
   cp "$WT/apps/benchmark/integration_test/src/compat_baseline.dart" "$WT/apps/benchmark/integration_test/src/compat.dart"
