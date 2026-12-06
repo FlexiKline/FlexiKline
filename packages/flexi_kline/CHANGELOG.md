@@ -2,6 +2,7 @@
 * Add `FlexiKlineWidget.immediateTouchTap` (default false): with `onDoubleTap` set, touch taps take effect at once instead of waiting `kDoubleTapTimeout`, and the second tap triggers `onDoubleTap`, where the host can undo the first tap (for example `requestCancelCross`); taps consumed by draw objects or indicator controls do not start a double tap.
 * Fix a `FormatException` when a draw object's axis ticks meet a NaN value: `dyToValue` returns null for non-finite results, `getTicksMarksBounds` skips NaN points and `formatValueTicksText` returns an empty string for non-finite values.
 * Fix `dxToIndex` throwing `UnsupportedError` for a non-finite `dx`: it returns -1, and `magneticShift` skips objects with non-finite points.
+* Fix drags starting in the sub area shifting the main price range while the Y axis is zoomed: they only pan the candles, and on touch their vertical movement goes to the outer scrollable; add `canShiftZoomPrice` to tell whether a drag from a position may shift the price range.
 
 ## 2.8.3
 * Fix dashed and dotted lines freezing the main thread when their endpoints extrapolate far off screen: dashes are cut only inside the visible area, taken from the new optional `bounds` of `dashPath`, `drawDashPath`, `drawLineType` and `drawLineByConfig`, or from `Canvas.getLocalClipBounds` when omitted.

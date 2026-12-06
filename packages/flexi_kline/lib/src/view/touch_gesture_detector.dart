@@ -202,6 +202,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
 
     final owner = TouchGestureOwner.resolveChartFallback(
       controller,
+      downPosition: session.downPosition,
       delta: session.delta,
       spanDelta: session.spanDelta,
       hitSlop: _hitSlop,
@@ -319,6 +320,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     final owner =
         TouchGestureOwner.resolveChartFallback(
           controller,
+          downPosition: session.downPosition,
           delta: session.delta,
           spanDelta: session.spanDelta,
           hitSlop: _hitSlop,
@@ -462,8 +464,10 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
       }
     } else {
       final clamped = position.clamp(controller.canvasRect);
+      final step = clamped - session.lastDrive;
+      // 副区起手的拖动只平移蜡烛: dy 不交给图表。
       controller.onChartMove(
-        clamped - session.lastDrive,
+        controller.canShiftZoomPrice(session.downPosition) ? step : Offset(step.dx, 0),
         smoothFactor: gestureConfig.tolerance.panSmoothFactor,
       );
       session.lastDrive = clamped;

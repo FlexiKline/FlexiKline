@@ -314,6 +314,11 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
     }
   }
 
+  /// 从 [position] 起手的拖动是否平移价格区间：Y 轴已由用户接管，且起手点在主区内。
+  ///
+  /// 副区与时间轴起手的拖动只平移蜡烛。
+  bool canShiftZoomPrice(Offset position) => isChartZooming && mainRect.include(position);
+
   /// 有结束事件的连续平移: 按帧间位移增量移动图表。
   ///
   /// [delta] 是本帧相对上一帧的位移, 由手势层的 session 差分得出 —— 帧间增量的基准属于

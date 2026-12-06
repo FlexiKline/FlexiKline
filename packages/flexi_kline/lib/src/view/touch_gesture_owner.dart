@@ -46,8 +46,8 @@ enum TouchGestureOwner {
   /// 却把整个图表拖走」）。
   ///
   /// 没有「zoom 态平移」这一档：Y 轴是否由用户接管属于模型状态，不该在归属层表达。zoom
-  /// 态下的纵向拖动与普通平移走同一条 [chartPan]，由 [ChartBinding.onChartMove] 按
-  /// `isChartZooming` 决定是否消费 dy。
+  /// 态下的纵向拖动与普通平移走同一条 [chartPan]，手势层按 `canShiftZoomPrice` 决定是否
+  /// 把 dy 交给 [ChartBinding.onChartMove]。
   static TouchGestureOwner? resolveLanded(FlexiKlineController controller, Offset position) {
     if (controller.isDrawVisible && controller.drawState.isDrawing && controller.drawState.pointerOffset != null) {
       return drawDrawing;
@@ -63,6 +63,8 @@ enum TouchGestureOwner {
 
   /// 落点无归属时，按第一指累计位移 [delta] 与指间距变化 [spanDelta] 判定图表整体操作。
   ///
+  /// [downPosition] 是第一指按下位置，决定缩放态下纵向位移是否有意义。
+  ///
   /// 指间距优先于方向：双指横向张开时第一指也是横向位移，反过来会把缩放误判成平移。
   /// 单指 [spanDelta] 恒为 0，方向判定是这套逻辑的退化情形而非特例。
   ///
@@ -70,6 +72,7 @@ enum TouchGestureOwner {
   /// 放弃不等于不响应：`ScaleGestureRecognizer` 仍会在原生 `panSlop` 自我 accept。
   static TouchGestureOwner? resolveChartFallback(
     FlexiKlineController controller, {
+    required Offset downPosition,
     required Offset delta,
     required double spanDelta,
     required double hitSlop,
@@ -83,9 +86,9 @@ enum TouchGestureOwner {
       return chartScale;
     }
     if (delta.distance <= hitSlop) return null;
-    // Y 轴已由用户接管时纵向位移是有意义的操作(平移价格区间), 方向锥判据不适用。
-    // 自动模式下平移只消费 dx, 纵向位移对它没有意义, 让给外层是语义正确而非妥协。
-    if (controller.isChartZooming) return chartPan;
+    // Y 轴已由用户接管且从主区起手时, 纵向位移是有意义的操作(平移价格区间), 方向锥判据不适用。
+    // 自动模式或副区起手时平移只消费 dx, 纵向位移对它没有意义, 让给外层是语义正确而非妥协。
+    if (controller.canShiftZoomPrice(downPosition)) return chartPan;
     if (delta.dx.abs() > delta.dy.abs() * config.panClaimRatio) return chartPan;
     return null;
   }

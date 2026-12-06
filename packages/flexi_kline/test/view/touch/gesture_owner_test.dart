@@ -176,6 +176,7 @@ void main() {
     expect(
       TouchGestureOwner.resolveChartFallback(
         scene.controller,
+        downPosition: scene.controller.mainRect.center,
         delta: const Offset(0, 40),
         spanDelta: 0,
         hitSlop: kTouchSlop,
@@ -192,6 +193,7 @@ void main() {
     expect(
       TouchGestureOwner.resolveChartFallback(
         scene.controller,
+        downPosition: scene.controller.mainRect.center,
         delta: const Offset(0, 40),
         spanDelta: 0,
         hitSlop: kTouchSlop,
@@ -209,6 +211,7 @@ void main() {
     expect(
       TouchGestureOwner.resolveChartFallback(
         scene.controller,
+        downPosition: scene.controller.mainRect.center,
         delta: const Offset(0, kTouchSlop - 1),
         spanDelta: 0,
         hitSlop: kTouchSlop,
@@ -297,6 +300,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: const Offset(40, 0),
           spanDelta: kScaleSlop + 1,
           hitSlop: kTouchSlop,
@@ -315,6 +319,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: Offset.zero,
           spanDelta: kTouchSlop / 2,
           hitSlop: kTouchSlop,
@@ -325,6 +330,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: Offset.zero,
           spanDelta: kTouchSlop / 2 + 0.5,
           hitSlop: kTouchSlop,
@@ -341,6 +347,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: Offset.zero,
           spanDelta: kTouchSlop / 2 + 0.5,
           hitSlop: kTouchSlop,
@@ -351,6 +358,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: Offset.zero,
           spanDelta: kTouchSlop + 0.5,
           hitSlop: kTouchSlop,
@@ -367,6 +375,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: const Offset(kTouchSlop, 0),
           spanDelta: 0,
           hitSlop: kTouchSlop,
@@ -376,6 +385,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: const Offset(kTouchSlop + 1, 0),
           spanDelta: 0,
           hitSlop: kTouchSlop,
@@ -393,6 +403,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: Offset(20 * ratio, -20),
           spanDelta: 0,
           hitSlop: kTouchSlop,
@@ -402,6 +413,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: Offset(20 * ratio + 1, -20),
           spanDelta: 0,
           hitSlop: kTouchSlop,
@@ -417,6 +429,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: const Offset(40, 0),
           spanDelta: kScaleSlop + 1,
           hitSlop: kTouchSlop,
@@ -426,6 +439,7 @@ void main() {
       expect(
         TouchGestureOwner.resolveChartFallback(
           scene.controller,
+          downPosition: scene.controller.mainRect.center,
           delta: const Offset(0, -40),
           spanDelta: kScaleSlop + 1,
           hitSlop: kTouchSlop,

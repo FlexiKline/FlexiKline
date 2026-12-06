@@ -423,9 +423,8 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
       case NonTouchGestureOwner.chart:
         logd('onPanStart pan local:$position');
         stopPositionAnimation();
-        _drag = _DragSession(owner, position);
-        // 缩放态下同一条平移路径会额外消费 dy, 但那由 [ChartBinding.onChartMove] 按
-        // `isChartZooming` 判断, 与手势数据的类型无关; 这里只换光标提示可拖动的方向。
+        _drag = _DragSession(owner, position)..shiftsPrice = controller.canShiftZoomPrice(position);
+        // 缩放态下主区起手的拖动会额外消费 dy; 这里只换光标提示可拖动的方向。
         _mouseCursor.value = owner.dragCursor(controller);
     }
   }
@@ -465,8 +464,9 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
 
       case NonTouchGestureOwner.chart:
         final position = details.localPosition.clamp(controller.canvasRect);
+        final step = position - drag.last;
         controller.onChartMove(
-          position - drag.last,
+          drag.shiftsPrice ? step : Offset(step.dx, 0),
           smoothFactor: gestureConfig.tolerance.panSmoothFactor,
         );
         drag.last = position;
@@ -689,6 +689,9 @@ class _DragSession {
   /// 区分，所以必须由外层 [Listener] 记下这个事实——它在命中路径中先于 `GestureBinding`
   /// 收到同一个事件，写入一定早于 `onPanEnd`。当前只有 chart 平移消费它（不做惯性平移）。
   bool canceled = false;
+
+  /// 拖动是否平移价格区间：起手落点在主区且 Y 轴已由用户接管，整轮不变。
+  bool shiftsPrice = false;
 }
 
 /// 通道 S 的 X 轴 scale session。
