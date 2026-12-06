@@ -470,4 +470,25 @@ void main() {
       expect(current.min.toDouble(), closeTo(50.0, 1.0));
     });
   });
+
+  group('MinMaxAccumulate', () {
+    test('include: null 跳过, 首个值创建, 之后原地更新', () {
+      MinMax? minmax;
+      expect(minmax.include(null), isNull);
+      minmax = minmax.include(3);
+      final first = minmax;
+      minmax = minmax.include(null).include(5).include(1);
+      expect(identical(minmax, first), isTrue);
+      expect((minmax!.min, minmax.max), (1.0, 5.0));
+    });
+
+    test('includeAll: 跳过 null, 与 getMinMaxByList 一致', () {
+      const values = <double?>[2, null, -1, 4];
+      final minmax = (null as MinMax?).includeAll(values)!;
+      final expected = MinMax.getMinMaxByList(values)!;
+      expect((minmax.min, minmax.max), (expected.min, expected.max));
+      expect((null as MinMax?).includeAll(null), isNull);
+      expect((null as MinMax?).includeAll(const [null]), isNull);
+    });
+  });
 }

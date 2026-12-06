@@ -129,3 +129,24 @@ class MinMax {
     return 'MinMax(max:$max, min:$min)';
   }
 }
+
+/// 在一个 [MinMax] 上逐值累计, 整段区间只分配一次。
+extension MinMaxAccumulate on MinMax? {
+  /// 并入 [val], null 跳过; 首个值创建 [MinMax], 之后原地更新。
+  MinMax? include(double? val) {
+    if (val == null) return this;
+    final self = this;
+    if (self == null) return MinMax.same(val);
+    return self..updateMinMaxBy(val);
+  }
+
+  /// 并入 [values] 中的非 null 值。
+  MinMax? includeAll(List<double?>? values) {
+    if (values == null) return this;
+    var result = this;
+    for (final val in values) {
+      result = result.include(val);
+    }
+    return result;
+  }
+}
