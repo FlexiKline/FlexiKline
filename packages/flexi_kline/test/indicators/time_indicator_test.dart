@@ -18,7 +18,7 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Paragraph;
+import 'dart:ui' show Color, Paint, PaintingStyle, Paragraph, RRect, Rect;
 
 import 'package:flexi_formatter/date_time.dart' show TimeUnit;
 import 'package:flexi_kline/flexi_kline.dart';
@@ -30,6 +30,8 @@ const _spec = KlineSpec(symbol: 'TIME-LABEL', interval: FlexiTimeInterval(1, Tim
 
 CandleModel _candle(int minute) =>
     CandleModel(timestamp: minute * 60000, open: 100, high: 110, low: 90, close: 105, volume: 1000);
+
+bool _spans(Rect rect, double dx) => rect.left <= dx && dx <= rect.right;
 
 void main() {
   late FlexiKlineController chart;
@@ -64,6 +66,32 @@ void main() {
         if (o.dy >= chart.mainRect.bottom) (offset: o, width: paragraphs[i].width),
     ];
   }
+
+  testWidgets('十字线时间标签取 crossConfig.ticksText 的样式, 运行期替换配置后下一帧生效', (tester) async {
+    await mount(tester);
+    chart.onCrossToggle(chart.mainRect.center);
+
+    /// 本帧横向跨过十字线的标签底色: 时间标签以十字线为中心, Y 轴刻度贴右缘, tooltip 停在左侧。
+    Future<List<int>> backgrounds() async {
+      final canvas = RecordingCanvas();
+      chart.paintCross(canvas, chart.canvasRect.size);
+      await tester.pump();
+      return [
+        for (final i in canvas.invocations)
+          if (i.memberName == #drawRRect &&
+              _spans((i.positionalArguments[0] as RRect).outerRect, chart.mainRect.center.dx) &&
+              (i.positionalArguments[1] as Paint).style == PaintingStyle.fill)
+            (i.positionalArguments[1] as Paint).color.toARGB32(),
+      ];
+    }
+
+    expect(await backgrounds(), [chart.theme.crossTextBg.toARGB32()]);
+
+    const red = Color(0xFFFF0000);
+    final cross = chart.crossConfig;
+    chart.crossConfig = cross.copyWith(ticksText: cross.ticksText.copyWith(backgroundColor: red));
+    expect(await backgrounds(), [red.toARGB32()]);
+  });
 
   testWidgets('加载历史后时间轴标签仍落在原来的蜡烛上', (tester) async {
     await mount(tester);

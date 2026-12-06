@@ -106,12 +106,6 @@ mixin PaintStyleMixin<T extends Indicator<IIndicatorKey>> on IndicatorObject<T> 
     ..style = PaintingStyle.stroke
     ..strokeWidth = candleLineWidth;
 
-  /// 创建自定义线条画笔（不缓存：参数由调用方传入）。
-  Paint getLinePaint({Color? color, double? strokeWidth}) => Paint()
-    ..color = color ?? theme.lineChartColor
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = strokeWidth ?? candleLineWidth;
-
   @override
   void didChangeTheme() {
     super.didChangeTheme();

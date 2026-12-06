@@ -62,7 +62,12 @@ class TimePaintObject<T extends TimeIndicator> extends TimeBasePaintObject<T> {
   late final _timeLabels = own(
     LabelPainter(capacity: 64, style: () => indicator.timeLabel.toLabelStyle(textColor: theme.ticksTextColor)),
   );
-  late final _crossTimeLabel = own(LabelPainter());
+  late final _crossTimeLabel = own(
+    LabelPainter(
+      style: () =>
+          crossConfig.ticksText.toLabelStyle(textColor: theme.crossTextColor, backgroundColor: theme.crossTextBg),
+    ),
+  );
 
   /// 两个时间刻度间隔的蜡烛数
   int get timeLabelIntervalCount {
@@ -116,10 +121,9 @@ class TimePaintObject<T extends TimeIndicator> extends TimeBasePaintObject<T> {
     final interval = klineData.interval;
     if (selectedModel == null || !interval.isValid) return;
 
-    _crossTimeLabel.paintWith(
+    _crossTimeLabel.paint(
       canvas,
       (selectedModel.ts, interval, indicator.tickFormatter),
-      crossConfig.ticksText.toLabelStyle(textColor: theme.crossTextColor, backgroundColor: theme.crossTextBg),
       build: () => formatTimeLabel(selectedModel, interval),
       anchor: Offset(offset.dx, chartRect.top + height / 2),
       align: Alignment.center,

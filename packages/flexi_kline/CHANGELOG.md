@@ -10,6 +10,7 @@
 * Follow `flexi_painting` 0.3.0: `LabelPainter`, `ImagePainter` and `TooltipPainter` take a `style` function, styles that change per frame go through `paintWith`, and `LabelPainter.paintAround` is replaced by `AroundLabelPainter` (Breaking Changes).
 * Add `LineConfig.gradient` (a `GradientConfig`) for gradient strokes on solid, dashed and dotted lines: `toLineStyle` passes it to `LineStyle.gradient`, a dynamic gradient uses the resolved line color as its base, and it is laid over a stable rect (`canvasRect` for grid borders, the pane for grid lines and price lines, the layer clip for draw objects and the crosshair); the trend angle arc and the `drawLineByConfig` extension ignore it.
 * Draw the high and low price mark lines with cached `LinePainter`s, so their `LineConfig.type` and `dashes` now apply.
+* Remove `PaintStyleMixin.getLinePaint`: lines are drawn with `LinePainter` and `LineConfig.toLineStyle` (Breaking Changes).
 
 ## 2.8.5
 * Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.
