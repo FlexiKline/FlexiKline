@@ -20,6 +20,7 @@ import '../extension/geometry_ext.dart';
 import '../framework/draw/overlay.dart';
 import '../utils/algorithm_util.dart';
 import 'gesture_detector_widget.dart';
+import 'touch_double_tap_gesture_recognizer.dart';
 import 'touch_gesture_owner.dart';
 import 'touch_long_press_gesture_recognizer.dart';
 import 'touch_scale_gesture_recognizer.dart';
@@ -29,7 +30,11 @@ class TouchGestureDetector extends GestureDetectorWidget {
     super.key,
     required super.controller,
     super.onDoubleTap,
+    this.immediateTouchTap = false,
   });
+
+  /// 见 [FlexiKlineWidget.immediateTouchTap]。
+  final bool immediateTouchTap;
 
   @override
   GestureDetectorState<TouchGestureDetector> createState() => _TouchGestureDetectorState();
@@ -50,6 +55,16 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
   /// 不进 [_session] 有两个理由：长按赢下竞技场即意味着 Scale 被 reject，与归属驱动互斥；
   /// 它的收尾在 [onLongPressEnd]，晚于活跃指针归零。
   Offset? _longPressLast;
+
+  /// immediateTouchTap 下的双击识别器，由 [RawGestureDetector] 创建并持有，[onTapUp] 经它登记第一下。
+  TouchDoubleTapGestureRecognizer? _doubleTap;
+
+  @override
+  void didUpdateWidget(TouchGestureDetector oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 关闭后识别器随之销毁，不留悬空引用；开启时由工厂在 build 里重新赋值。
+    if (!widget.immediateTouchTap) _doubleTap = null;
+  }
 
   /// 外层可滚动容器的裁决阈值，也是兜底归属的抢占阈值。
   ///
@@ -85,13 +100,25 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
           ),
 
           /// 双击
-          DoubleTapGestureRecognizer: GestureRecognizerFactoryWithHandlers<DoubleTapGestureRecognizer>(
-            () => DoubleTapGestureRecognizer(debugOwner: this),
-            (instance) => instance
-              ..onDoubleTapDown = widget.onDoubleTap == null ? null : onDoubleTapDown
-              ..onDoubleTap = widget.onDoubleTap == null ? null : onDoubleTap
-              ..gestureSettings = gestureSettings,
-          ),
+          if (widget.immediateTouchTap)
+            /// 第一下由 [onTapUp] 登记, 只有第二下进竞技场, 单击不等超时。
+            TouchDoubleTapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TouchDoubleTapGestureRecognizer>(
+              () => TouchDoubleTapGestureRecognizer(debugOwner: this),
+              (instance) {
+                _doubleTap = instance
+                  ..onDoubleTap = widget.onDoubleTap
+                  ..gestureSettings = gestureSettings;
+              },
+            )
+          else
+            /// 第一下抬起后占住竞技场, 单击等双击超时才确认。
+            DoubleTapGestureRecognizer: GestureRecognizerFactoryWithHandlers<DoubleTapGestureRecognizer>(
+              () => DoubleTapGestureRecognizer(debugOwner: this),
+              (instance) => instance
+                ..onDoubleTapDown = widget.onDoubleTap == null ? null : onDoubleTapDown
+                ..onDoubleTap = widget.onDoubleTap == null ? null : onDoubleTap
+                ..gestureSettings = gestureSettings,
+            ),
 
           /// 长按
           TouchLongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<TouchLongPressGestureRecognizer>(
@@ -115,7 +142,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
               // 回调必须无副作用: 归属只由 [onPointerDown] / [onPointerMove] 按第一指写入, 在此
               // 顺手记会让非第一指也能改写它(外层赢下本轮后 recognizer 放掉全部指针, 之后落下
               // 的指针会被当成新的第一指再问一次)。
-              shouldClaimOnSlop: () => _session?.owner != null,
+              shouldClaimOnSlop: () => _session?.owner != null && _doubleTap?.isTrackingSecondTap != true,
             ),
             (instance) => instance
               ..onStart = onScaleStart
@@ -256,6 +283,8 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     }
 
     logd('onTapUp cross toggle details:$details');
+    // 只有空白画布上的单击才算双击的第一下，画线与指标控件消费的点击连点仍是单击。
+    _doubleTap?.armFirstTap(details.globalPosition);
     // 点击语义: 未开则开、已开则关。跟随类输入走 onCrossFollow, 不是这里。
     controller.onCrossToggle(details.localPosition);
   }

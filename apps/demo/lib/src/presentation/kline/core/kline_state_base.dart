@@ -95,6 +95,7 @@ abstract class KlineStateBase<T extends StatefulWidget> extends State<T>
     FlexiKlineWidgetBuilder? exitZoomButtonBuilder,
     Widget? drawToolbar,
     bool includeSubIndicators = true,
+    bool immediateTouchTap = true,
   }) {
     return ListenableBuilder(
       listenable: indicatorConfig,
@@ -120,6 +121,7 @@ abstract class KlineStateBase<T extends StatefulWidget> extends State<T>
           exitZoomButtonBuilder: exitZoomButtonBuilder,
           drawToolbar: drawToolbar,
           onDoubleTap: onDoubleTap,
+          immediateTouchTap: immediateTouchTap,
         );
       },
     );

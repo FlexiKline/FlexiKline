@@ -54,7 +54,7 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
 
   Offset? _doubleTapPosition;
 
-  /// 双击识别器的回调。宿主未设 [GestureDetectorWidget.onDoubleTap] 时不挂，识别器不进竞技场，
+  /// [DoubleTapGestureRecognizer] 的回调。宿主未设 [GestureDetectorWidget.onDoubleTap] 时不挂，识别器不进竞技场，
   /// 单击不必等双击超时。
   @protected
   void onDoubleTapDown(TapDownDetails details) => _doubleTapPosition = details.localPosition;

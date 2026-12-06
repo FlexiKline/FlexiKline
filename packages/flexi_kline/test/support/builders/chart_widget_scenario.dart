@@ -19,6 +19,7 @@
 library;
 
 import 'package:flexi_kline/flexi_kline.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show DeviceGestureSettings, PointerDeviceKind, kTouchSlop;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +101,8 @@ Future<({FlexiKlineController chart, ScrollController scroll})> pumpChartInListV
   TestCandleIndicator? candle,
   bool isTouchDevice = true,
   FlexiDoubleTapCallback? onDoubleTap,
+  bool immediateTouchTap = false,
+  ValueListenable<bool>? immediateTouchTapListenable,
   FlexiKlineWidgetBuilder? mainForegroundBuilder,
 }) async {
   final chart = createChartController();
@@ -111,6 +114,8 @@ Future<({FlexiKlineController chart, ScrollController scroll})> pumpChartInListV
   }
   final scroll = ScrollController();
   addTearDown(scroll.dispose);
+  final fixedImmediate = ValueNotifier(immediateTouchTap);
+  addTearDown(fixedImmediate.dispose);
 
   Widget wrapGestureSettings(BuildContext context, Widget child) {
     if (touchSlop == null) return child;
@@ -133,14 +138,18 @@ Future<({FlexiKlineController chart, ScrollController scroll})> pumpChartInListV
               SizedBox(
                 width: chartSize.width,
                 height: chartSize.height,
-                child: FlexiKlineWidget(
-                  controller: chart,
-                  candle: candle ?? TestCandleIndicator(),
-                  time: TestTimeIndicator(),
-                  mainIndicators: mainIndicators,
-                  isTouchDevice: isTouchDevice,
-                  onDoubleTap: onDoubleTap,
-                  mainForegroundBuilder: mainForegroundBuilder,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: immediateTouchTapListenable ?? fixedImmediate,
+                  builder: (context, immediate, _) => FlexiKlineWidget(
+                    controller: chart,
+                    candle: candle ?? TestCandleIndicator(),
+                    time: TestTimeIndicator(),
+                    mainIndicators: mainIndicators,
+                    isTouchDevice: isTouchDevice,
+                    onDoubleTap: onDoubleTap,
+                    immediateTouchTap: immediate,
+                    mainForegroundBuilder: mainForegroundBuilder,
+                  ),
                 ),
               ),
               SizedBox(height: fillerHeight),

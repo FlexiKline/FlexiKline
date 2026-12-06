@@ -1,4 +1,5 @@
 ## 2.8.4
+* Add `FlexiKlineWidget.immediateTouchTap` (default false): with `onDoubleTap` set, touch taps take effect at once instead of waiting `kDoubleTapTimeout`, and the second tap triggers `onDoubleTap`, where the host can undo the first tap (for example `requestCancelCross`); taps consumed by draw objects or indicator controls do not start a double tap.
 * Fix a `FormatException` when a draw object's axis ticks meet a NaN value: `dyToValue` returns null for non-finite results, `getTicksMarksBounds` skips NaN points and `formatValueTicksText` returns an empty string for non-finite values.
 * Fix `dxToIndex` throwing `UnsupportedError` for a non-finite `dx`: it returns -1, and `magneticShift` skips objects with non-finite points.
 

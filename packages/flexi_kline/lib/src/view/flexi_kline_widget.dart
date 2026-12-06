@@ -41,6 +41,7 @@ class FlexiKlineWidget extends StatefulWidget {
     this.foregroundDecoration,
     this.isTouchDevice,
     this.onDoubleTap,
+    this.immediateTouchTap = false,
     this.mainBackgroundBuilder,
     this.mainForegroundBuilder,
     this.loadingBuilder,
@@ -74,7 +75,15 @@ class FlexiKlineWidget extends StatefulWidget {
   final bool? isTouchDevice;
 
   /// 整个图表（含价格轴滑竿区）的双击。框架不提供默认行为，如双击滑竿退出缩放需宿主按落点自行处理。
+  ///
+  /// 设了本回调时单击要等双击超时（[kDoubleTapTimeout]）才响应，触摸端可用 [immediateTouchTap] 去掉这段等待。
   final FlexiDoubleTapCallback? onDoubleTap;
+
+  /// 设了 [onDoubleTap] 时，触摸端单击是否不等双击超时、立即响应。
+  ///
+  /// 为 true 时第一下照常按单击处理（如开关十字线），第二下才回调 [onDoubleTap]，需要撤销第一下效果的由宿主处理
+  /// （如调 [FlexiKlineController.requestCancelCross]）；被画线或指标控件消费的点击不算双击的第一下。
+  final bool immediateTouchTap;
 
   /// 主区背景(logo/watermark等静态View, IgnorePointer).
   final FlexiKlineWidgetBuilder? mainBackgroundBuilder;
@@ -307,6 +316,7 @@ class _FlexiKlineWidgetState extends State<FlexiKlineWidget> with WidgetsBinding
                   key: const ValueKey('TouchGestureDetector'),
                   controller: controller,
                   onDoubleTap: widget.onDoubleTap,
+                  immediateTouchTap: widget.immediateTouchTap,
                 )
               : NonTouchGestureDetector(
                   key: const ValueKey('NonTouchGestureDetector'),
