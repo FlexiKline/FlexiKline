@@ -425,7 +425,7 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
       for (final dy in dys)
         if (dy != rect.top && dy != rect.bottom) ...[Offset(rect.left, dy), Offset(rect.right, dy)],
     ];
-    _horizontalGridLines.paintSegmentsWith(canvas, segments, style);
+    _horizontalGridLines.paintSegmentsWith(canvas, segments, style, shaderRect: rect);
   }
 
   /// 画纵向网格线。[line] 为 null 则不画; 自动跳过与 [bounds] 左/右重合的位置。
@@ -443,7 +443,7 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
       for (final dx in dxs)
         if (dx != rect.left && dx != rect.right) ...[Offset(dx, rect.top), Offset(dx, rect.bottom)],
     ];
-    _verticalGridLines.paintSegmentsWith(canvas, segments, style);
+    _verticalGridLines.paintSegmentsWith(canvas, segments, style, shaderRect: rect);
   }
 
   /// 同屏刻度不超过 16 个; [formatTicksValue] 是本对象固定的格式器, key 取 (value, precision) 即可。

@@ -41,13 +41,14 @@ T buildEditingObject<T extends DrawObject>(
   required IDrawType type,
   required List<Offset> offsets,
   DrawConfig config = const DrawConfig(enable: true),
+  LineConfig line = testLine,
 }) {
   assert(
     offsets.length == type.steps,
     '${type.id} 需要 ${type.steps} 个点, 给了 ${offsets.length} 个',
   );
   final object = builder(
-    Overlay.fromType(key: 'test', type: type, line: testLine),
+    Overlay.fromType(key: 'test', type: type, line: line),
     config,
   );
   for (var i = 0; i < offsets.length; i++) {
@@ -86,8 +87,12 @@ typedef DrawnPath = ({Offset start, Offset end, double length, Color color});
 class RecordingCanvas implements Canvas {
   final List<DrawnPath> drawn = [];
 
+  /// 每次 drawPath / drawLine / drawRawPoints 时 Paint 上的 shader, 按调用顺序。
+  final List<Shader?> shaders = [];
+
   @override
   void drawPath(Path path, Paint paint) {
+    shaders.add(paint.shader);
     for (final metric in path.computeMetrics()) {
       final start = metric.getTangentForOffset(0)?.position;
       final end = metric.getTangentForOffset(metric.length)?.position;
@@ -98,15 +103,21 @@ class RecordingCanvas implements Canvas {
 
   /// 两点实线走 drawLine, 记成一段。
   @override
-  void drawLine(Offset p1, Offset p2, Paint paint) =>
+  void drawLine(Offset p1, Offset p2, Paint paint) {
+    shaders.add(paint.shader);
+    _addSegment(p1, p2, paint);
+  }
+
+  void _addSegment(Offset p1, Offset p2, Paint paint) =>
       drawn.add((start: p1, end: p2, length: (p2 - p1).distance, color: paint.color));
 
   /// 线段批量(虚线、成组线段)每两个点记成一段; 点线不记。
   @override
   void drawRawPoints(PointMode pointMode, Float32List points, Paint paint) {
+    shaders.add(paint.shader);
     if (pointMode != PointMode.lines) return;
     for (var i = 0; i + 3 < points.length; i += 4) {
-      drawLine(Offset(points[i], points[i + 1]), Offset(points[i + 2], points[i + 3]), paint);
+      _addSegment(Offset(points[i], points[i + 1]), Offset(points[i + 2], points[i + 3]), paint);
     }
   }
 

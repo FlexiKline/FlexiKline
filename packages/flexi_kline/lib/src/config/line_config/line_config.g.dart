@@ -15,6 +15,8 @@ abstract class _$LineConfigCWProxy {
 
   LineConfig paint(PaintConfig paint);
 
+  LineConfig gradient(GradientConfig? gradient);
+
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `LineConfig(...).copyWith.fieldName(value)`.
   ///
@@ -27,6 +29,7 @@ abstract class _$LineConfigCWProxy {
     double? length,
     List<double> dashes,
     PaintConfig paint,
+    GradientConfig? gradient,
   });
 }
 
@@ -49,6 +52,9 @@ class _$LineConfigCWProxyImpl implements _$LineConfigCWProxy {
   @override
   LineConfig paint(PaintConfig paint) => call(paint: paint);
 
+  @override
+  LineConfig gradient(GradientConfig? gradient) => call(gradient: gradient);
+
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `LineConfig(...).copyWith.fieldName(value)`.
   ///
@@ -62,6 +68,7 @@ class _$LineConfigCWProxyImpl implements _$LineConfigCWProxy {
     Object? length = const $CopyWithPlaceholder(),
     Object? dashes = const $CopyWithPlaceholder(),
     Object? paint = const $CopyWithPlaceholder(),
+    Object? gradient = const $CopyWithPlaceholder(),
   }) {
     return LineConfig(
       type: type == const $CopyWithPlaceholder() || type == null
@@ -80,6 +87,10 @@ class _$LineConfigCWProxyImpl implements _$LineConfigCWProxy {
           ? _value.paint
           // ignore: cast_nullable_to_non_nullable
           : paint as PaintConfig,
+      gradient: gradient == const $CopyWithPlaceholder()
+          ? _value.gradient
+          // ignore: cast_nullable_to_non_nullable
+          : gradient as GradientConfig?,
     );
   }
 }
@@ -112,6 +123,9 @@ LineConfig _$LineConfigFromJson(Map<String, dynamic> json) => LineConfig(
   paint: json['paint'] == null
       ? const PaintConfig(strokeWidth: defaultAuxiliaryLineWidth)
       : PaintConfig.fromJson(json['paint'] as Map<String, dynamic>),
+  gradient: json['gradient'] == null
+      ? null
+      : GradientConfig.fromJson(json['gradient'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$LineConfigToJson(LineConfig instance) =>
@@ -120,6 +134,7 @@ Map<String, dynamic> _$LineConfigToJson(LineConfig instance) =>
       'length': ?instance.length,
       'dashes': instance.dashes,
       'paint': instance.paint.toJson(),
+      'gradient': ?instance.gradient?.toJson(),
     };
 
 const _$LineTypeEnumMap = {

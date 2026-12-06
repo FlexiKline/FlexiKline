@@ -8,6 +8,8 @@
 * Change `PaintCandleChartMixin.paintLineChart` and `paintUpDownLineChart` to take a `LinePainter` and an optional `AreaPainter` instead of paints and gradients, with `start` and `end` required; remove `paintLinePoints` (Breaking Changes).
 * Draw the up/down line chart in one stroke and one fill split at the latest price, with gradients spread over the chart area: segments that stay close to the latest price get lighter fills, and the line chart gradient no longer stretches with the highest visible point; the fill is drawn under the line.
 * Follow `flexi_painting` 0.3.0: `LabelPainter`, `ImagePainter` and `TooltipPainter` take a `style` function, styles that change per frame go through `paintWith`, and `LabelPainter.paintAround` is replaced by `AroundLabelPainter` (Breaking Changes).
+* Add `LineConfig.gradient` (a `GradientConfig`) for gradient strokes on solid, dashed and dotted lines: `toLineStyle` passes it to `LineStyle.gradient`, a dynamic gradient uses the resolved line color as its base, and it is laid over a stable rect (`canvasRect` for grid borders, the pane for grid lines and price lines, the layer clip for draw objects and the crosshair); the trend angle arc and the `drawLineByConfig` extension ignore it.
+* Draw the high and low price mark lines with cached `LinePainter`s, so their `LineConfig.type` and `dashes` now apply.
 
 ## 2.8.5
 * Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.

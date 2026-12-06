@@ -55,4 +55,36 @@ void main() {
     );
     expect(dotted.toLineStyle()?.pattern, LinePattern.dotted);
   });
+
+  group('gradient', () {
+    const dynamicGradient = GradientConfig(startAlpha: 1, endAlpha: 0.2);
+    const staticGradient = GradientConfig(colors: [red, blue]);
+
+    test('动态渐变以配置色为基色, 透明度取 startAlpha / endAlpha', () {
+      const config = LineConfig(
+        paint: PaintConfig(color: red),
+        gradient: dynamicGradient,
+      );
+      expect(config.toLineStyle(themeColor: blue)?.gradient, dynamicGradient.createGradient(baseColor: red));
+    });
+
+    test('配置色无效时动态渐变以 themeColor 为基色', () {
+      const config = LineConfig(gradient: dynamicGradient);
+      expect(config.toLineStyle(themeColor: blue)?.gradient, dynamicGradient.createGradient(baseColor: blue));
+    });
+
+    test('动态渐变没有基色时不画', () {
+      expect(const LineConfig(gradient: dynamicGradient).toLineStyle(), isNull);
+    });
+
+    test('静态渐变不依赖线色: 线色无效时照画', () {
+      final style = const LineConfig(gradient: staticGradient).toLineStyle();
+      expect(style?.gradient, staticGradient.createGradient(baseColor: transparent));
+      expect(style?.color, isNull);
+    });
+
+    test('未配渐变时样式不带渐变', () {
+      expect(const LineConfig(paint: PaintConfig(color: red)).toLineStyle()?.gradient, isNull);
+    });
+  });
 }

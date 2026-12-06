@@ -61,6 +61,7 @@ Iterable<(Float32List, int)> _segments(Float32List points) sync* {
 class _Candle extends CandleIndicator {
   _Candle({
     super.chartType,
+    super.high,
     super.inViewPriceMark,
     super.offViewPriceMark,
     super.showCountdown = false,
@@ -565,6 +566,73 @@ void main() {
     });
   });
 
+  group('线条渐变', () {
+    const gradient = GradientConfig(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      startAlpha: 1,
+      endAlpha: 0.2,
+    );
+
+    /// 与蜡烛、网格线都不同的线宽, 用来从录制里认出被测的线。
+    const width = 2.5;
+    const line = PaintConfig(color: Color(0xFF2962FF), strokeWidth: width);
+
+    Future<List<Shader?>> shadersOf(WidgetTester tester, Rect clip) async {
+      final canvas = _ShaderCanvas()..clip = clip;
+      chart.paintChart(canvas, chart.canvasRect.size);
+      await tester.pump();
+      return [
+        for (final s in canvas.strokes)
+          if (s.width == width) s.shader,
+      ];
+    }
+
+    testWidgets('最新价线的渐变铺在主区上: 裁剪区变化时复用同一个 shader', (tester) async {
+      final mark = _Candle().inViewPriceMark;
+      final candle = await mount(
+        tester,
+        _Candle(
+          inViewPriceMark: mark.copyWith(
+            // 缩小字号让最新价放进右侧留白, 停在视区内分支。
+            text: mark.text.copyWith(style: const TextStyle(fontSize: 6, height: 1)),
+            line: mark.line.copyWith(paint: line, gradient: gradient),
+          ),
+        ),
+      );
+
+      final first = await shadersOf(tester, chart.mainRect);
+      final second = await shadersOf(tester, chart.canvasRect);
+      expect(candle.offViewPriceLabelSize, isNull, reason: '前置: 停在视区内分支');
+      expect(first, isNotEmpty, reason: '前置: 最新蜡烛在视区内, 画了最新价线');
+      expect(first.every((s) => s != null), isTrue);
+      expect(second.toSet(), {first.first}, reason: '参照矩形不随裁剪区变化, shader 不重建');
+    });
+
+    testWidgets('最高价标记线按 LineConfig 画虚线, 渐变铺在主区上', (tester) async {
+      final high = _Candle().high;
+      await mount(
+        tester,
+        _Candle(
+          high: high.copyWith(
+            line: high.line.copyWith(type: LineType.dashed, paint: line, gradient: gradient),
+          ),
+        ),
+      );
+
+      final canvas = _ShaderCanvas();
+      chart.paintChart(canvas, chart.canvasRect.size);
+      await tester.pump();
+      final strokes = canvas.strokes.where((s) => s.width == width).toList();
+      expect(strokes, isNotEmpty);
+      expect(strokes.every((s) => s.member == #drawRawPoints && s.shader != null), isTrue);
+
+      final first = await shadersOf(tester, chart.mainRect);
+      final second = await shadersOf(tester, chart.canvasRect);
+      expect({...first, ...second}, {strokes.first.shader}, reason: '参照矩形不随裁剪区变化, shader 不重建');
+    });
+  });
+
   group('最高/最低价标记', () {
     /// 高低价按 [highs] / [lows] 给出的 [highs.length] 根蜡烛, 时间升序。
     List<CandleModel> bars(List<num> highs, List<num> lows) => [
@@ -614,6 +682,23 @@ void main() {
       expect(candle.marks, [(dx: left, value: 110.0), (dx: left, value: 90.0)]);
     });
   });
+}
+
+/// 记下每次绘制所用 Paint 的线宽与 shader; 裁剪区可改, 模拟平滑期间 chart 层放宽裁剪。
+class _ShaderCanvas extends RecordingCanvas {
+  Rect clip = Rect.largest;
+  final strokes = <({Symbol member, double width, Shader? shader})>[];
+
+  @override
+  Rect getLocalClipBounds() => clip;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    for (final arg in invocation.positionalArguments) {
+      if (arg is Paint) strokes.add((member: invocation.memberName, width: arg.strokeWidth, shader: arg.shader));
+    }
+    return super.noSuchMethod(invocation);
+  }
 }
 
 /// 记下 [CandlePaintObject.paintPriceMark] 收到的位置与价格。

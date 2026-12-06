@@ -306,6 +306,10 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
   /// 最高价与最低价共用: 样式随 [paintPriceMark] 传入的配置, 默认配置下两者样式一致, 两个 key 都留在池里。
   late final _extremePriceLabels = own(LabelPainter(capacity: 2));
 
+  /// 最高、最低价标记线各一个, 样式来自 [paintPriceMark] 的参数、逐帧传入; 两者样式不同时共用一个会让 shader 每帧重建。
+  late final _highPriceLine = own(LinePainter());
+  late final _lowPriceLine = own(LinePainter());
+
   /// 最新价刻度线可按涨跌换色, 样式逐帧传入。
   late final _inViewPriceLine = own(LinePainter());
 
@@ -534,11 +538,11 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
       offset.dx + markConfig.lineLength * flag,
       offset.dy,
     );
-    canvas.drawLine(
-      offset,
-      lineEnd,
-      markConfig.line.getLinePaint(theme.markLineColor),
-    );
+    final lineStyle = markConfig.line.toLineStyle(themeColor: theme.markLineColor);
+    if (lineStyle != null) {
+      final line = identical(markConfig, indicator.low) ? _lowPriceLine : _highPriceLine;
+      line.paintWith(canvas, [offset, lineEnd], lineStyle, shaderRect: drawableRect);
+    }
 
     final precision = klineData.precision;
     _extremePriceLabels.paintWith(
@@ -589,10 +593,8 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     final updownColor = model.close >= model.open ? longColor : shortColor;
     final lineStyle = mark.line.toLineStyle(themeColor: useCandleColor ? updownColor : theme.markLineColor);
     if (lineStyle != null) {
-      _inViewPriceLine.paintWith(canvas, [
-        Offset(rdx, lineDy),
-        Offset(latestCandleDx + candleWidthHalf, lineDy),
-      ], lineStyle);
+      final points = [Offset(rdx, lineDy), Offset(latestCandleDx + candleWidthHalf, lineDy)];
+      _inViewPriceLine.paintWith(canvas, points, lineStyle, shaderRect: drawableRect);
     }
 
     // 倒计时: 时间周期 > 1 秒且下次更新在未来时显示; 文本由剩余整秒数唯一决定, 以它作 key。
@@ -733,7 +735,7 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
       // 在标签处断开。
       if (lastSize != null) ...[Offset(labelRight, lineDy), Offset(labelRight - lastSize.width, lineDy)],
       Offset(0, lineDy),
-    ]);
+    ], shaderRect: drawableRect);
 
     final precision = klineData.precision;
     return _offViewPriceLabel.paint(

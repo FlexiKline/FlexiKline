@@ -58,14 +58,9 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
   /// 可拖拽的分隔线标识: 固定为实线, 配置色无效时取半透明的 dragBg。
   late final _dragMarks = own(
     LinePainter(
-      style: () {
-        final line = gridConfig.dragLine;
-        if (line == null) return null;
-        final color = line.paint.color.isValid
-            ? line.paint.color!
-            : theme.dragBg.withAlpha(gridConfig.dragLineOpacity.alpha);
-        return LineStyle.solid(color: color, width: line.paint.strokeWidth);
-      },
+      style: () => gridConfig.dragLine
+          ?.copyWith(type: LineType.solid)
+          .toLineStyle(themeColor: theme.dragBg.withAlpha(gridConfig.dragLineOpacity.alpha)),
     ),
   );
 
@@ -107,7 +102,7 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
       final dy = objRect.bottom - dragLineHalf;
       if (_upObject != null && _upObject == object) {
         if (dragLine != null) {
-          _draggingLine.paint(canvas, [Offset(objRect.left, dy), Offset(objRect.right, dy)]);
+          _draggingLine.paint(canvas, [Offset(objRect.left, dy), Offset(objRect.right, dy)], shaderRect: canvasRect);
         } else if (gridConfig.draggingBgOpacity > 0) {
           // 正在拖拽的底部热区。
           canvas.drawRect(
@@ -132,7 +127,7 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
         }
       }
     }
-    _dragMarks.paintSegments(canvas, marks);
+    _dragMarks.paintSegments(canvas, marks, shaderRect: canvasRect);
   }
 
   /// 绘制主区顶边框与各 pane 底部分隔线。
@@ -157,7 +152,7 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
         ..add(Offset(main.left, dy))
         ..add(Offset(main.right, dy));
     }
-    _horizontalBorder.paintSegments(canvas, lines);
+    _horizontalBorder.paintSegments(canvas, lines, shaderRect: canvasRect);
   }
 
   /// 绘制左右边框, 贯穿主区到副区底。
@@ -173,6 +168,7 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
     _verticalBorder.paintSegments(
       canvas,
       [main.topLeft, Offset(main.left, sub.bottom), main.topRight, Offset(main.right, sub.bottom)],
+      shaderRect: canvasRect,
     );
   }
 

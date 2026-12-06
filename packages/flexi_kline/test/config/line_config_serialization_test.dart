@@ -16,6 +16,7 @@
 library;
 
 import 'package:flexi_kline/flexi_kline.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -40,6 +41,28 @@ void main() {
 
     test('大小写不一致视为未知值, 回退为 solid', () {
       expect(LineConfig.fromJson({'type': 'DASHED'}).type, LineType.solid);
+    });
+  });
+
+  group('LineConfig.gradient 序列化', () {
+    test('往返后渐变参数不变', () {
+      const gradient = GradientConfig(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        startAlpha: 1,
+        endAlpha: 0.2,
+        colors: [Color(0xFFFF0000), Color(0xFF0000FF)],
+      );
+      final json = const LineConfig(gradient: gradient).toJson();
+      final restored = LineConfig.fromJson(json).gradient;
+      expect(restored, isNotNull);
+      expect(restored!.toJson(), gradient.toJson());
+    });
+
+    test('未配渐变时不写出 gradient 键, 读回为 null', () {
+      final json = const LineConfig().toJson();
+      expect(json.containsKey('gradient'), isFalse);
+      expect(LineConfig.fromJson(json).gradient, isNull);
     });
   });
 }
