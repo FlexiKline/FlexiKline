@@ -68,6 +68,15 @@ void main() {
       expect(chart.indexToDx(len + 1), closeTo(latest + 2 * w, 1e-9));
       expect(chart.klineData.get(chart.dxToIndex(latest + w)), isNull, reason: '越界由 get 判定');
     });
+
+    testWidgets('dx 非有限时返回越界下标 -1, 不抛异常', (tester) async {
+      await arrange(tester);
+
+      for (final dx in [double.nan, double.infinity, double.negativeInfinity]) {
+        expect(chart.dxToIndex(dx), -1, reason: 'dx=$dx');
+        expect(chart.dxToCandle(dx), isNull, reason: 'dx=$dx');
+      }
+    });
   });
 
   /// 换算的代数性质：互逆、等距、视口锚定。对三种 `paintDxOffset`（右侧留白、贴边、最新侧移出屏幕）各验一遍。

@@ -132,5 +132,16 @@ void main() {
 
       expect(chart.magneticShift(chart.drawState.object!), isNull);
     });
+
+    testWidgets('有点坐标非有限时不拉动', (tester) async {
+      await arrange(tester);
+      chart.setDrawMagnetMode(MagnetMode.strong);
+      final y = dyOf(105);
+      drawTestLine(chart, from: Offset(chart.indexToDx(index - 10), y), to: Offset(chart.indexToDx(index), y));
+      final object = chart.drawState.object!;
+      object.onUpdateDrawPoint(object.points[0]!, Offset.infinite);
+
+      expect(chart.magneticShift(object), isNull);
+    });
   });
 }

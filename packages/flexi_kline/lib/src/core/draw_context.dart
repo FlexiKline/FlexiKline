@@ -61,7 +61,7 @@ abstract interface class DrawGeometryScope {
   /// 将 value 转换为 dy 坐标值。
   double valueToDy(double value, {bool correct = false});
 
-  /// 将 dy 坐标值转换为 value。
+  /// 将 dy 坐标值转换为 value; 结果非有限时为 null。
   double? dyToValue(double dy, {bool check = false});
 }
 

@@ -83,6 +83,14 @@ void main() {
       expect(main.valueToDy(_v(150), correct: true), closeTo(rect.center.dy, 1e-9), reason: '区间内不受夹取影响');
     });
 
+    test('dy 非有限时 dyToValue 返回 null', () {
+      final main = _mountMain()..setMinMax(_mm(200, 100));
+
+      for (final dy in [double.nan, double.infinity, double.negativeInfinity]) {
+        expect(main.dyToValue(dy), isNull, reason: 'dy=$dy');
+      }
+    });
+
     test('max == min 时所有值都落在底边', () {
       // setZoomMinMax 不做 expandByRatios, 能构造出 max == min 的区间。
       final main = _mountMain()..setZoomMinMax(_mm(100, 100));

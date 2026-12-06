@@ -291,10 +291,12 @@ mixin PaintObjectGeometryStateMixin<T extends Indicator<IIndicatorKey>> on Indic
     return dy.clamp(top, bottom);
   }
 
+  /// [dy] 或 Y 轴范围异常使结果非有限时返回 null, 免得 NaN 流入刻度格式化与绘制点。
   double? dyToValue(double dy, {bool check = false}) {
     if (check && !drawableRect.includeDy(dy)) return null;
     if (dyFactor <= 0) return null;
-    return minMax.max - (dy - chartRect.top) / dyFactor;
+    final value = minMax.max - (dy - chartRect.top) / dyFactor;
+    return value.isFinite ? value : null;
   }
 
   /// 最新根中心 dx; 由[paintDxOffset]锚定在绘制区右缘。
@@ -316,9 +318,10 @@ mixin PaintObjectGeometryStateMixin<T extends Indicator<IIndicatorKey>> on Indic
     return klineData.length - 1 - (latestCandleDx - dx) / candleActualWidth;
   }
 
-  /// [dx]所在蜡烛的下标; 蜡烛区间为 `[中心 - w/2, 中心 + w/2)`, 可越界。
+  /// [dx]所在蜡烛的下标; 蜡烛区间为 `[中心 - w/2, 中心 + w/2)`, 可越界; 换算结果非有限时返回 -1。
   int dxToIndex(double dx) {
-    return (dxToFloatIndex(dx) + 0.5).floor();
+    final index = dxToFloatIndex(dx) + 0.5;
+    return index.isFinite ? index.floor() : -1;
   }
 
   FlexiCandleModel? dxToCandle(double dx) {

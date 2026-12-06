@@ -361,9 +361,10 @@ mixin DrawObjectMixin on DrawStateObject, PaintResourceOwner {
     return ts.dateTimeInMillisecond.formatByUnit(unit);
   }
 
-  /// 格式化价值刻度文本
+  /// 格式化价值刻度文本; [value] 非有限时返回空串, Decimal 无法表示 NaN 与无穷。
   @protected
   String formatValueTicksText(double value, {int precision = 0}) {
+    if (!value.isFinite) return '';
     return formatPrice(
       value.d,
       precision: precision,
@@ -431,7 +432,7 @@ extension DrawContextExt on DrawContext {
   double? magneticShift(DrawObject object) {
     double? shift;
     for (final point in object.points) {
-      if (point == null) return null;
+      if (point == null || !point.offset.isFinite) return null;
       final dx = point.offset.dx;
       final d = indexToDx(dxToIndex(dx)) - dx;
       shift ??= d;

@@ -1,3 +1,7 @@
+## 2.8.4
+* Fix a `FormatException` when a draw object's axis ticks meet a NaN value: `dyToValue` returns null for non-finite results, `getTicksMarksBounds` skips NaN points and `formatValueTicksText` returns an empty string for non-finite values.
+* Fix `dxToIndex` throwing `UnsupportedError` for a non-finite `dx`: it returns -1, and `magneticShift` skips objects with non-finite points.
+
 ## 2.8.3
 * Fix dashed and dotted lines freezing the main thread when their endpoints extrapolate far off screen: dashes are cut only inside the visible area, taken from the new optional `bounds` of `dashPath`, `drawDashPath`, `drawLineType` and `drawLineByConfig`, or from `Canvas.getLocalClipBounds` when omitted.
 * Fix `dashPath` looping forever when the dash intervals do not sum to a positive finite length; it returns an empty path instead.

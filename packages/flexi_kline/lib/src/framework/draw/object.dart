@@ -187,7 +187,8 @@ abstract class DrawStateObject extends OverlayObject with DrawConfigMixin {
     Offset? min, max, offset;
     for (final point in allPoints) {
       offset = point?.offset;
-      if (offset == null || offset.isInfinite) continue;
+      // isInfinite 放过 NaN, 而 NaN 会让整个矩形失效。
+      if (offset == null || !offset.isFinite) continue;
       min = offset.min(min);
       max = offset.max(max);
     }
