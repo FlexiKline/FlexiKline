@@ -1,0 +1,902 @@
+{
+  "target": {
+    "env": {
+      "version": "2.8.4",
+      "sha": "def48937ed",
+      "code": "9677edfdaf",
+      "flutter": "3.50.0",
+      "device": "PLZ110",
+      "os": "Android_17",
+      "platform": "android",
+      "backend": "impeller",
+      "hz": 60,
+      "mode": "frames",
+      "scenario": "all",
+      "windows": 3,
+      "windowSeconds": 6,
+      "date": "20261206T130237Z"
+    },
+    "runs": 2,
+    "refreshRate": 60.000003814697266,
+    "budgetUs": 16666.7,
+    "scenarios": {
+      "pan/base": {
+        "windows": 6,
+        "frames": 2005,
+        "build_p50": 1225.0,
+        "build_p90": 1732.0,
+        "build_p99": 2053.0,
+        "raster_p50": 1308.0,
+        "raster_p90": 2462.0,
+        "raster_p99": 2619.0,
+        "missed": 0.0,
+        "worst": 2650.0,
+        "win_frames": 335.0,
+        "rss": 265.9453125,
+        "rss_max": 265.13671875,
+        "rss_delta": 22.171875
+      },
+      "pan/full": {
+        "windows": 6,
+        "frames": 1919,
+        "build_p50": 4750.0,
+        "build_p90": 5771.0,
+        "build_p99": 6879.0,
+        "raster_p50": 2073.0,
+        "raster_p90": 3382.0,
+        "raster_p99": 3544.0,
+        "missed": 0.0,
+        "worst": 7249.0,
+        "win_frames": 320.0,
+        "rss": 271.078125,
+        "rss_max": 269.953125,
+        "rss_delta": 5.91796875
+      },
+      "fling/full": {
+        "windows": 6,
+        "frames": 2308,
+        "build_p50": 4975.0,
+        "build_p90": 5335.0,
+        "build_p99": 6097.0,
+        "raster_p50": 2005.0,
+        "raster_p90": 2095.0,
+        "raster_p99": 3107.0,
+        "missed": 0.0,
+        "worst": 6821.0,
+        "win_frames": 385.0,
+        "rss": 275.75390625,
+        "rss_max": 274.453125,
+        "rss_delta": 4.6484375
+      },
+      "scale/full": {
+        "windows": 6,
+        "frames": 2196,
+        "build_p50": 3191.0,
+        "build_p90": 3708.0,
+        "build_p99": 4471.0,
+        "raster_p50": 2264.0,
+        "raster_p90": 3203.0,
+        "raster_p99": 4082.0,
+        "missed": 0.0,
+        "worst": 5486.0,
+        "win_frames": 366.0,
+        "rss": 279.89453125,
+        "rss_max": 279.296875,
+        "rss_delta": 4.125
+      },
+      "zoom/full": {
+        "windows": 6,
+        "frames": 2196,
+        "build_p50": 2944.0,
+        "build_p90": 3303.0,
+        "build_p99": 3724.0,
+        "raster_p50": 2046.0,
+        "raster_p90": 3260.0,
+        "raster_p99": 3362.0,
+        "missed": 0.0,
+        "worst": 4057.0,
+        "win_frames": 366.0,
+        "rss": 282.23046875,
+        "rss_max": 280.99609375,
+        "rss_delta": 1.73046875
+      },
+      "cross/full": {
+        "windows": 6,
+        "frames": 2196,
+        "build_p50": 3232.0,
+        "build_p90": 5439.0,
+        "build_p99": 5923.0,
+        "raster_p50": 2203.0,
+        "raster_p90": 3414.0,
+        "raster_p99": 3553.0,
+        "missed": 0.0,
+        "worst": 6761.0,
+        "win_frames": 366.0,
+        "rss": 286.5859375,
+        "rss_max": 285.53125,
+        "rss_delta": 3.5234375
+      },
+      "resize/full": {
+        "windows": 6,
+        "frames": 2826,
+        "build_p50": 3489.0,
+        "build_p90": 3859.0,
+        "build_p99": 4418.0,
+        "raster_p50": 1973.0,
+        "raster_p90": 2954.0,
+        "raster_p99": 3282.0,
+        "missed": 0.0,
+        "worst": 5487.0,
+        "win_frames": 471.0,
+        "rss": 289.0234375,
+        "rss_max": 288.1796875,
+        "rss_delta": 1.6328125
+      },
+      "realtime/full": {
+        "windows": 6,
+        "frames": 2190,
+        "build_p50": 204.0,
+        "build_p90": 3349.0,
+        "build_p99": 4263.0,
+        "raster_p50": 1903.0,
+        "raster_p90": 2982.0,
+        "raster_p99": 3186.0,
+        "missed": 0.0,
+        "worst": 5241.0,
+        "win_frames": 365.0,
+        "rss": 290.75,
+        "rss_max": 289.65625,
+        "rss_delta": 1.0390625
+      },
+      "startup/full": {
+        "windows": 6,
+        "frames": 2340,
+        "build_p50": 207.0,
+        "build_p90": 364.0,
+        "build_p99": 5223.0,
+        "raster_p50": 1631.0,
+        "raster_p90": 2750.0,
+        "raster_p99": 2976.0,
+        "missed": 0.0,
+        "worst": 5718.0,
+        "win_frames": 390.0,
+        "op_p50": 34165.0,
+        "rss": 294.14453125,
+        "rss_max": 292.77734375,
+        "rss_delta": 3.05859375
+      },
+      "switch/full": {
+        "windows": 6,
+        "frames": 2197,
+        "build_p50": 200.0,
+        "build_p90": 265.0,
+        "build_p99": 3722.0,
+        "raster_p50": 1911.0,
+        "raster_p90": 2939.0,
+        "raster_p99": 3007.0,
+        "missed": 0.0,
+        "worst": 4673.0,
+        "win_frames": 366.0,
+        "op_p50": 12310.0,
+        "rss": 298.26953125,
+        "rss_max": 297.12109375,
+        "rss_delta": 5.765625
+      },
+      "history/full": {
+        "windows": 6,
+        "frames": 1910,
+        "build_p50": 4483.0,
+        "build_p90": 5109.0,
+        "build_p99": 6009.0,
+        "raster_p50": 2052.0,
+        "raster_p90": 3325.0,
+        "raster_p99": 3618.0,
+        "missed": 0.0,
+        "worst": 7066.0,
+        "win_frames": 320.0,
+        "op_p50": 14015.0,
+        "rss": 302.8984375,
+        "rss_max": 302.6640625,
+        "rss_delta": 5.0234375
+      },
+      "indicators/full": {
+        "windows": 6,
+        "frames": 2196,
+        "build_p50": 192.0,
+        "build_p90": 265.0,
+        "build_p99": 3089.0,
+        "raster_p50": 1630.0,
+        "raster_p90": 2821.0,
+        "raster_p99": 3056.0,
+        "missed": 0.0,
+        "worst": 5410.0,
+        "win_frames": 366.0,
+        "op_p50": 13426.0,
+        "rss": 302.05859375,
+        "rss_max": 302.9140625,
+        "rss_delta": -1.3359375
+      },
+      "memory/full": {
+        "windows": 6,
+        "frames": 1918,
+        "build_p50": 4870.0,
+        "build_p90": 5295.0,
+        "build_p99": 5790.0,
+        "raster_p50": 2097.0,
+        "raster_p90": 3426.0,
+        "raster_p99": 3660.0,
+        "missed": 0.0,
+        "worst": 6430.0,
+        "win_frames": 318.0,
+        "rss": 308.59765625,
+        "rss_max": 307.828125,
+        "rss_delta": 6.6640625
+      },
+      "draw/base": {
+        "windows": 6,
+        "frames": 1969,
+        "build_p50": 3719.0,
+        "build_p90": 4116.0,
+        "build_p99": 4741.0,
+        "raster_p50": 1947.0,
+        "raster_p90": 2908.0,
+        "raster_p99": 3360.0,
+        "missed": 0.0,
+        "worst": 5365.0,
+        "win_frames": 330.0,
+        "rss": 309.57421875,
+        "rss_max": 319.0625,
+        "rss_delta": -1.6015625
+      }
+    },
+    "perRun": [
+      {
+        "run": "20261206T124511Z",
+        "scenarios": {
+          "pan/base": {
+            "build_p90": 1732.0,
+            "raster_p90": 2462.0,
+            "missed": 0.0,
+            "win_frames": 335.0
+          },
+          "pan/full": {
+            "build_p90": 5845.0,
+            "raster_p90": 3382.0,
+            "missed": 0.0,
+            "win_frames": 318.0
+          },
+          "fling/full": {
+            "build_p90": 5428.0,
+            "raster_p90": 2105.0,
+            "missed": 0.0,
+            "win_frames": 385.0
+          },
+          "scale/full": {
+            "build_p90": 3708.0,
+            "raster_p90": 3196.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "zoom/full": {
+            "build_p90": 3303.0,
+            "raster_p90": 3212.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "cross/full": {
+            "build_p90": 5391.0,
+            "raster_p90": 3412.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "resize/full": {
+            "build_p90": 3854.0,
+            "raster_p90": 2932.0,
+            "missed": 0.0,
+            "win_frames": 471.0
+          },
+          "realtime/full": {
+            "build_p90": 3338.0,
+            "raster_p90": 2812.0,
+            "missed": 0.0,
+            "win_frames": 365.0
+          },
+          "startup/full": {
+            "build_p90": 349.0,
+            "raster_p90": 2719.0,
+            "missed": 0.0,
+            "win_frames": 390.0
+          },
+          "switch/full": {
+            "build_p90": 264.0,
+            "raster_p90": 2776.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "history/full": {
+            "build_p90": 5109.0,
+            "raster_p90": 3363.0,
+            "missed": 0.0,
+            "win_frames": 319.0
+          },
+          "indicators/full": {
+            "build_p90": 265.0,
+            "raster_p90": 2821.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "memory/full": {
+            "build_p90": 5343.0,
+            "raster_p90": 3426.0,
+            "missed": 0.0,
+            "win_frames": 317.0
+          },
+          "draw/base": {
+            "build_p90": 4116.0,
+            "raster_p90": 2923.0,
+            "missed": 0.0,
+            "win_frames": 324.0
+          }
+        }
+      },
+      {
+        "run": "20261206T130237Z",
+        "scenarios": {
+          "pan/base": {
+            "build_p90": 1717.0,
+            "raster_p90": 2385.0,
+            "missed": 0.0,
+            "win_frames": 332.0
+          },
+          "pan/full": {
+            "build_p90": 5400.0,
+            "raster_p90": 3339.0,
+            "missed": 0.0,
+            "win_frames": 321.0
+          },
+          "fling/full": {
+            "build_p90": 5319.0,
+            "raster_p90": 2082.0,
+            "missed": 0.0,
+            "win_frames": 385.0
+          },
+          "scale/full": {
+            "build_p90": 3681.0,
+            "raster_p90": 3232.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "zoom/full": {
+            "build_p90": 3302.0,
+            "raster_p90": 3260.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "cross/full": {
+            "build_p90": 5439.0,
+            "raster_p90": 3414.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "resize/full": {
+            "build_p90": 3859.0,
+            "raster_p90": 2975.0,
+            "missed": 0.0,
+            "win_frames": 471.0
+          },
+          "realtime/full": {
+            "build_p90": 3413.0,
+            "raster_p90": 2990.0,
+            "missed": 0.0,
+            "win_frames": 365.0
+          },
+          "startup/full": {
+            "build_p90": 364.0,
+            "raster_p90": 2826.0,
+            "missed": 0.0,
+            "win_frames": 390.0
+          },
+          "switch/full": {
+            "build_p90": 265.0,
+            "raster_p90": 2941.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "history/full": {
+            "build_p90": 5090.0,
+            "raster_p90": 3230.0,
+            "missed": 0.0,
+            "win_frames": 320.0
+          },
+          "indicators/full": {
+            "build_p90": 264.0,
+            "raster_p90": 2760.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "memory/full": {
+            "build_p90": 5210.0,
+            "raster_p90": 3424.0,
+            "missed": 0.0,
+            "win_frames": 318.0
+          },
+          "draw/base": {
+            "build_p90": 4108.0,
+            "raster_p90": 2857.0,
+            "missed": 0.0,
+            "win_frames": 331.0
+          }
+        }
+      }
+    ],
+    "workload": {
+      "scenarioVersion": 1,
+      "dataDigest": {
+        "pan/base": "6e3577ca53056d87",
+        "pan/full": "6e3577ca53056d87",
+        "fling/full": "6e3577ca53056d87",
+        "scale/full": "6e3577ca53056d87",
+        "zoom/full": "6e3577ca53056d87",
+        "cross/full": "6e3577ca53056d87",
+        "resize/full": "6e3577ca53056d87",
+        "realtime/full": "6e3577ca53056d87",
+        "startup/full": "6e3577ca53056d87",
+        "switch/full": "6e3577ca53056d87",
+        "history/full": "6e3577ca53056d87",
+        "indicators/full": "6e3577ca53056d87",
+        "memory/full": "-508d630e230c5759",
+        "draw/base": "6e3577ca53056d87"
+      }
+    }
+  },
+  "baseline": {
+    "env": {
+      "version": "2.7.2",
+      "sha": "fea8ea1bde",
+      "code": "05d96055b0",
+      "flutter": "3.50.0",
+      "device": "PLZ110",
+      "os": "Android_17",
+      "platform": "android",
+      "backend": "impeller",
+      "hz": 60,
+      "mode": "frames",
+      "scenario": "all",
+      "windows": 3,
+      "windowSeconds": 6,
+      "date": "20261206T125312Z"
+    },
+    "runs": 2,
+    "refreshRate": 60.000003814697266,
+    "budgetUs": 16666.7,
+    "scenarios": {
+      "pan/base": {
+        "windows": 6,
+        "frames": 2221,
+        "build_p50": 1481.0,
+        "build_p90": 1998.0,
+        "build_p99": 2311.0,
+        "raster_p50": 1263.0,
+        "raster_p90": 2208.0,
+        "raster_p99": 2282.0,
+        "missed": 0.0,
+        "worst": 2655.0,
+        "win_frames": 370.0,
+        "rss": 263.9296875,
+        "rss_max": 262.89453125,
+        "rss_delta": 18.9140625
+      },
+      "pan/full": {
+        "windows": 6,
+        "frames": 2230,
+        "build_p50": 5182.0,
+        "build_p90": 6512.0,
+        "build_p99": 7090.0,
+        "raster_p50": 1986.0,
+        "raster_p90": 2737.0,
+        "raster_p99": 3289.0,
+        "missed": 0.0,
+        "worst": 7615.0,
+        "win_frames": 372.0,
+        "rss": 271.65234375,
+        "rss_max": 272.01953125,
+        "rss_delta": 6.63671875
+      },
+      "fling/full": {
+        "windows": 6,
+        "frames": 2308,
+        "build_p50": 5286.0,
+        "build_p90": 6015.0,
+        "build_p99": 6959.0,
+        "raster_p50": 1939.0,
+        "raster_p90": 2040.0,
+        "raster_p99": 2920.0,
+        "missed": 0.0,
+        "worst": 7800.0,
+        "win_frames": 385.0,
+        "rss": 277.7734375,
+        "rss_max": 276.6171875,
+        "rss_delta": 3.9765625
+      },
+      "scale/full": {
+        "windows": 6,
+        "frames": 2196,
+        "build_p50": 3576.0,
+        "build_p90": 4169.0,
+        "build_p99": 5348.0,
+        "raster_p50": 2006.0,
+        "raster_p90": 3075.0,
+        "raster_p99": 3792.0,
+        "missed": 0.0,
+        "worst": 6165.0,
+        "win_frames": 366.0,
+        "rss": 283.25,
+        "rss_max": 282.03515625,
+        "rss_delta": 5.10546875
+      },
+      "zoom/full": {
+        "windows": 6,
+        "frames": 2196,
+        "build_p50": 3372.0,
+        "build_p90": 3859.0,
+        "build_p99": 4221.0,
+        "raster_p50": 1974.0,
+        "raster_p90": 2871.0,
+        "raster_p99": 3283.0,
+        "missed": 0.0,
+        "worst": 4756.0,
+        "win_frames": 366.0,
+        "rss": 285.43359375,
+        "rss_max": 284.33203125,
+        "rss_delta": 1.24609375
+      },
+      "cross/full": {
+        "windows": 6,
+        "frames": 2196,
+        "build_p50": 3555.0,
+        "build_p90": 5741.0,
+        "build_p99": 6305.0,
+        "raster_p50": 2158.0,
+        "raster_p90": 3208.0,
+        "raster_p99": 3549.0,
+        "missed": 0.0,
+        "worst": 6735.0,
+        "win_frames": 366.0,
+        "rss": 289.16796875,
+        "rss_max": 287.87890625,
+        "rss_delta": 3.0
+      },
+      "resize/full": {
+        "windows": 6,
+        "frames": 2826,
+        "build_p50": 3788.0,
+        "build_p90": 4135.0,
+        "build_p99": 4683.0,
+        "raster_p50": 1912.0,
+        "raster_p90": 2939.0,
+        "raster_p99": 3277.0,
+        "missed": 0.0,
+        "worst": 5712.0,
+        "win_frames": 471.0,
+        "rss": 292.0078125,
+        "rss_max": 290.93359375,
+        "rss_delta": 2.45703125
+      },
+      "realtime/full": {
+        "windows": 6,
+        "frames": 2190,
+        "build_p50": 635.0,
+        "build_p90": 3578.0,
+        "build_p99": 4350.0,
+        "raster_p50": 1940.0,
+        "raster_p90": 3011.0,
+        "raster_p99": 3218.0,
+        "missed": 0.0,
+        "worst": 5698.0,
+        "win_frames": 365.0,
+        "rss": 292.7109375,
+        "rss_max": 291.7734375,
+        "rss_delta": 0.44921875
+      },
+      "startup/full": {
+        "windows": 6,
+        "frames": 2340,
+        "build_p50": 530.0,
+        "build_p90": 761.0,
+        "build_p99": 5705.0,
+        "raster_p50": 1658.0,
+        "raster_p90": 2740.0,
+        "raster_p99": 3018.0,
+        "missed": 0.0,
+        "worst": 6380.0,
+        "win_frames": 390.0,
+        "op_p50": 34853.0,
+        "rss": 302.19921875,
+        "rss_max": 301.203125,
+        "rss_delta": 9.5546875
+      },
+      "switch/full": {
+        "windows": 6,
+        "frames": 2196,
+        "build_p50": 617.0,
+        "build_p90": 767.0,
+        "build_p99": 4157.0,
+        "raster_p50": 1921.0,
+        "raster_p90": 2964.0,
+        "raster_p99": 3071.0,
+        "missed": 0.0,
+        "worst": 4784.0,
+        "win_frames": 366.0,
+        "op_p50": 14661.0,
+        "rss": 306.06640625,
+        "rss_max": 306.0625,
+        "rss_delta": 3.5625
+      },
+      "history/full": {
+        "windows": 6,
+        "frames": 2225,
+        "build_p50": 4849.0,
+        "build_p90": 5391.0,
+        "build_p99": 5998.0,
+        "raster_p50": 1986.0,
+        "raster_p90": 2818.0,
+        "raster_p99": 3433.0,
+        "missed": 0.0,
+        "worst": 8190.0,
+        "win_frames": 371.0,
+        "op_p50": 13288.0,
+        "rss": 305.62890625,
+        "rss_max": 307.40234375,
+        "rss_delta": -1.0625
+      },
+      "indicators/full": {
+        "windows": 6,
+        "frames": 2196,
+        "build_p50": 652.0,
+        "build_p90": 903.0,
+        "build_p99": 2836.0,
+        "raster_p50": 1897.0,
+        "raster_p90": 2940.0,
+        "raster_p99": 3071.0,
+        "missed": 0.0,
+        "worst": 5511.0,
+        "win_frames": 366.0,
+        "op_p50": 13456.0,
+        "rss": 304.37109375,
+        "rss_max": 307.40234375,
+        "rss_delta": -1.265625
+      },
+      "memory/full": {
+        "windows": 6,
+        "frames": 2225,
+        "build_p50": 5075.0,
+        "build_p90": 5583.0,
+        "build_p99": 6211.0,
+        "raster_p50": 2040.0,
+        "raster_p90": 2938.0,
+        "raster_p99": 3470.0,
+        "missed": 0.0,
+        "worst": 6660.0,
+        "win_frames": 371.0,
+        "rss": 311.90234375,
+        "rss_max": 311.74609375,
+        "rss_delta": 7.93359375
+      },
+      "draw/base": {
+        "windows": 6,
+        "frames": 2215,
+        "build_p50": 4067.0,
+        "build_p90": 4600.0,
+        "build_p99": 5219.0,
+        "raster_p50": 1557.0,
+        "raster_p90": 2652.0,
+        "raster_p99": 3016.0,
+        "missed": 0.0,
+        "worst": 5895.0,
+        "win_frames": 370.0,
+        "rss": 313.08203125,
+        "rss_max": 319.546875,
+        "rss_delta": -1.92578125
+      }
+    },
+    "perRun": [
+      {
+        "run": "20261206T123901Z",
+        "scenarios": {
+          "pan/base": {
+            "build_p90": 1861.0,
+            "raster_p90": 1827.0,
+            "missed": 0.0,
+            "win_frames": 370.0
+          },
+          "pan/full": {
+            "build_p90": 5541.0,
+            "raster_p90": 2829.0,
+            "missed": 0.0,
+            "win_frames": 372.0
+          },
+          "fling/full": {
+            "build_p90": 5558.0,
+            "raster_p90": 2039.0,
+            "missed": 0.0,
+            "win_frames": 384.0
+          },
+          "scale/full": {
+            "build_p90": 4091.0,
+            "raster_p90": 3081.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "zoom/full": {
+            "build_p90": 3660.0,
+            "raster_p90": 3088.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "cross/full": {
+            "build_p90": 5736.0,
+            "raster_p90": 3208.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "resize/full": {
+            "build_p90": 4107.0,
+            "raster_p90": 2939.0,
+            "missed": 0.0,
+            "win_frames": 471.0
+          },
+          "realtime/full": {
+            "build_p90": 3517.0,
+            "raster_p90": 2994.0,
+            "missed": 0.0,
+            "win_frames": 365.0
+          },
+          "startup/full": {
+            "build_p90": 760.0,
+            "raster_p90": 2717.0,
+            "missed": 0.0,
+            "win_frames": 390.0
+          },
+          "switch/full": {
+            "build_p90": 753.0,
+            "raster_p90": 2967.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "history/full": {
+            "build_p90": 5382.0,
+            "raster_p90": 2818.0,
+            "missed": 0.0,
+            "win_frames": 371.0
+          },
+          "indicators/full": {
+            "build_p90": 903.0,
+            "raster_p90": 2940.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "memory/full": {
+            "build_p90": 5583.0,
+            "raster_p90": 2925.0,
+            "missed": 0.0,
+            "win_frames": 370.0
+          },
+          "draw/base": {
+            "build_p90": 4524.0,
+            "raster_p90": 2514.0,
+            "missed": 0.0,
+            "win_frames": 370.0
+          }
+        }
+      },
+      {
+        "run": "20261206T125312Z",
+        "scenarios": {
+          "pan/base": {
+            "build_p90": 2028.0,
+            "raster_p90": 2208.0,
+            "missed": 0.0,
+            "win_frames": 370.0
+          },
+          "pan/full": {
+            "build_p90": 6538.0,
+            "raster_p90": 2425.0,
+            "missed": 0.0,
+            "win_frames": 372.0
+          },
+          "fling/full": {
+            "build_p90": 6123.0,
+            "raster_p90": 2040.0,
+            "missed": 0.0,
+            "win_frames": 385.0
+          },
+          "scale/full": {
+            "build_p90": 4430.0,
+            "raster_p90": 2898.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "zoom/full": {
+            "build_p90": 3867.0,
+            "raster_p90": 2862.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "cross/full": {
+            "build_p90": 5741.0,
+            "raster_p90": 3112.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "resize/full": {
+            "build_p90": 4135.0,
+            "raster_p90": 2883.0,
+            "missed": 0.0,
+            "win_frames": 471.0
+          },
+          "realtime/full": {
+            "build_p90": 3648.0,
+            "raster_p90": 3011.0,
+            "missed": 0.0,
+            "win_frames": 365.0
+          },
+          "startup/full": {
+            "build_p90": 769.0,
+            "raster_p90": 2740.0,
+            "missed": 0.0,
+            "win_frames": 390.0
+          },
+          "switch/full": {
+            "build_p90": 767.0,
+            "raster_p90": 2961.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "history/full": {
+            "build_p90": 5391.0,
+            "raster_p90": 2745.0,
+            "missed": 0.0,
+            "win_frames": 371.0
+          },
+          "indicators/full": {
+            "build_p90": 813.0,
+            "raster_p90": 2668.0,
+            "missed": 0.0,
+            "win_frames": 366.0
+          },
+          "memory/full": {
+            "build_p90": 5529.0,
+            "raster_p90": 2938.0,
+            "missed": 0.0,
+            "win_frames": 371.0
+          },
+          "draw/base": {
+            "build_p90": 4600.0,
+            "raster_p90": 2652.0,
+            "missed": 0.0,
+            "win_frames": 368.0
+          }
+        }
+      }
+    ],
+    "workload": {
+      "scenarioVersion": 1,
+      "dataDigest": {
+        "pan/base": "6e3577ca53056d87",
+        "pan/full": "6e3577ca53056d87",
+        "fling/full": "6e3577ca53056d87",
+        "scale/full": "6e3577ca53056d87",
+        "zoom/full": "6e3577ca53056d87",
+        "cross/full": "6e3577ca53056d87",
+        "resize/full": "6e3577ca53056d87",
+        "realtime/full": "6e3577ca53056d87",
+        "startup/full": "6e3577ca53056d87",
+        "switch/full": "6e3577ca53056d87",
+        "history/full": "6e3577ca53056d87",
+        "indicators/full": "6e3577ca53056d87",
+        "memory/full": "-508d630e230c5759",
+        "draw/base": "6e3577ca53056d87"
+      }
+    }
+  }
+}

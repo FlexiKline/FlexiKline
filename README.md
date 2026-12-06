@@ -46,18 +46,18 @@ Usage, configuration and the indicator system are documented in the [flexi_kline
 
 ## Performance
 
-Real devices, profile mode, `flexi_kline` 2.7.0: p90 of UI-thread frame time (share of frame budget in brackets).
+Real devices, profile mode, `flexi_kline` 2.8.4: p90 of UI-thread frame time (share of frame budget in brackets).
 
 | Device | Frame budget | Basic | Full |
 | --- | ---: | ---: | ---: |
-| iPhone 16 · 60Hz | 16.67 ms | 1.5 ms (9%) | 4.6 ms (27%) |
-| OnePlus 15T · 60Hz | 16.67 ms | 1.9 ms (12%) | 5.9 ms (35%) |
-| Honor 80 Pro · 60Hz | 16.67 ms | 3.8 ms (22%) | 9.5 ms (57%) |
-| Honor 80 Pro · 120Hz | 8.33 ms | 2.6 ms (31%) | 6.7 ms (81%) |
+| iPhone 16 · 60Hz | 16.67 ms | 1.4 ms (8%) | 4.4 ms (26%) |
+| OnePlus 15T · 60Hz | 16.67 ms | 1.7 ms (10%) | 5.8 ms (35%) |
+| Honor 80 Pro · 60Hz | 16.67 ms | 3.9 ms (23%) | 9.7 ms (58%) |
+| Honor 80 Pro · 120Hz | 8.33 ms | 2.4 ms (28%) | 7.3 ms (87%) |
 
 Scenario: dragging the chart back and forth continuously. Basic: candles and time axis. Full: plus main-pane VOL and MA, and sub-pane MACD and VOLMA.
 
-Against 2.6.1 the same drag differs by less than 5% on every device; 2.6.1 had cut it by 13%–44% from 2.5.6, with raster changing little. Method and every scenario: [docs/benchmark](docs/benchmark/README.md).
+Against 2.7.2, first load, period switching and indicator changes take 37%–70% less UI-thread time on every device. Drag is not compared: 2.7.2 kept drawing frames while the chart was idle, so its drag windows hold extra frames with no work. Method and every scenario: [docs/benchmark](docs/benchmark/README.md).
 
 ## Repository layout
 

@@ -85,6 +85,8 @@ else
   [[ -n "$SCENARIO" ]] && ARGS+=(--dart-define=SCENARIO="$SCENARIO")
 fi
 [[ "$BACKEND" == skia ]] && ARGS+=(--no-enable-impeller)
+# traceAction 在 app 内直连 VM Service, 开着 DDS 时连不上。
+[[ "$MODE" == trace ]] && ARGS+=(--no-dds)
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 SLUG="$(printf '%s' "${LABEL:-$MODEL}" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-' '-' | sed 's/--*/-/g; s/^-//; s/-$//')"
