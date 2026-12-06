@@ -46,6 +46,9 @@ class _LatestPricePainter extends KlineSectionPainter {
 
   late final _latest = [for (final _ in _styles) own(LabelPainter())];
   late final _countdown = [for (final _ in _styles) own(LabelPainter())];
+
+  /// 刻度线颜色随涨跌与样式变化, 每行一个 Painter, 样式逐帧传入。
+  late final _lines = [for (final _ in _styles) own(LinePainter())];
   late final _names = own(
     LabelPainter(capacity: 3, style: () => _nameConfig.toLabelStyle(textColor: theme.ticksTextColor)),
   );
@@ -142,13 +145,8 @@ class _LatestPricePainter extends KlineSectionPainter {
     for (final (i, style) in _styles.indexed) {
       final y = rowHeight * i + 12;
       final resolved = style.resolve(theme, candle);
-      canvas.drawLineByConfig(
-        Path()
-          ..moveTo(0, y)
-          ..lineTo(size.width, y),
-        _mark.line,
-        themeColor: resolved.line,
-      );
+      final lineStyle = _mark.line.toLineStyle(themeColor: resolved.line);
+      if (lineStyle != null) _lines[i].paintWith(canvas, [Offset(0, y), Offset(size.width, y)], lineStyle);
 
       final latest = _latest[i].paintWith(
         canvas,

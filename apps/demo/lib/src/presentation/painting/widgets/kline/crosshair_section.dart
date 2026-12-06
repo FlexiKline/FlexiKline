@@ -42,6 +42,9 @@ class _CrosshairPainter extends KlineSectionPainter {
   }
 
   late final _ticks = own(LabelPainter(capacity: 2, style: _tickStyle));
+  late final _crosshair = own(
+    LinePainter(style: () => _cross.crosshair.toLineStyle(themeColor: theme.crosshairColor)),
+  );
   late final _tooltip = own(TooltipPainter(style: _tooltipStyle));
 
   // 与 cross 刻度同一配置、同一主题兜底, 见 PaintGridTicksMixin.paintYAxisTicksOnCross。
@@ -79,15 +82,12 @@ class _CrosshairPainter extends KlineSectionPainter {
   void paint(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
     final point = _point ?? Offset(size.width * 0.7, size.height * 0.55);
-    canvas.drawLineByConfig(
-      Path()
-        ..moveTo(0, point.dy)
-        ..lineTo(size.width, point.dy)
-        ..moveTo(point.dx, 0)
-        ..lineTo(point.dx, size.height),
-      _cross.crosshair,
-      themeColor: theme.crosshairColor,
-    );
+    _crosshair.paintSegments(canvas, [
+      Offset(0, point.dy),
+      Offset(size.width, point.dy),
+      Offset(point.dx, 0),
+      Offset(point.dx, size.height),
+    ]);
 
     final price = 1300 - point.dy / size.height * 100;
     _ticks.paint(

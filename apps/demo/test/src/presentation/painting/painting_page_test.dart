@@ -12,7 +12,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const MaterialApp(home: PaintingPage()));
-    expect(find.byType(Card), findsNWidgets(10));
+    expect(find.byType(Card), findsNWidgets(12));
     // 内置图形的全部变体, 加上「三处用」一节底部的 3 个。
     expect(find.byType(ShapeIcon), findsNWidgets(IconShapesSection.variantCount + 3));
     expect(find.byWidgetPredicate((w) => w is Image && w.image is ShapeImageProvider), findsNWidgets(3));
@@ -22,7 +22,7 @@ void main() {
 
     await tester.tap(find.text('K 线场景'));
     await tester.pumpAndSettle();
-    expect(find.byType(Card), findsNWidgets(6));
+    expect(find.byType(Card), findsNWidgets(7));
 
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);

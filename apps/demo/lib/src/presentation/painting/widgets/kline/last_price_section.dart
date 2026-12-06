@@ -35,6 +35,12 @@ class _LastPricePainter extends KlineSectionPainter {
   _LastPricePainter(super.configuration, super.indicatorConfig);
 
   late final _labels = [for (final _ in _styles) own(LabelPainter())];
+
+  /// 每种样式的刻度线配置不同, 各持一个 Painter; 线条在标签处断开, 用线段组一次提交。
+  late final _lines = [
+    for (final style in _styles)
+      own(LinePainter(style: () => style.mark.line.toLineStyle(themeColor: theme.markLineColor))),
+  ];
   late final _names = own(
     LabelPainter(capacity: 3, style: () => _nameConfig.toLabelStyle(textColor: theme.ticksTextColor)),
   );
@@ -97,12 +103,12 @@ class _LastPricePainter extends KlineSectionPainter {
       );
 
       final gap = style.mark.spacing;
-      final line = Path()
-        ..moveTo(0, y)
-        ..lineTo(label.left - gap, y)
-        ..moveTo(label.right + gap, y)
-        ..lineTo(size.width, y);
-      canvas.drawLineByConfig(line, style.mark.line, themeColor: theme.markLineColor);
+      _lines[i].paintSegments(canvas, [
+        Offset(0, y),
+        Offset(label.left - gap, y),
+        Offset(label.right + gap, y),
+        Offset(size.width, y),
+      ]);
 
       _names.paint(canvas, style.name, anchor: Offset(0, y - 2), align: Alignment.bottomLeft);
     }

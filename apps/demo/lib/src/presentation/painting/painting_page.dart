@@ -8,13 +8,16 @@ import 'widgets/kline/date_bubble_section.dart';
 import 'widgets/kline/indicator_tips_section.dart';
 import 'widgets/kline/last_price_section.dart';
 import 'widgets/kline/latest_price_section.dart';
+import 'widgets/kline/line_chart_section.dart';
 import 'widgets/kline/order_mark_section.dart';
+import 'widgets/painting/area_section.dart';
 import 'widgets/painting/batch_section.dart';
 import 'widgets/painting/border_section.dart';
 import 'widgets/painting/icon_outputs_section.dart';
 import 'widgets/painting/icon_shapes_section.dart';
 import 'widgets/painting/image_section.dart';
 import 'widgets/painting/label_cache_section.dart';
+import 'widgets/painting/line_section.dart';
 import 'widgets/painting/placement_section.dart';
 import 'widgets/painting/rich_text_section.dart';
 import 'widgets/painting/tooltip_section.dart';
@@ -50,6 +53,8 @@ class _PaintingPageState extends State<PaintingPage> {
     WidgetBorderSection(),
     ImageSection(),
     BatchSection(),
+    LineSection(),
+    AreaSection(),
     TooltipSection(),
     IconShapesSection(),
     IconOutputsSection(),
@@ -65,6 +70,7 @@ class _PaintingPageState extends State<PaintingPage> {
       LastPriceSection(c, i),
       LatestPriceSection(c, i),
       OrderMarkSection(c, i),
+      LineChartSection(c, i),
     ];
     return DefaultTabController(
       length: 2,
