@@ -13,13 +13,11 @@
 // limitations under the License.
 
 import 'package:decimal/decimal.dart';
-import 'package:flexi_formatter/date_time.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/rendering.dart' show MainAxisAlignment;
 import 'package:json_annotation/json_annotation.dart';
 
 import '../extension/export.dart';
-import '../model/time_interval.dart';
 import '../utils/convert_util.dart';
 import 'chart/indicator.dart';
 import 'chart_type.dart';
@@ -102,30 +100,6 @@ class ExternalIndicatorKeyConverter extends _IndicatorKeyConverter<ExternalIndic
 
   @override
   ExternalIndicatorKey create(String id, String label) => ExternalIndicatorKey(id, label: label);
-}
-
-class ITimeIntervalConverter implements JsonConverter<ITimeInterval, Map<String, dynamic>> {
-  const ITimeIntervalConverter();
-
-  @override
-  ITimeInterval fromJson(Map<String, dynamic> json) {
-    final multiplier = parseInt(json['multiplier']) ?? 0;
-    final unitName = json['unit']?.toString().trim();
-    TimeUnit? unit;
-    if (unitName != null && unitName.isNotEmpty) {
-      unit = TimeUnit.values.firstWhereOrNull((e) => e.name == unitName);
-    }
-    unit ??= TimeUnit.microsecond;
-    return FlexiTimeInterval(multiplier, unit);
-  }
-
-  @override
-  Map<String, dynamic> toJson(ITimeInterval interval) {
-    return {
-      'multiplier': interval.multiplier,
-      'unit': interval.unit.name,
-    };
-  }
 }
 
 class SetIndicatorKeyConverter implements JsonConverter<Set<IIndicatorKey>, List<dynamic>> {
@@ -214,38 +188,6 @@ class BarChartTypeConverter implements JsonConverter<FlexiBarChartType, Map<Stri
   @override
   Map<String, dynamic> toJson(FlexiBarChartType chartType) {
     return const FlexiChartTypeConverter().toJson(chartType);
-  }
-}
-
-/// 时间周期图表类型映射的序列化转换器
-class IntervalChartTypesConverter implements JsonConverter<Map<ITimeInterval, FlexiChartType>?, List<dynamic>?> {
-  const IntervalChartTypesConverter();
-
-  @override
-  Map<ITimeInterval, FlexiChartType>? fromJson(List<dynamic>? json) {
-    if (json == null) return null;
-    return Map.fromEntries(
-      json.map((e) {
-        final map = e as Map<String, dynamic>;
-        return MapEntry(
-          const ITimeIntervalConverter().fromJson(map['interval'] as Map<String, dynamic>),
-          const FlexiChartTypeConverter().fromJson(map['chartType'] as Map<String, dynamic>),
-        );
-      }),
-    );
-  }
-
-  @override
-  List<dynamic>? toJson(Map<ITimeInterval, FlexiChartType>? map) {
-    if (map == null) return null;
-    return map.entries
-        .map(
-          (e) => {
-            'interval': const ITimeIntervalConverter().toJson(e.key),
-            'chartType': const FlexiChartTypeConverter().toJson(e.value),
-          },
-        )
-        .toList();
   }
 }
 
@@ -897,7 +839,6 @@ const _basicConverterList = <JsonConverter>[
   FlexiChartTypeConverter(),
   LineChartTypeConverter(),
   BarChartTypeConverter(),
-  ITimeIntervalConverter(),
 ];
 
 /// 框架内可序列化类共用的 json_serializable 配置。
@@ -913,7 +854,6 @@ const FlexiSerializable = JsonSerializable(
     DirectIndicatorKeyConverter(),
     IIndicatorKeyConverter(),
     SetIndicatorKeyConverter(),
-    IntervalChartTypesConverter(),
     ..._basicConverterList,
   ],
   explicitToJson: true,

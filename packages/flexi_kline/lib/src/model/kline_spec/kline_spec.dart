@@ -79,7 +79,7 @@ class KlineSpec {
     if (other is KlineSpec) {
       return other.runtimeType == runtimeType &&
           other.symbol == symbol &&
-          other.interval == interval &&
+          other.interval.key == interval.key &&
           other.from == from &&
           other.to == to &&
           other.precision == precision;
@@ -88,12 +88,12 @@ class KlineSpec {
   }
 
   @override
-  int get hashCode => Object.hash(symbol, interval, from, to, precision);
+  int get hashCode => Object.hash(symbol, interval.key, from, to, precision);
 }
 
 extension KlineSpecExt on KlineSpec {
-  String get key => '$symbol-$interval';
-  String get rangeKey => '$symbol-$interval-$from-$to';
+  String get key => '$symbol-${interval.key}';
+  String get rangeKey => '$symbol-${interval.key}-$from-$to';
 
   /// 清除分页游标，返回初始规格
   KlineSpec initial() => copyWith(from: null, to: null);

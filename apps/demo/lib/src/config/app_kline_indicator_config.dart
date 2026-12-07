@@ -12,7 +12,7 @@ class AppKlineIndicatorConfig extends BaseIndicatorConfig with AppKlineStorageMi
   String cacheKey(String key) => key;
 
   final CandleIndicator _candle = CandleIndicator(
-    intervalChartTypes: {KlineInterval.line: FlexiChartType.lineNormal},
+    intervalChartTypes: {KlineInterval.line.key: FlexiChartType.lineNormal},
   );
 
   final TimeIndicator _time = TimeIndicator(position: DrawPosition.bottom);

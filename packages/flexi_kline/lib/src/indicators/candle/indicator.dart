@@ -203,12 +203,8 @@ class CandleIndicator extends CandleBaseIndicator {
   /// 如果为 null，则使用默认 chartType
   final FlexiLineChartType? minWidthLineType;
 
-  /// 指定时间周期使用的图表类型映射
-  /// Key: 时间周期，Value: 对应的图表类型
-  /// 优先级高于 minWidthLineType
-  /// 匹配规则：基于 milliseconds 匹配，支持不同 [ITimeInterval] 实现互相等效
-  @IntervalChartTypesConverter()
-  final Map<ITimeInterval, FlexiChartType>? intervalChartTypes;
+  /// 按 [ITimeInterval.key] 指定周期的图表类型，优先级高于 [minWidthLineType]
+  final Map<String, FlexiChartType>? intervalChartTypes;
 
   /// 当图表类型为线图时，是否隐藏主区的技术指标（如 MA 等）
   /// 用于避免主线图与技术指标线重合，影响可读性
@@ -356,16 +352,9 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
 
   @override
   FlexiChartType resolveChartType() {
-    // 1. 优先检查时间周期映射（基于 milliseconds 匹配）
-    final interval = klineData.interval;
-    final chartTypes = indicator.intervalChartTypes;
-    if (chartTypes != null && chartTypes.isNotEmpty) {
-      for (final entry in chartTypes.entries) {
-        if (entry.key == interval) {
-          return entry.value;
-        }
-      }
-    }
+    // 1. 优先检查时间周期映射
+    final intervalType = indicator.intervalChartTypes?[klineData.interval.key];
+    if (intervalType != null) return intervalType;
 
     // 2. 检查是否达到最小蜡烛宽度
     if (candleWidth <= settingConfig.candleMinWidth && indicator.minWidthLineType != null) {

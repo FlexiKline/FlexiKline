@@ -19,6 +19,7 @@
 // ignore_for_file: invalid_use_of_protected_member
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Image, Paragraph, PointMode;
@@ -66,6 +67,7 @@ class _Candle extends CandleIndicator {
     super.offViewPriceMark,
     super.showCountdown = false,
     super.countdown,
+    super.intervalChartTypes,
   });
 
   late CandlePaintObject object;
@@ -212,6 +214,29 @@ void main() {
     await tester.pump();
     return canvas;
   }
+
+  group('intervalChartTypes', () {
+    testWidgets('按 key 匹配: 时长相同、key 不同的周期不命中', (tester) async {
+      final object = await mount(tester, _Candle(intervalChartTypes: {'line': FlexiChartType.lineNormal}));
+      expect(object.resolveChartType(), FlexiChartType.barSolid);
+    });
+
+    testWidgets('key 相同时命中', (tester) async {
+      final object = await mount(tester, _Candle(intervalChartTypes: {_spec.interval.key: FlexiChartType.lineNormal}));
+      expect(object.resolveChartType(), FlexiChartType.lineNormal);
+    });
+
+    test('JSON 往返保留 key 与图表类型', () {
+      final candle = CandleIndicator(
+        intervalChartTypes: {'line': FlexiChartType.lineNormal, '1m': FlexiChartType.barHollow},
+      );
+      final json = jsonDecode(jsonEncode(candle.toJson())) as Map<String, dynamic>;
+      expect(CandleIndicator.fromJson(json).intervalChartTypes, {
+        'line': FlexiChartType.lineNormal,
+        '1m': FlexiChartType.barHollow,
+      });
+    });
+  });
 
   group('最后价(最新蜡烛在视区外)', () {
     testWidgets('offViewPriceLabelRect 即绘出的标签矩形, 停在最新价标签区左侧', (tester) async {

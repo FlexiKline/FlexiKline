@@ -5,6 +5,11 @@ import 'package:flexi_formatter/date_time.dart';
 /// 定义 K 线数据的时间粒度，兼容币圈、股票等市场。
 /// 各交易所特有的 API 参数映射由业务适配层实现，不在此接口中。
 abstract interface class ITimeInterval {
+  /// 周期标识，在同一组周期内唯一
+  ///
+  /// 用于区分时长相同的周期，是相等比较与按周期查找配置的依据；不是请求参数。
+  String get key;
+
   /// 单位倍数（如 15 表示 15 分钟）
   int get multiplier;
 
@@ -22,7 +27,7 @@ extension ITimeIntervalExt on ITimeInterval {
   /// 是否是有效的时间周期
   bool get isValid => multiplier > 0 && unit != TimeUnit.microsecond;
 
-  /// 比较两个时间周期是否语义相同
+  /// 两个时间周期的时长是否相同，不比较 [ITimeInterval.key]
   bool isSameAs(ITimeInterval other) {
     return milliseconds == other.milliseconds;
   }
@@ -48,9 +53,15 @@ extension ITimeIntervalExt on ITimeInterval {
   }
 }
 
-/// 默认时间周期实现
+/// 默认时间周期实现，作辅助或临时使用；业务周期建议由枚举实现 [ITimeInterval]
 final class FlexiTimeInterval implements ITimeInterval {
-  const FlexiTimeInterval(this.multiplier, this.unit);
+  /// [key] 为空时取 [ITimeIntervalExt.debugLabel]（如 `1m`）。
+  const FlexiTimeInterval(this.multiplier, this.unit, {String? key}) : _key = key;
+
+  final String? _key;
+
+  @override
+  String get key => _key ?? debugLabel;
 
   @override
   final int multiplier;
@@ -58,14 +69,15 @@ final class FlexiTimeInterval implements ITimeInterval {
   @override
   final TimeUnit unit;
 
+  /// 与任意 [ITimeInterval] 按 [key] 比较；只比较时长用 [ITimeIntervalExt.isSameAs]。
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is ITimeInterval && other.multiplier == multiplier && other.milliseconds == milliseconds;
+    return other is ITimeInterval && other.key == key;
   }
 
   @override
-  int get hashCode => multiplier.hashCode ^ milliseconds.hashCode;
+  int get hashCode => key.hashCode;
 
   @override
   String toString() => '$multiplier${unit.name}';

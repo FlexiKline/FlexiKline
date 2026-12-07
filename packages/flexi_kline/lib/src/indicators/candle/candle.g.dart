@@ -50,7 +50,7 @@ abstract class _$CandleIndicatorCWProxy {
   CandleIndicator minWidthLineType(FlexiLineChartType? minWidthLineType);
 
   CandleIndicator intervalChartTypes(
-    Map<ITimeInterval, FlexiChartType>? intervalChartTypes,
+    Map<String, FlexiChartType>? intervalChartTypes,
   );
 
   CandleIndicator hideMainIndicatorsInLineChartMode(
@@ -97,7 +97,7 @@ abstract class _$CandleIndicatorCWProxy {
     int dateMarkDuration,
     FlexiChartType chartType,
     FlexiLineChartType? minWidthLineType,
-    Map<ITimeInterval, FlexiChartType>? intervalChartTypes,
+    Map<String, FlexiChartType>? intervalChartTypes,
     bool hideMainIndicatorsInLineChartMode,
     Color? longColor,
     Color? shortColor,
@@ -195,7 +195,7 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
 
   @override
   CandleIndicator intervalChartTypes(
-    Map<ITimeInterval, FlexiChartType>? intervalChartTypes,
+    Map<String, FlexiChartType>? intervalChartTypes,
   ) => call(intervalChartTypes: intervalChartTypes);
 
   @override
@@ -365,7 +365,7 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
       intervalChartTypes: intervalChartTypes == const $CopyWithPlaceholder()
           ? _value.intervalChartTypes
           // ignore: cast_nullable_to_non_nullable
-          : intervalChartTypes as Map<ITimeInterval, FlexiChartType>?,
+          : intervalChartTypes as Map<String, FlexiChartType>?,
       hideMainIndicatorsInLineChartMode:
           hideMainIndicatorsInLineChartMode == const $CopyWithPlaceholder() ||
               hideMainIndicatorsInLineChartMode == null
@@ -548,11 +548,14 @@ CandleIndicator _$CandleIndicatorFromJson(
         json['minWidthLineType'],
         const LineChartTypeConverter().fromJson,
       ),
-  intervalChartTypes: json['intervalChartTypes'] == null
-      ? const {}
-      : const IntervalChartTypesConverter().fromJson(
-          json['intervalChartTypes'] as List?,
+  intervalChartTypes:
+      (json['intervalChartTypes'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(
+          k,
+          const FlexiChartTypeConverter().fromJson(e as Map<String, dynamic>),
         ),
+      ) ??
+      const {},
   hideMainIndicatorsInLineChartMode:
       json['hideMainIndicatorsInLineChartMode'] as bool? ?? true,
   longColor: _$JsonConverterFromJson<String, Color>(
@@ -611,8 +614,8 @@ Map<String, dynamic> _$CandleIndicatorToJson(CandleIndicator instance) =>
             instance.minWidthLineType,
             const LineChartTypeConverter().toJson,
           ),
-      'intervalChartTypes': ?const IntervalChartTypesConverter().toJson(
-        instance.intervalChartTypes,
+      'intervalChartTypes': ?instance.intervalChartTypes?.map(
+        (k, e) => MapEntry(k, const FlexiChartTypeConverter().toJson(e)),
       ),
       'hideMainIndicatorsInLineChartMode':
           instance.hideMainIndicatorsInLineChartMode,

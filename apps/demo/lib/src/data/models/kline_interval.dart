@@ -12,6 +12,9 @@ enum KlineInterval implements ITimeInterval {
   const KlineInterval(this.multiplier, this.unit);
 
   @override
+  String get key => name;
+
+  @override
   final int multiplier;
 
   @override
