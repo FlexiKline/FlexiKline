@@ -5,3 +5,5 @@ First release to pub.dev, built in the FlexiKline monorepo; the version is align
 * Add `PeriodParam` and `PeriodListRecompute` for indicators that take a list of periods: changing only colors, labels or line widths repaints without recomputing.
 * Add the main-pane `VolumeIndicator`: volume bars under the candles with their own range from zero, sized by `heightRatio` of the main pane (default 0.2).
 * Add the main-pane `MAIndicator` with periods 5, 10, 30 and 60.
+* Add the sub-pane `VolMaIndicator`: volume bars with moving averages of the volume (periods 5 and 10).
+* Add the sub-pane `MACDIndicator` (12, 26, 9), seeded with the first close as in TradingView, with hollow bars when the histogram rises.

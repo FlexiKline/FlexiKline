@@ -21,7 +21,7 @@ dependencies:
 
 ## 快速上手
 
-在 Widget 上声明指标，再用 `controller.showMainIndicator(key)` 激活，或把 key 写进保存的主区配置。可运行的最小示例见 [example/main.dart](example/main.dart)。
+在 Widget 上声明指标，再用 `controller.showMainIndicator(key)`（副区用 `showSubIndicator`）激活，或把 key 写进保存的主区配置。可运行的最小示例见 [example/main.dart](example/main.dart)。
 
 ```dart
 FlexiKlineWidget(
@@ -41,6 +41,8 @@ controller.showMainIndicator(volumeIndicatorKey);
 | ---- | ---- | --- |
 | 主区 | `VolumeIndicator`：叠在蜡烛下方的成交量柱，高度为主区的 `heightRatio` | `volumeIndicatorKey` |
 | 主区 | `MAIndicator`：收盘价移动平均线 | `maIndicatorKey` |
+| 副区 | `VolMaIndicator`：成交量柱与成交量均线 | `volMaIndicatorKey` |
+| 副区 | `MACDIndicator`：DIF、DEA 与柱 | `macdIndicatorKey` |
 
 ## License
 

@@ -21,7 +21,7 @@ dependencies:
 
 ## Quick start
 
-Declare the indicators on the widget, then activate them with `controller.showMainIndicator(key)` or list their keys in the saved main pane config. A runnable minimal app is in [example/main.dart](example/main.dart).
+Declare the indicators on the widget, then activate them with `controller.showMainIndicator(key)` (`showSubIndicator` for the sub pane) or list their keys in the saved main pane config. A runnable minimal app is in [example/main.dart](example/main.dart).
 
 ```dart
 FlexiKlineWidget(
@@ -41,6 +41,8 @@ Every indicator has `copyWith`, `toJson` and `fromJson`. Changing a calculation 
 | ---- | --------- | --- |
 | Main | `VolumeIndicator`: volume bars under the candles, `heightRatio` of the main pane | `volumeIndicatorKey` |
 | Main | `MAIndicator`: moving averages of the close | `maIndicatorKey` |
+| Sub | `VolMaIndicator`: volume bars and their moving averages | `volMaIndicatorKey` |
+| Sub | `MACDIndicator`: DIF, DEA and the histogram | `macdIndicatorKey` |
 
 ## License
 

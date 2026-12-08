@@ -16,4 +16,6 @@ library;
 
 export 'src/common/period_param.dart';
 export 'src/ma/ma.dart';
+export 'src/macd/macd.dart';
+export 'src/vol_ma/vol_ma.dart';
 export 'src/volume/volume.dart';

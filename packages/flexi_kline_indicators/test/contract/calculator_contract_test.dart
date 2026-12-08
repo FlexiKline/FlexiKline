@@ -39,12 +39,15 @@ typedef _Contract = ({
 
 final _contracts = <String, _Contract>{
   'ma': (create: MAIndicator.new, lookback: 4, epsilon: true),
+  'vol_ma': (create: VolMaIndicator.new, lookback: 4, epsilon: true),
+  'macd': (create: MACDIndicator.new, lookback: 0, epsilon: false),
 };
 
 /// 结果里的数值字段。
 List<double?> _values(Object? slot) => switch (slot) {
   null => const [],
   List() => [for (final v in slot) v as double?],
+  MacdResult() => [slot.emaShort, slot.emaLong, slot.dif, slot.dea, slot.macd],
   _ => [slot as double],
 };
 
@@ -164,6 +167,8 @@ List<PeriodParam> _periods(List<int> counts) => [for (final c in counts) PeriodP
 /// 非默认参数: 周期取 1、周期非正、周期大于数据长度、各级窗口长短不一, 让暖机门槛与接续门槛落在不同位置。
 final _nonDefault = <String, ({ComputedIndicator Function() create, bool epsilon})>{
   'ma 1/3/200': (create: () => MAIndicator(calcParam: _periods([1, 3, 200])), epsilon: true),
+  'vol_ma 1/90': (create: () => VolMaIndicator(calcParam: _periods([1, 90])), epsilon: true),
+  'macd 2/3/1': (create: () => MACDIndicator(calcParam: const MACDParam(s: 2, l: 3, m: 1)), epsilon: false),
 };
 
 void main() {

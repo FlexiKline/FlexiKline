@@ -36,6 +36,18 @@ void main() {
       (x) => MAIndicator.fromJson(x.toJson()),
       MAIndicator(calcParam: const [PeriodParam(period: 7, color: Color(0xFFFFB74D))]),
     ),
+    (
+      'VolMA',
+      VolMaIndicator(),
+      (x) => VolMaIndicator.fromJson(x.toJson()),
+      VolMaIndicator(calcParam: const [PeriodParam(period: 7, color: Color(0xFFFF9800))]),
+    ),
+    (
+      'MACD',
+      MACDIndicator(),
+      (x) => MACDIndicator.fromJson(x.toJson()),
+      MACDIndicator(calcParam: const MACDParam(s: 12, l: 26, m: 5)),
+    ),
   ];
 
   group('shouldRecompute', () {
@@ -112,6 +124,7 @@ void main() {
 
     final mixins = <(String, ComputedIndicator Function(List<PeriodParam>))>[
       ('MA', (p) => MAIndicator(calcParam: p)),
+      ('VOL_MA', (p) => VolMaIndicator(calcParam: p)),
     ];
 
     for (final (name, make) in mixins) {

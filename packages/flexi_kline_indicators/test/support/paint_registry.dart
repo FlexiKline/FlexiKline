@@ -77,10 +77,16 @@ typedef PaintSubject = ({
 
 final paintSubjects = <PaintSubject>[
   (name: 'MA', indicator: () => MAIndicator(), bind: (i, d) => _bind(MAChartSubject(), i as MAIndicator, d)),
+  (name: 'MACD', indicator: () => MACDIndicator(), bind: (i, d) => _bind(MACDChartSubject(), i as MACDIndicator, d)),
   (
     name: 'VOLUME',
     indicator: () => VolumeIndicator(),
     bind: (i, d) => _bind(VolumeChartSubject(), i as VolumeIndicator, d),
+  ),
+  (
+    name: 'VOL_MA',
+    indicator: () => VolMaIndicator(),
+    bind: (i, d) => _bind(VolMaChartSubject(), i as VolMaIndicator, d),
   ),
 ];
 

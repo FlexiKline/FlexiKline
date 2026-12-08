@@ -16,6 +16,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flexi_kline/flexi_kline.dart';
+import 'package:flexi_kline_indicators/src/vol_ma/vol_ma.dart';
 import 'package:flexi_kline_indicators/src/volume/volume.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +51,8 @@ mixin BarFixedGeometry<T extends Indicator> on PaintObject<T> {
 }
 
 class VolumeBarSubject extends VolumePaintObject<VolumeIndicator> with BarFixedGeometry {}
+
+class VolMaBarSubject extends VolMaPaintObject<VolMaIndicator> with BarFixedGeometry {}
 
 KlineData barTestData(ComputedIndicator? indicator) {
   final data = buildKlineDataFromOhlcv(randomWalkForward(barTestLength));

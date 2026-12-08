@@ -14,6 +14,8 @@
 
 import 'package:flexi_kline/flexi_kline.dart';
 import 'package:flexi_kline_indicators/src/ma/ma.dart';
+import 'package:flexi_kline_indicators/src/macd/macd.dart';
+import 'package:flexi_kline_indicators/src/vol_ma/vol_ma.dart';
 import 'package:flexi_kline_indicators/src/volume/volume.dart';
 import 'package:flutter/painting.dart';
 
@@ -61,4 +63,8 @@ mixin ChartGeometry<T extends Indicator> on PaintObject<T> {
 
 class MAChartSubject extends MAPaintObject<MAIndicator> with ChartGeometry {}
 
+class MACDChartSubject extends MACDPaintObject<MACDIndicator> with ChartGeometry {}
+
 class VolumeChartSubject extends VolumePaintObject<VolumeIndicator> with ChartGeometry {}
+
+class VolMaChartSubject extends VolMaPaintObject<VolMaIndicator> with ChartGeometry {}
