@@ -29,8 +29,9 @@ FlexiKline is a Flutter candlestick (K-line) chart framework for stock and crypt
 | [flexi_kline](packages/flexi_kline) | [![pub](https://img.shields.io/pub/v/flexi_kline.svg)](https://pub.dev/packages/flexi_kline) | Core framework: chart widget and controller, indicator framework, crosshair and tooltip, gestures, theme and configuration |
 | [flexi_painting](packages/flexi_painting) | [![pub](https://img.shields.io/pub/v/flexi_painting.svg)](https://pub.dev/packages/flexi_painting) | Painting primitives that extend Flutter's `painting` library for custom-drawn widgets and charts: cached labels, shaped borders, code-drawn icons; no dependency beyond Flutter, used and re-exported by flexi_kline |
 | [flexi_kline_draw_tools](packages/flexi_kline_draw_tools) | [![pub](https://img.shields.io/pub/v/flexi_kline_draw_tools.svg)](https://pub.dev/packages/flexi_kline_draw_tools) | 19 drawing tools: lines, rectangle and channels, Fibonacci, Elliott waves |
+| [flexi_kline_indicators](packages/flexi_kline_indicators) | [![pub](https://img.shields.io/pub/v/flexi_kline_indicators.svg)](https://pub.dev/packages/flexi_kline_indicators) | Technical indicators with incremental calculation |
 
-The core package ships the candle and time-axis indicators; others such as MA and MACD are built on the indicator framework, see [Indicators](packages/flexi_kline/README.md#indicators).
+The core package ships the candle and time-axis indicators; [flexi_kline_indicators](packages/flexi_kline_indicators) adds the common ones, and your own are built on the indicator framework, see [Indicators](packages/flexi_kline/README.md#indicators).
 
 ## Quick start
 
@@ -38,6 +39,7 @@ The core package ships the candle and time-axis indicators; others such as MA an
 dependencies:
   flexi_kline: ^2.8.0
   flexi_kline_draw_tools: ^2.6.0 # optional
+  flexi_kline_indicators: ^2.9.0 # optional
 ```
 
 Usage, configuration and the indicator system are documented in the [flexi_kline README](packages/flexi_kline/README.md); a minimal app is in [example/main.dart](packages/flexi_kline/example/main.dart).
@@ -67,7 +69,8 @@ A Dart `pub workspaces` monorepo:
 packages/
 ├── flexi_painting/           painting primitives package
 ├── flexi_kline/              core package
-└── flexi_kline_draw_tools/   drawing tools package
+├── flexi_kline_draw_tools/   drawing tools package
+└── flexi_kline_indicators/   indicators package
 apps/
 ├── demo/                     multi-platform demo
 └── benchmark/                on-device benchmark app

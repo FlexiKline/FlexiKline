@@ -1,0 +1,10 @@
+# 测试 tag 的声明. 未声明的 tag 会触发警告, 也无法用 --tags / --exclude-tags 过滤。
+#
+# 默认门禁: fvm flutter test --exclude-tags "exploration,benchmark"
+tags:
+  contract:
+    description: 跨指标的不变量, 遍历注册表中的全部指标; 计入门禁。
+  benchmark:
+    description: 计算与绘制耗时; 不计入门禁, 手动运行并与基线比较。
+  exploration:
+    description: 探索性用例, 观察实现行为而非回归断言; 不计入门禁。

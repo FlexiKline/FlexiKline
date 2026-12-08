@@ -24,7 +24,7 @@ migrate_working_dir/
 #.vscode/
 
 /example/
-flexi_kline_indicators/
+/flexi_kline_indicators/
 .vscode/
 
 # Flutter/Dart/Pub related

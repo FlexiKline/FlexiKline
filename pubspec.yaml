@@ -8,5 +8,6 @@ workspace:
   - packages/flexi_painting
   - packages/flexi_kline
   - packages/flexi_kline_draw_tools
+  - packages/flexi_kline_indicators
   - apps/demo
   - apps/benchmark
