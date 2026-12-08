@@ -19,10 +19,28 @@ dependencies:
   flexi_kline_indicators: ^2.9.0
 ```
 
+## 快速上手
+
+在 Widget 上声明指标，再用 `controller.showMainIndicator(key)` 激活，或把 key 写进保存的主区配置。可运行的最小示例见 [example/main.dart](example/main.dart)。
+
+```dart
+FlexiKlineWidget(
+  controller: controller,
+  candle: candle,
+  time: time,
+  mainIndicators: [VolumeIndicator(), MAIndicator()],
+);
+controller.showMainIndicator(volumeIndicatorKey);
+```
+
+每个指标都有 `copyWith`、`toJson` 与 `fromJson`。改计算参数会重算；只改颜色、线宽或 tips 只重绘。
+
 ## 指标
 
 | 区域 | 指标 | Key |
 | ---- | ---- | --- |
+| 主区 | `VolumeIndicator`：叠在蜡烛下方的成交量柱，高度为主区的 `heightRatio` | `volumeIndicatorKey` |
+| 主区 | `MAIndicator`：收盘价移动平均线 | `maIndicatorKey` |
 
 ## License
 

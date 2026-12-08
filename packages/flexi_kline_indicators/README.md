@@ -19,10 +19,28 @@ dependencies:
   flexi_kline_indicators: ^2.9.0
 ```
 
+## Quick start
+
+Declare the indicators on the widget, then activate them with `controller.showMainIndicator(key)` or list their keys in the saved main pane config. A runnable minimal app is in [example/main.dart](example/main.dart).
+
+```dart
+FlexiKlineWidget(
+  controller: controller,
+  candle: candle,
+  time: time,
+  mainIndicators: [VolumeIndicator(), MAIndicator()],
+);
+controller.showMainIndicator(volumeIndicatorKey);
+```
+
+Every indicator has `copyWith`, `toJson` and `fromJson`. Changing a calculation parameter recomputes the indicator; changing only colors, line widths or tips repaints.
+
 ## Indicators
 
 | Pane | Indicator | Key |
 | ---- | --------- | --- |
+| Main | `VolumeIndicator`: volume bars under the candles, `heightRatio` of the main pane | `volumeIndicatorKey` |
+| Main | `MAIndicator`: moving averages of the close | `maIndicatorKey` |
 
 ## License
 

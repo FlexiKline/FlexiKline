@@ -3,3 +3,5 @@
 First release to pub.dev, built in the FlexiKline monorepo; the version is aligned with `flexi_kline` 2.9.0.
 
 * Add `PeriodParam` and `PeriodListRecompute` for indicators that take a list of periods: changing only colors, labels or line widths repaints without recomputing.
+* Add the main-pane `VolumeIndicator`: volume bars under the candles with their own range from zero, sized by `heightRatio` of the main pane (default 0.2).
+* Add the main-pane `MAIndicator` with periods 5, 10, 30 and 60.
