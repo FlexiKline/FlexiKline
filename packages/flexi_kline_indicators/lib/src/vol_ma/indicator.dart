@@ -26,8 +26,8 @@ class VolMaIndicator extends ComputedIndicator with PeriodListRecompute {
     /// 绘制相关参数
     this.volLabel = 'Vol:$nbsp',
     this.volColor,
-    this.volOpacity = 0.5,
-    this.lineOpacity = 0.5,
+    this.volOpacity = 1,
+    this.lineOpacity = 1,
     this.calcParam = const [
       PeriodParam(period: 5, color: Color(0xFFE278E9)),
       PeriodParam(period: 10, color: Color(0xFF71B5F3)),
@@ -48,7 +48,7 @@ class VolMaIndicator extends ComputedIndicator with PeriodListRecompute {
   final double volOpacity;
 
   /// 均线线条的不透明度, 替换颜色自带的 alpha, 不与它相乘(与 [volOpacity] 一致).
-  /// 默认 0.5; 需要不透明的线设为 1. 只作用于线条, tips 文字仍用原色.
+  /// 默认 1(不透明); 需要半透明的线设小于 1. 只作用于线条, tips 文字仍用原色.
   final double lineOpacity;
   @override
   final List<PeriodParam> calcParam;

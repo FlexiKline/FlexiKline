@@ -5,7 +5,7 @@ import 'package:flexi_kline/flexi_kline.dart';
 /// 混入即获得 [IStorage] 的默认实现；存储键前缀由 [storageKeyPrefix] 决定，
 /// 子类可覆写它或直接覆写 [cacheKey]。
 mixin AppKlineStorageMixin implements IStorage {
-  final Map<String, Map<String, dynamic>> _store = {};
+  static final Map<String, Map<String, dynamic>> _store = {};
 
   /// 存储键前缀，默认 `my_kline_`，子类可覆写。
   String get storageKeyPrefix => 'my_kline_';

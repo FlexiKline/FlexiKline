@@ -134,25 +134,25 @@ void dataTests() {
       expect(vm(5, 2), closeTo(5.0, 1e-6));
     });
 
-    test('vol_ma_default_style: 均线 E278E9 / 71B5F3，均线与量柱的不透明度都是 0.5', () {
+    test('vol_ma_default_style: 均线 E278E9 / 71B5F3，均线与量柱的不透明度都是 1', () {
       final indicator = VolMaIndicator();
       expect([for (final p in indicator.calcParam) p.period], [5, 10]);
       expect([for (final p in indicator.calcParam) p.color], const [Color(0xFFE278E9), Color(0xFF71B5F3)]);
-      expect(indicator.lineOpacity, 0.5);
-      expect(indicator.volOpacity, 0.5);
+      expect(indicator.lineOpacity, 1);
+      expect(indicator.volOpacity, 1);
       expect(indicator.volColor, isNull);
       expect(indicator.volLabel, 'Vol:$nbsp');
       expect(indicator.precision, 4);
     });
 
-    test('vol_ma_line_opacity_json_roundtrip: lineOpacity 往返不丢；旧配置没有该字段时读成默认 0.5', () {
-      final restored = VolMaIndicator.fromJson(VolMaIndicator(lineOpacity: 1, volOpacity: 0.3).toJson());
-      expect(restored.lineOpacity, 1);
+    test('vol_ma_line_opacity_json_roundtrip: lineOpacity 往返不丢；旧配置没有该字段时读成默认 1', () {
+      final restored = VolMaIndicator.fromJson(VolMaIndicator(lineOpacity: 0.6, volOpacity: 0.3).toJson());
+      expect(restored.lineOpacity, 0.6);
       expect(restored.volOpacity, 0.3);
 
       // 生成的 fromJson 对缺失字段取构造默认值, 不是兼容读取代码.
       final json = Map<String, dynamic>.of(VolMaIndicator().toJson())..remove('lineOpacity');
-      expect(VolMaIndicator.fromJson(json).lineOpacity, 0.5);
+      expect(VolMaIndicator.fromJson(json).lineOpacity, 1);
     });
   });
 

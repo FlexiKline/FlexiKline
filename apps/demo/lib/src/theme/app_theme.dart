@@ -4,6 +4,15 @@ import 'package:flutter/material.dart';
 /// 默认跟随系统，首次点击切换后脱离系统模式，此后在 light / dark 间切换。
 final ValueNotifier<ThemeMode> appThemeMode = ValueNotifier(ThemeMode.system);
 
+extension AppThemeModeExtension on ThemeMode {
+  /// 实际明暗：显式模式取其本身，[ThemeMode.system] 取平台当前亮度。
+  Brightness get brightness => switch (this) {
+    ThemeMode.light => Brightness.light,
+    ThemeMode.dark => Brightness.dark,
+    ThemeMode.system => WidgetsBinding.instance.platformDispatcher.platformBrightness,
+  };
+}
+
 /// 切换到相反的显式主题模式。
 ///
 /// 处于 [ThemeMode.system] 时，按当前平台亮度切到相反的显式模式；

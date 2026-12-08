@@ -1,4 +1,5 @@
 import 'package:flexi_kline/flexi_kline.dart';
+import 'package:flexi_kline_indicators/flexi_kline_indicators.dart';
 import 'package:flutter/material.dart';
 
 import '../../config/app_kline_config.dart';
@@ -13,6 +14,7 @@ import 'kline_landscape_page.dart';
 import 'widgets/draw_menubar.dart';
 import 'widgets/draw_toolbar.dart';
 import 'widgets/kline_header_bar.dart';
+import 'widgets/kline_indicator_bar.dart';
 import 'widgets/kline_interval_bar.dart';
 import 'widgets/title_with_tag.dart';
 
@@ -80,7 +82,10 @@ class _KlinePageState extends KlineStateBase<KlinePage> with KlineDataCenterMixi
   void initState() {
     // 先于 super.initState：基类创建 controller 时读取这些字段。
     _indicatorConfig = AppKlineIndicatorConfig();
-    _klineConfig = AppKlineConfig();
+    _klineConfig = AppKlineConfig(
+      initialMainIndicatorKeys: {maIndicatorKey},
+      initialSubIndicatorKeys: {volMaIndicatorKey},
+    );
     super.initState();
   }
 
@@ -152,6 +157,7 @@ class _KlinePageState extends KlineStateBase<KlinePage> with KlineDataCenterMixi
                 key: const ValueKey('DemoKline'),
                 drawToolbar: DrawToolbar(controller: klineController),
               ),
+              KlineIndicatorBar(controller: klineController),
             ],
           ),
         ),

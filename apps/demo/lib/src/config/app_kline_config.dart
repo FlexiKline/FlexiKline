@@ -8,7 +8,14 @@ import 'app_kline_theme.dart';
 
 /// FlexiKline 框架配置：组合框架 mixin、绘制工具 builder 与内存存储。
 class AppKlineConfig with AppKlineStorageMixin, FlexiKlineConfigurationMixin, DrawObjectBuildersConfigMixin {
-  AppKlineConfig();
+  AppKlineConfig({
+    this.initialMainIndicatorKeys = const {},
+    this.initialSubIndicatorKeys = const {},
+  });
+
+  final Set<IIndicatorKey> initialMainIndicatorKeys;
+
+  final Set<IIndicatorKey> initialSubIndicatorKeys;
 
   @override
   IFlexiKlineTheme get theme => appKlineTheme;
@@ -100,7 +107,10 @@ class AppKlineConfig with AppKlineStorageMixin, FlexiKlineConfigurationMixin, Dr
       size: mainIndicator?.size ?? const Size(375, 300),
       padding: mainIndicator?.padding ?? defaultMainIndicatorPadding,
       drawBelowTipsArea: mainIndicator?.drawBelowTipsArea ?? true,
-      children: mainIndicator?.children,
+      children: mainIndicator?.children ?? {...initialMainIndicatorKeys},
     );
   }
+
+  @override
+  Set<IIndicatorKey> genSubIndicators([Set<IIndicatorKey>? sub]) => sub ?? {...initialSubIndicatorKeys};
 }

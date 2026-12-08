@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// 当前明暗模式对应的 K 线色板。
-AppKlineTheme get appKlineTheme =>
-    appThemeMode.value == ThemeMode.dark ? const AppKlineDarkTheme() : const AppKlineLightTheme();
+AppKlineTheme get appKlineTheme => switch (appThemeMode.value.brightness) {
+  Brightness.light => const AppKlineLightTheme(),
+  Brightness.dark => const AppKlineDarkTheme(),
+};
 
 /// K 线图表主题：涨跌色等公共色在基类，明暗两套具象色板在子类。
 abstract class AppKlineTheme implements IFlexiKlineTheme {

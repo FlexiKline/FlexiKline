@@ -215,8 +215,8 @@ VolMaIndicator _$VolMaIndicatorFromJson(Map<String, dynamic> json) =>
         json['volColor'],
         const ColorConverter().fromJson,
       ),
-      volOpacity: (json['volOpacity'] as num?)?.toDouble() ?? 0.5,
-      lineOpacity: (json['lineOpacity'] as num?)?.toDouble() ?? 0.5,
+      volOpacity: (json['volOpacity'] as num?)?.toDouble() ?? 1,
+      lineOpacity: (json['lineOpacity'] as num?)?.toDouble() ?? 1,
       calcParam:
           (json['calcParam'] as List<dynamic>?)
               ?.map((e) => PeriodParam.fromJson(e as Map<String, dynamic>))
