@@ -17,7 +17,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import '../foundation/paint_resource.dart';
-import '../painters/raw_image_span.dart';
+import '../images/raw_image_span.dart';
 import 'icon_shape.dart';
 
 /// [shape] 栅格化后的位图缓存, 用作画布标签里的行内 [RawImageSpan]。

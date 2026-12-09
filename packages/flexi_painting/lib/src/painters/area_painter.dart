@@ -68,13 +68,25 @@ final class AreaPainter implements PaintResource {
   /// 折线 [points] 向水平线 y = [baseline] 投影围成的区域: 末点竖直落到基准线, 沿基准线回到首点下方。
   ///
   /// 少于 2 个点时不画; 传 [split] 时按样式的下方着色分色。
-  void paintToBaseline(Canvas canvas, List<Offset> points, double baseline, {Rect? shaderRect, double? split}) {
+  void paintToBaseline(
+    Canvas canvas,
+    List<Offset> points,
+    double baseline, {
+    Rect? shaderRect,
+    double? split,
+  }) {
     final style = _resolve();
     if (style != null) paintToBaselineWith(canvas, points, baseline, style, shaderRect: shaderRect, split: split);
   }
 
   /// [upper] 从左到右、[lower] 从右到左围成的带; 两条线的点数与横坐标不要求对齐, 任一条为空时不画。
-  void paintBand(Canvas canvas, List<Offset> upper, List<Offset> lower, {Rect? shaderRect, double? split}) {
+  void paintBand(
+    Canvas canvas,
+    List<Offset> upper,
+    List<Offset> lower, {
+    Rect? shaderRect,
+    double? split,
+  }) {
     final style = _resolve();
     if (style != null) paintBandWith(canvas, upper, lower, style, shaderRect: shaderRect, split: split);
   }
@@ -125,7 +137,13 @@ final class AreaPainter implements PaintResource {
   }
 
   /// 用 [style] 画 [paintPolygon] 的多边形。
-  void paintPolygonWith(Canvas canvas, List<Offset> points, AreaStyle style, {Rect? shaderRect, double? split}) {
+  void paintPolygonWith(
+    Canvas canvas,
+    List<Offset> points,
+    AreaStyle style, {
+    Rect? shaderRect,
+    double? split,
+  }) {
     if (points.length < 2) return;
     _path
       ..reset()

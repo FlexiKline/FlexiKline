@@ -37,15 +37,12 @@ final class GradientRoundedRectangleBorder extends RoundedRectangleBorder {
   }
 
   @override
-  GradientRoundedRectangleBorder copyWith({
-    BorderSide? side,
-    BorderRadiusGeometry? borderRadius,
-    Gradient? gradient,
-  }) => GradientRoundedRectangleBorder(
-    side: side ?? this.side,
-    borderRadius: borderRadius ?? this.borderRadius,
-    gradient: gradient ?? this.gradient,
-  );
+  GradientRoundedRectangleBorder copyWith({BorderSide? side, BorderRadiusGeometry? borderRadius, Gradient? gradient}) =>
+      GradientRoundedRectangleBorder(
+        side: side ?? this.side,
+        borderRadius: borderRadius ?? this.borderRadius,
+        gradient: gradient ?? this.gradient,
+      );
 
   @override
   GradientRoundedRectangleBorder scale(double t) => GradientRoundedRectangleBorder(

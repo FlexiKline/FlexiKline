@@ -204,7 +204,13 @@ final class LinePainter implements PaintResource {
   /// 用构造时的 style 画一组独立线段: [points] 两两一组, 每组一条线段, 末尾落单的点被忽略; 其余参数同 [paint]。
   ///
   /// 线段之间没有 join, 虚线与点线的相位在每条线段起点重新开始。
-  void paintSegments(Canvas canvas, List<Offset> points, {Rect? bounds, Rect? shaderRect, double? split}) {
+  void paintSegments(
+    Canvas canvas,
+    List<Offset> points, {
+    Rect? bounds,
+    Rect? shaderRect,
+    double? split,
+  }) {
     assert(_source.hasResolver, 'LinePainter.paintSegments needs a style function; use paintSegmentsWith instead.');
     final style = _source.value;
     if (style != null) _paintSegments(canvas, points, style, bounds, shaderRect, split);

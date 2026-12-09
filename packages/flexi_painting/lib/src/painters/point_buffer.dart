@@ -19,7 +19,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import '../foundation/paint_resource.dart';
-import '../geometry/line_clip.dart';
+import '../geometry/segment_clip.dart';
 
 /// 同一画笔的点 / 线段批次, 每帧攒坐标、一次 drawRawPoints 画完。
 ///
@@ -47,7 +47,12 @@ final class PointBuffer implements PaintResource {
   /// 只写与 [bounds] 相交的实段, 耗时随可见长度而非全长增长; 相位跨边延续, [close] 时末点接回首点。
   /// 跨转角的实段拆成两条线段, 转角处没有 join。
   /// [dashes] 为空、含负数或非有限值、总长不为正时不写入; 含非有限坐标的边被跳过。
-  void addDashLine(List<Offset> points, List<double> dashes, Rect bounds, {bool close = false}) {
+  void addDashLine(
+    List<Offset> points,
+    List<double> dashes,
+    Rect bounds, {
+    bool close = false,
+  }) {
     if (points.length < 2 || dashes.isEmpty || dashes.any((d) => !(d >= 0 && d.isFinite))) return;
     // 条目数为奇数时实空每轮翻转, 两轮后才回到起点。
     final count = dashes.length.isEven ? dashes.length : dashes.length * 2;
@@ -79,7 +84,12 @@ final class PointBuffer implements PaintResource {
   ///
   /// 只写 [bounds] 内的点, 相位跨边延续, [close] 时末点接回首点。
   /// [spacing] 不为正或非有限时不写入; 含非有限坐标的边被跳过。
-  void addDottedLine(List<Offset> points, double spacing, Rect bounds, {bool close = false}) {
+  void addDottedLine(
+    List<Offset> points,
+    double spacing,
+    Rect bounds, {
+    bool close = false,
+  }) {
     if (points.length < 2 || !(spacing > 0 && spacing.isFinite)) return;
 
     double phase = 0;

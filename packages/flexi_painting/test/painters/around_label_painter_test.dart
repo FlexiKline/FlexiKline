@@ -93,7 +93,14 @@ void main() {
 
   test('每侧样式只取值一次, reset 后重新取值', () {
     final painter = create();
-    void paint() => painter.paint(canvas, 'k', target: target, side: AxisDirection.up, spacing: 4, bounds: bounds);
+    void paint() => painter.paint(
+      canvas,
+      'k',
+      target: target,
+      side: AxisDirection.up,
+      spacing: 4,
+      bounds: bounds,
+    );
 
     paint();
     paint();

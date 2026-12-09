@@ -42,8 +42,9 @@ const _layers = {
   'foundation': <String>{},
   'geometry': <String>{},
   'borders': {'geometry'},
-  'painters': {'foundation', 'geometry', 'borders'},
-  'icons': {'foundation', 'geometry', 'painters'},
+  'images': {'foundation'},
+  'painters': {'foundation', 'geometry', 'borders', 'images'},
+  'icons': {'foundation', 'geometry', 'images'},
 };
 
 void main() {

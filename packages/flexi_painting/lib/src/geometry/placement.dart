@@ -68,3 +68,7 @@ AnchorPlacement placeAround(
   final opposite = at(flipAxisDirection(side));
   return fits(opposite) ? opposite : preferred;
 }
+
+/// 外延参与摆放与 [bounds] 夹取, 摆完再剥掉, 返回 body(尺寸为 [body], 不含外延)。
+Rect placeBody(Size body, EdgeInsets outsets, Offset anchor, Alignment align, Rect? bounds) =>
+    outsets.deflateRect(align.place(outsets.inflateSize(body), anchor, bounds));

@@ -67,7 +67,12 @@ final class TextLayoutCache implements PaintResource {
   /// [build] 为 null 时 [key] 本身就是文本(String 或 InlineSpan)。
   ///
   /// [minWidth] / [maxWidth] 是本次调用的排版约束, 与 [LabelStyle] 的同名字段取交集, 不进 key。
-  TextPainter layout(Object key, {Object Function()? build, double minWidth = 0, double maxWidth = double.infinity}) {
+  TextPainter layout(
+    Object key, {
+    Object Function()? build,
+    double minWidth = 0,
+    double maxWidth = double.infinity,
+  }) {
     assert(_style != null, 'configure() must be called before layout()');
     final style = _style!;
     var entry = _entries.remove(key);

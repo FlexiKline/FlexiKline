@@ -16,10 +16,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 
+import '../borders/anchored_border.dart';
 import '../foundation/paint_resource.dart';
+import '../geometry/placement.dart';
+import '../images/raw_image_span.dart';
 import 'decoration_painter.dart';
 import 'label_style.dart';
-import 'raw_image_span.dart';
 import 'style_source.dart';
 import 'text_layout_cache.dart';
 
@@ -58,7 +60,16 @@ final class LabelPainter implements PaintResource {
     Alignment align = Alignment.topLeft,
     Rect? bounds,
     double minWidth = 0,
-  }) => paintWith(canvas, key, _style, build: build, anchor: anchor, align: align, bounds: bounds, minWidth: minWidth);
+  }) => paintWith(
+    canvas,
+    key,
+    _style,
+    build: build,
+    anchor: anchor,
+    align: align,
+    bounds: bounds,
+    minWidth: minWidth,
+  );
 
   /// 用 [style] 画标签; 其余参数与返回值同 [paint]。
   Rect paintWith(
@@ -88,11 +99,27 @@ final class LabelPainter implements PaintResource {
   /// 标签外框尺寸(含 padding 与 AnchoredBorder 的外延), 用于绘制前决定摆放。
   ///
   /// 与 [paint] 同一套排版约束与缓存: 随后以相同 key、bounds 与 minWidth 调用 [paint] 时直接命中。
-  Size measure(Object key, {Object Function()? build, Rect? bounds, double minWidth = 0}) =>
-      measureWith(key, _style, build: build, bounds: bounds, minWidth: minWidth);
+  Size measure(
+    Object key, {
+    Object Function()? build,
+    Rect? bounds,
+    double minWidth = 0,
+  }) => measureWith(
+    key,
+    _style,
+    build: build,
+    bounds: bounds,
+    minWidth: minWidth,
+  );
 
   /// 用 [style] 测量; 随后以相同参数调用 [paintWith] 时直接命中。
-  Size measureWith(Object key, LabelStyle style, {Object Function()? build, Rect? bounds, double minWidth = 0}) {
+  Size measureWith(
+    Object key,
+    LabelStyle style, {
+    Object Function()? build,
+    Rect? bounds,
+    double minWidth = 0,
+  }) {
     final outsets = outsetsOf(style.decoration?.shape);
     final painter = _layout(key, build, style, outsets, bounds, minWidth);
     return outsets.inflateSize(style.padding.inflateSize(painter.size));

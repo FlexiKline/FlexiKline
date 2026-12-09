@@ -16,14 +16,6 @@ import 'package:flutter/painting.dart';
 
 import '../borders/anchored_border.dart';
 import '../foundation/paint_resource.dart';
-import '../geometry/placement.dart';
-
-/// [shape] 在 body 之外占的空间; 只有 [AnchoredBorder] 有外延。
-EdgeInsets outsetsOf(ShapeBorder? shape) => shape is AnchoredBorder ? shape.outsets : EdgeInsets.zero;
-
-/// 外延参与摆放与 [bounds] 夹取, 摆完再剥掉, 返回 body(尺寸为 [body], 不含外延)。
-Rect placeBody(Size body, EdgeInsets outsets, Offset anchor, Alignment align, Rect? bounds) =>
-    outsets.deflateRect(align.place(outsets.inflateSize(body), anchor, bounds));
 
 /// 跨帧持有一个 ShapeDecoration 的 BoxPainter; decoration 不等或 AnchoredBorder 相对锚点变化时重建。
 ///

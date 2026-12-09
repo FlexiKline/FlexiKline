@@ -17,20 +17,21 @@
 /// 只依赖 Flutter。
 library;
 
-export 'src/borders/anchored_border.dart';
+export 'src/borders/anchored_border.dart' hide outsetsOf;
 export 'src/borders/bubble_border.dart';
+export 'src/borders/decorations.dart';
 export 'src/borders/gradient_rounded_rectangle_border.dart';
-export 'src/borders/shape_decoration.dart';
 export 'src/foundation/paint_resource.dart';
 export 'src/foundation/paint_resource_list.dart';
 export 'src/foundation/paint_resource_owner.dart';
 export 'src/geometry/path_corner.dart' show PathCorner;
-export 'src/geometry/placement.dart';
+export 'src/geometry/placement.dart' hide placeBody;
 export 'src/icons/icon_shape.dart';
 export 'src/icons/icon_shapes.dart';
 export 'src/icons/shape_icon.dart';
 export 'src/icons/shape_image.dart';
 export 'src/icons/shape_image_provider.dart';
+export 'src/images/raw_image_span.dart';
 export 'src/painters/area_painter.dart';
 export 'src/painters/around_label_painter.dart';
 export 'src/painters/image_painter.dart';
@@ -38,6 +39,5 @@ export 'src/painters/label_painter.dart';
 export 'src/painters/label_style.dart';
 export 'src/painters/line_painter.dart';
 export 'src/painters/point_buffer.dart';
-export 'src/painters/raw_image_span.dart';
 export 'src/painters/text_layout_cache.dart';
 export 'src/painters/tooltip_painter.dart';

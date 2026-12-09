@@ -93,13 +93,25 @@ void main() {
       // 上方锚点 dy = 36, 气泡高 20, 顶边到 16; bounds.top = 20 时放不下, 下方到 84 放得下。
       const bounds = Rect.fromLTRB(0, 20, 200, 200);
       expect(
-        placeAround(target, size, side: AxisDirection.up, spacing: spacing, bounds: bounds).side,
+        placeAround(
+          target,
+          size,
+          side: AxisDirection.up,
+          spacing: spacing,
+          bounds: bounds,
+        ).side,
         AxisDirection.down,
       );
       // 横向: 左侧 92 - 40 = 52 < bounds.left 60。
       const narrow = Rect.fromLTRB(60, 0, 300, 100);
       expect(
-        placeAround(target, size, side: AxisDirection.left, spacing: spacing, bounds: narrow).side,
+        placeAround(
+          target,
+          size,
+          side: AxisDirection.left,
+          spacing: spacing,
+          bounds: narrow,
+        ).side,
         AxisDirection.right,
       );
     });
@@ -107,21 +119,40 @@ void main() {
     test('首选侧放得下时不翻转; 恰好贴边也算放得下', () {
       const bounds = Rect.fromLTRB(0, 16, 200, 200);
       expect(
-        placeAround(target, size, side: AxisDirection.up, spacing: spacing, bounds: bounds).side,
+        placeAround(
+          target,
+          size,
+          side: AxisDirection.up,
+          spacing: spacing,
+          bounds: bounds,
+        ).side,
         AxisDirection.up,
       );
     });
 
     test('两侧都放不下时留在首选侧', () {
       const bounds = Rect.fromLTRB(0, 30, 200, 70);
-      final placed = placeAround(target, size, side: AxisDirection.up, spacing: spacing, bounds: bounds);
+      final placed = placeAround(
+        target,
+        size,
+        side: AxisDirection.up,
+        spacing: spacing,
+        bounds: bounds,
+      );
       expect(placed.side, AxisDirection.up);
       expect(placed.anchor, const Offset(100, 36));
     });
 
     test('flip 为 false 时不翻转', () {
       const bounds = Rect.fromLTRB(0, 20, 200, 200);
-      final placed = placeAround(target, size, side: AxisDirection.up, spacing: spacing, flip: false, bounds: bounds);
+      final placed = placeAround(
+        target,
+        size,
+        side: AxisDirection.up,
+        spacing: spacing,
+        flip: false,
+        bounds: bounds,
+      );
       expect(placed.side, AxisDirection.up);
     });
 

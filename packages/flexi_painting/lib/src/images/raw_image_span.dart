@@ -41,7 +41,12 @@ final class RawImageSpan extends PlaceholderSpan {
     TextScaler textScaler = TextScaler.noScaling,
     List<PlaceholderDimensions>? dimensions,
   }) {
-    builder.addPlaceholder(size.width, size.height, alignment, baseline: baseline);
+    builder.addPlaceholder(
+      size.width,
+      size.height,
+      alignment,
+      baseline: baseline,
+    );
   }
 
   @override

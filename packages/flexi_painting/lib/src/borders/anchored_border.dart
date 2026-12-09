@@ -29,3 +29,6 @@ abstract class AnchoredBorder extends ShapeBorder {
   /// 路径必须按 rect 相对计算, 这样阴影平移 rect 时箭头跟着平移。
   ShapeBorder anchorTo(Offset anchor);
 }
+
+/// [shape] 在 body 之外占的空间; 只有 [AnchoredBorder] 有外延。
+EdgeInsets outsetsOf(ShapeBorder? shape) => shape is AnchoredBorder ? shape.outsets : EdgeInsets.zero;

@@ -48,8 +48,20 @@ final class AroundLabelPainter implements PaintResource {
     bool flip = true,
     Rect? bounds,
   }) {
-    final size = _label.measureWith(key, _styleAt(side), build: build, bounds: bounds);
-    final placed = placeAround(target, size, side: side, spacing: spacing, flip: flip, bounds: bounds);
+    final size = _label.measureWith(
+      key,
+      _styleAt(side),
+      build: build,
+      bounds: bounds,
+    );
+    final placed = placeAround(
+      target,
+      size,
+      side: side,
+      spacing: spacing,
+      flip: flip,
+      bounds: bounds,
+    );
     return _label.paintWith(
       canvas,
       key,

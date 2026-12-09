@@ -71,7 +71,13 @@ void main() {
   }) => painter.paintWith(
     canvas,
     rows,
-    TooltipStyle(text: _style, spacing: 8, alignment: alignment, decoration: decoration, padding: _padding),
+    TooltipStyle(
+      text: _style,
+      spacing: 8,
+      alignment: alignment,
+      decoration: decoration,
+      padding: _padding,
+    ),
     anchor: anchor,
     align: align,
     bounds: bounds,
@@ -117,11 +123,7 @@ void main() {
 
   test('spaceAround(借用): 按最宽 label + spacing + 最宽 value 定宽, 两端对齐', () {
     final canvas = RecordingCanvas();
-    final card = paint(
-      canvas,
-      [_row('LongLabel', '1'), _row('L', '123456')],
-      alignment: MainAxisAlignment.spaceAround,
-    );
+    final card = paint(canvas, [_row('LongLabel', '1'), _row('L', '123456')], alignment: MainAxisAlignment.spaceAround);
 
     final p = _paragraphs(canvas);
     expect(card.bounds.width, closeTo(_columnSum(p) + _padding.horizontal, 0.01));
@@ -134,11 +136,7 @@ void main() {
 
   test('spaceEvenly(借用): 两列定宽, label 列右对齐、value 列左对齐, 中缝恰为 spacing', () {
     final canvas = RecordingCanvas();
-    final card = paint(
-      canvas,
-      [_row('LongLabel', '1'), _row('L', '123456')],
-      alignment: MainAxisAlignment.spaceEvenly,
-    );
+    final card = paint(canvas, [_row('LongLabel', '1'), _row('L', '123456')], alignment: MainAxisAlignment.spaceEvenly);
 
     final p = _paragraphs(canvas);
     expect(card.bounds.width, closeTo(_columnSum(p) + _padding.horizontal, 0.01));
@@ -207,11 +205,7 @@ void main() {
 
   test('start: label+spacing+value 整体左对齐, 余量留尾部', () {
     final canvas = RecordingCanvas();
-    final card = paint(
-      canvas,
-      [_row('LongLabel', '1'), _row('L', '123456')],
-      alignment: MainAxisAlignment.start,
-    );
+    final card = paint(canvas, [_row('LongLabel', '1'), _row('L', '123456')], alignment: MainAxisAlignment.start);
 
     final p = _paragraphs(canvas);
     for (var i = 0; i < 2; i++) {
@@ -225,11 +219,7 @@ void main() {
 
   test('end: label+spacing+value 整体右对齐, value 贴内容区右缘', () {
     final canvas = RecordingCanvas();
-    final card = paint(
-      canvas,
-      [_row('LongLabel', '1'), _row('L', '123456')],
-      alignment: MainAxisAlignment.end,
-    );
+    final card = paint(canvas, [_row('LongLabel', '1'), _row('L', '123456')], alignment: MainAxisAlignment.end);
 
     final p = _paragraphs(canvas);
     for (var i = 0; i < 2; i++) {
@@ -243,11 +233,7 @@ void main() {
 
   test('center: label+spacing+value 整体居中, 中缝保底 spacing', () {
     final canvas = RecordingCanvas();
-    final card = paint(
-      canvas,
-      [_row('LongLabel', '1'), _row('L', '123456')],
-      alignment: MainAxisAlignment.center,
-    );
+    final card = paint(canvas, [_row('LongLabel', '1'), _row('L', '123456')], alignment: MainAxisAlignment.center);
 
     final p = _paragraphs(canvas);
     for (var i = 0; i < 2; i++) {
@@ -438,7 +424,12 @@ void main() {
   });
 
   group('TooltipStyle', () {
-    const base = TooltipStyle(text: _style, spacing: 8, decoration: _decoration, padding: _padding);
+    const base = TooltipStyle(
+      text: _style,
+      spacing: 8,
+      decoration: _decoration,
+      padding: _padding,
+    );
 
     test('默认值', () {
       const style = TooltipStyle();

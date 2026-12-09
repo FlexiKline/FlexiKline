@@ -20,7 +20,13 @@ import 'icon_shape.dart';
 ///
 /// 不持有位图, 任意像素密度都清晰, 换色只触发重绘。
 final class ShapeIcon extends StatelessWidget {
-  const ShapeIcon(this.shape, {super.key, this.size, this.color, this.semanticLabel});
+  const ShapeIcon(
+    this.shape, {
+    super.key,
+    this.size,
+    this.color,
+    this.semanticLabel,
+  });
 
   final IconShape shape;
 

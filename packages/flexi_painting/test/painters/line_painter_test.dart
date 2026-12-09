@@ -227,12 +227,7 @@ void main() {
 
   group('着色', () {
     test('渐变描边铺在 shaderRect 上', () async {
-      final line = painterOf(
-        const LineStyle.solid(
-          gradient: LinearGradient(colors: [_red, _blue]),
-          width: 4,
-        ),
-      );
+      final line = painterOf(const LineStyle.solid(gradient: LinearGradient(colors: [_red, _blue]), width: 4));
       final pixel = await _rasterize(
         (c) => line.paint(c, const [Offset(0, 20), Offset(40, 20)], shaderRect: const Rect.fromLTRB(0, 0, 40, 40)),
       );
@@ -244,7 +239,12 @@ void main() {
       final line = painterOf(const LineStyle.solid(color: _red, belowColor: _blue, width: 2));
       const points = [Offset(10, 0), Offset(10, 40)];
       final split = await _rasterize(
-        (c) => line.paint(c, points, split: 20, shaderRect: const Rect.fromLTRB(0, 0, 40, 40)),
+        (c) => line.paint(
+          c,
+          points,
+          split: 20,
+          shaderRect: const Rect.fromLTRB(0, 0, 40, 40),
+        ),
       );
       expect(split(10, 18), _red);
       expect(split(10, 22), _blue);
@@ -357,16 +357,32 @@ void main() {
     test('按 pattern 构造时忽略与线型无关的参数, 与命名构造相等', () {
       const dashes = [4.0, 2.0];
       expect(
-        const LineStyle(pattern: LinePattern.solid, color: _black, dashes: dashes, spacing: 3),
+        const LineStyle(
+          pattern: LinePattern.solid,
+          color: _black,
+          dashes: dashes,
+          spacing: 3,
+        ),
         const LineStyle.solid(color: _black),
       );
       expect(const LineStyle(pattern: LinePattern.dashed, color: _black), const LineStyle.dashed(color: _black));
       expect(
-        const LineStyle(pattern: LinePattern.dashed, color: _black, join: StrokeJoin.round, dashes: dashes),
+        const LineStyle(
+          pattern: LinePattern.dashed,
+          color: _black,
+          join: StrokeJoin.round,
+          dashes: dashes,
+        ),
         const LineStyle.dashed(color: _black, dashes: dashes),
       );
       expect(
-        const LineStyle(pattern: LinePattern.dotted, color: _black, cap: StrokeCap.square, dashes: dashes, spacing: 3),
+        const LineStyle(
+          pattern: LinePattern.dotted,
+          color: _black,
+          cap: StrokeCap.square,
+          dashes: dashes,
+          spacing: 3,
+        ),
         const LineStyle.dotted(color: _black, spacing: 3),
       );
     });

@@ -56,11 +56,7 @@ void main() {
     });
 
     test('paintBand: upper 从左到右, lower 从右到左', () {
-      area.paintBand(
-        canvas,
-        const [Offset(0, 0), Offset(10, 0), Offset(20, 0)],
-        const [Offset(0, 10), Offset(20, 10)],
-      );
+      area.paintBand(canvas, const [Offset(0, 0), Offset(10, 0), Offset(20, 0)], const [Offset(0, 10), Offset(20, 10)]);
       final path = canvas.invocations.single.positionalArguments[0] as Path;
       expect(path.getBounds(), const Rect.fromLTRB(0, 0, 20, 10));
       // 正向遍历 lower 会自交成两个三角形, (2, 5) 落在两者之外。

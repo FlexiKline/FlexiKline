@@ -80,7 +80,13 @@ void main() {
     const style = ImageStyle(size: Size(10, 10), padding: EdgeInsets.all(2));
 
     test('body = size + padding, 落在 anchor 的对齐点上; 图片画进 padding 以内', () {
-      final body = painter.paintWith(canvas, image, style, anchor: const Offset(50, 50), align: Alignment.center);
+      final body = painter.paintWith(
+        canvas,
+        image,
+        style,
+        anchor: const Offset(50, 50),
+        align: Alignment.center,
+      );
       expect(body, const Rect.fromLTWH(43, 43, 14, 14));
       expect(canvas.imageDstRects.single, style.padding.deflateRect(body));
     });
@@ -98,7 +104,13 @@ void main() {
         Alignment.bottomCenter,
         Alignment.bottomRight,
       ]) {
-        final body = painter.paintWith(canvas, image, style, anchor: anchor, align: align);
+        final body = painter.paintWith(
+          canvas,
+          image,
+          style,
+          anchor: anchor,
+          align: align,
+        );
         expect(body.size, const Size(14, 14), reason: '$align');
         expect(align.withinRect(body), anchor, reason: '$align');
       }
@@ -118,7 +130,13 @@ void main() {
 
     test('BubbleBorder: body 不含箭头外延', () {
       const anchor = Offset(100, 100);
-      final body = painter.paintWith(canvas, image, bubbleStyle, anchor: anchor, align: Alignment.bottomCenter);
+      final body = painter.paintWith(
+        canvas,
+        image,
+        bubbleStyle,
+        anchor: anchor,
+        align: Alignment.bottomCenter,
+      );
       expect(body.size, const Size(14, 14));
       expect(body.bottom + arrowSize.height, anchor.dy);
       expect(body.center.dx, anchor.dx);
@@ -141,7 +159,12 @@ void main() {
 
   group('裁切与指令序列', () {
     test('无 decoration: 只有 drawImageRect, 无 save / clip', () {
-      painter.paintWith(canvas, image, const ImageStyle(size: Size(10, 10)), anchor: Offset.zero);
+      painter.paintWith(
+        canvas,
+        image,
+        const ImageStyle(size: Size(10, 10)),
+        anchor: Offset.zero,
+      );
       expect(calls(), [#drawImageRect]);
     });
 
@@ -255,7 +278,13 @@ void main() {
 
     test('BubbleBorder: clipPath 用对准后的内轮廓, 含箭头', () {
       const anchor = Offset(100, 100);
-      painter.paintWith(canvas, image, bubbleStyle, anchor: anchor, align: Alignment.bottomCenter);
+      painter.paintWith(
+        canvas,
+        image,
+        bubbleStyle,
+        anchor: anchor,
+        align: Alignment.bottomCenter,
+      );
       // 背景平移画布后在原点绘制, 以便标签移动时复用 BoxPainter 的路径缓存。
       expect(calls(), [#save, #translate, #drawPath, #restore, #save, #clipPath, #drawImageRect, #restore]);
       final clip = argOf(#clipPath)! as Path;
@@ -306,7 +335,12 @@ void main() {
 
     test('默认 fill 拉伸铺满', () {
       final wide = solidImage(20, 10);
-      painter.paintWith(canvas, wide, const ImageStyle(size: Size(10, 10)), anchor: Offset.zero);
+      painter.paintWith(
+        canvas,
+        wide,
+        const ImageStyle(size: Size(10, 10)),
+        anchor: Offset.zero,
+      );
       expect(canvas.imageDstRects.single, Offset.zero & const Size(10, 10));
       wide.dispose();
     });

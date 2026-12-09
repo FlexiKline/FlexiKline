@@ -111,10 +111,7 @@ void _paintSegmented(Canvas canvas, List<Offset> points) {
     canvas.drawPath(Path()..addPolygon(segment, false), _strokeOf[isLong ? _long : _short]!);
     final area = Path()
       ..addPolygon([...segment, Offset(segment.last.dx, _baseline), Offset(segment.first.dx, _baseline)], true);
-    canvas.drawPath(
-      area,
-      Paint()..shader = (isLong ? _longGradient : _shortGradient).createShader(area.getBounds()),
-    );
+    canvas.drawPath(area, Paint()..shader = (isLong ? _longGradient : _shortGradient).createShader(area.getBounds()));
   }
 
   var isLong = points.first.dy <= _baseline;
@@ -258,7 +255,13 @@ void main() {
           ),
         );
         final painters = _measure((canvas) {
-          area.paintToBaseline(canvas, points, _baseline, shaderRect: _chart, split: _baseline);
+          area.paintToBaseline(
+            canvas,
+            points,
+            _baseline,
+            shaderRect: _chart,
+            split: _baseline,
+          );
           line.paint(canvas, points, shaderRect: _chart, split: _baseline);
         });
         var actual = 0;
