@@ -8,17 +8,18 @@ Drawing tools for [flexi_kline](https://pub.dev/packages/flexi_kline): trend lin
 
 | flexi_kline_draw_tools | flexi_kline | Flutter |
 | ---------------------- | ----------- | ------- |
+| 2.9.0                  | ^2.9.0      | >=3.41.0 |
 | 2.6.0                  | ^2.6.0      | >=3.41.0 |
 | 2.0.1                  | ^2.5.4      | >=3.35.0 |
 | 2.0.0                  | ^2.5.1      | >=3.27.0 |
 
-> During v2, major.minor matches the minimum required `flexi_kline` major.minor (2.6.x needs `^2.6.0`); fixes and features of this package only bump patch, and it is not re-released when `flexi_kline` upgrades without needing new capabilities. After v2 stabilizes only major is aligned.
+> During v2, major.minor matches the minimum required `flexi_kline` major.minor (2.9.x needs `^2.9.0`); fixes and features of this package only bump patch, and it is not re-released when `flexi_kline` upgrades without needing new capabilities. After v2 stabilizes only major is aligned.
 
 ## Installation
 
 ```yaml
 dependencies:
-  flexi_kline_draw_tools: ^2.6.0
+  flexi_kline_draw_tools: ^2.9.0
 ```
 
 ## Quick start

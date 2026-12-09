@@ -19,7 +19,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  flexi_kline: ^2.8.0
+  flexi_kline: ^2.9.0
   flexi_formatter: ^2.0.1
   equatable: ^2.0.8
   json_annotation: ^4.12.0

@@ -22,7 +22,7 @@ Painting primitives that extend Flutter's `painting` library for custom-drawn wi
 | Area | API | What it does |
 | --- | --- | --- |
 | Shaped borders | `BubbleBorder`, `GradientRoundedRectangleBorder` | Speech bubble with an arrow on any side, rounded rectangle with a gradient border. Both are `ShapeBorder`s, so `ShapeDecoration`, `ClipPath` and `Material` accept them. |
-| Canvas labels | `LabelPainter`, `LabelStyle` | Text with padding and decoration. Lays text out again only when the key or the layout style changes; places by anchor and alignment inside optional bounds; `paintAround` flips to the other side of a target when it does not fit. |
+| Canvas labels | `LabelPainter`, `LabelStyle` | Text with padding and decoration. Lays text out again only when the key or the layout style changes; places by anchor and alignment inside optional bounds; `AroundLabelPainter` takes a style per side and flips to the other side of a target when the label does not fit. |
 | Inline images | `RawImageSpan` | Puts a decoded `ui.Image` inline in label text, sampled with its `filterQuality` (default `low`). |
 | Images and tooltips | `ImagePainter`, `TooltipPainter` | Same cache-and-place model as labels; tooltip rows align like `MainAxisAlignment`, with `spacing` as the minimum label-value gap. |
 | Code-drawn icons | `IconShape`, `ShapeIcon`, `ShapeImage`, `ShapeImageProvider` | Describe a shape once and use it as a vector widget (`IconTheme` defaults like `Icon`), as a cached bitmap inline in a canvas label, or wherever an `ImageProvider` is required. Built-in shapes such as `TriangleShape`, `ChevronShape`, `StarShape` take optional detail parameters such as corner radius and stroke width. |
@@ -37,21 +37,22 @@ It has no chart semantics: coordinate mapping, ticks, axes, crosshair gestures a
 
 ```yaml
 dependencies:
-  flexi_painting: ^0.2.0
+  flexi_painting: ^0.3.0
 ```
 
 ```dart
-final label = LabelPainter(); // keep it across frames, dispose it with its owner
+final label = LabelPainter(
+  style: () => const LabelStyle(
+    text: TextStyle(color: Color(0xFF000000), fontSize: 12),
+    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: ShapeDecoration(color: Color(0xFFFFC107), shape: BubbleBorder()),
+  ),
+); // keep it across frames, dispose it with its owner
 
 label.paint(
   canvas,
   price, // the key must fully determine the text; build is skipped on a hit
   build: () => price.toStringAsFixed(2),
-  style: const LabelStyle(
-    text: TextStyle(color: Color(0xFF000000), fontSize: 12),
-    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: ShapeDecoration(color: Color(0xFFFFC107), shape: BubbleBorder()),
-  ),
   anchor: Offset(dx, dy),
   align: Alignment.bottomCenter,
   bounds: Offset.zero & size,
@@ -71,7 +72,6 @@ label.paint(
   canvas,
   (price, color), // the color is part of the content, so it belongs in the key
   build: () => TextSpan(children: [TextSpan(text: '$price '), arrowImage.span(color)]),
-  style: style,
   anchor: anchor,
 );
 ```

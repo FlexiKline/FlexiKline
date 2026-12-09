@@ -25,7 +25,7 @@ FlexiKline 是面向股票、数字货币行情的 Flutter K 线图表框架。�
 
 ## 版本说明
 
-2.x 是重构阶段，任何 2.x 版本（包括补丁版本）都可能包含破坏性变更，均在 [CHANGELOG](CHANGELOG.md) 中标为 `(Breaking Changes)`。建议固定使用已验证过的版本（如 `flexi_kline: 2.8.0`），升级前先阅读 CHANGELOG。API 计划在 3.0.0 稳定，之后按语义化版本发布。
+2.x 是重构阶段，任何 2.x 版本（包括补丁版本）都可能包含破坏性变更，均在 [CHANGELOG](CHANGELOG.md) 中标为 `(Breaking Changes)`。建议固定使用已验证过的版本（如 `flexi_kline: 2.9.0`），升级前先阅读 CHANGELOG。API 计划在 3.0.0 稳定，之后按语义化版本发布。
 
 ## 特性
 
@@ -42,7 +42,7 @@ FlexiKline 是面向股票、数字货币行情的 Flutter K 线图表框架。�
 
 ```yaml
 dependencies:
-  flexi_kline: ^2.8.0
+  flexi_kline: ^2.9.0
 ```
 
 然后运行：

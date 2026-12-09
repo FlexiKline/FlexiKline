@@ -12,9 +12,9 @@ dependencies:
   flutter:
     sdk: flutter
 
-  flexi_kline: ^2.5.6
-  flexi_painting: ^0.2.0
-  flexi_kline_draw_tools: ^2.0.1
+  flexi_kline: ^2.9.0
+  flexi_painting: ^0.3.0
+  flexi_kline_draw_tools: ^2.9.0
   flexi_kline_indicators: ^2.9.0
   flexi_formatter: ^2.0.1
   get_it: ^9.3.0

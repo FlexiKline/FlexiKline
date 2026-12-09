@@ -22,7 +22,7 @@
 | 能力 | API | 说明 |
 | --- | --- | --- |
 | 异形边框 | `BubbleBorder`、`GradientRoundedRectangleBorder` | 箭头可在任意一边的气泡、渐变边框的圆角矩形。二者都是 `ShapeBorder`，可用于 `ShapeDecoration`、`ClipPath`、`Material`。 |
-| 画布标签 | `LabelPainter`、`LabelStyle` | 带内边距与背景的文字。只在 key 或排版样式变化时重新排版；按锚点与对齐方式摆放，可限定在区域内；`paintAround` 放不下时翻到目标另一侧。 |
+| 画布标签 | `LabelPainter`、`LabelStyle` | 带内边距与背景的文字。只在 key 或排版样式变化时重新排版；按锚点与对齐方式摆放，可限定在区域内；`AroundLabelPainter` 按侧取样式，放不下时翻到目标另一侧。 |
 | 行内图片 | `RawImageSpan` | 把已解码的 `ui.Image` 排进标签文字行内，按 `filterQuality` 采样（默认 `low`）。 |
 | 图片与提示框 | `ImagePainter`、`TooltipPainter` | 缓存与摆放方式同标签；tooltip 行内按 `MainAxisAlignment` 风格对齐，`spacing` 保底为两列最小间距。 |
 | 代码绘制的图标 | `IconShape`、`ShapeIcon`、`ShapeImage`、`ShapeImageProvider` | 图形描述一次，可作矢量 Widget（与 `Icon` 一样取 `IconTheme` 默认值）、画布标签里的行内缓存位图，或用在只接受 `ImageProvider` 的地方。`TriangleShape`、`ChevronShape`、`StarShape` 等内置图形可选传圆角、线宽等细节参数。 |
@@ -37,21 +37,22 @@
 
 ```yaml
 dependencies:
-  flexi_painting: ^0.2.0
+  flexi_painting: ^0.3.0
 ```
 
 ```dart
-final label = LabelPainter(); // 跨帧复用，随持有者一起 dispose
+final label = LabelPainter(
+  style: () => const LabelStyle(
+    text: TextStyle(color: Color(0xFF000000), fontSize: 12),
+    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: ShapeDecoration(color: Color(0xFFFFC107), shape: BubbleBorder()),
+  ),
+); // 跨帧复用，随持有者一起 dispose
 
 label.paint(
   canvas,
   price, // key 必须唯一决定文本，命中缓存时不调用 build
   build: () => price.toStringAsFixed(2),
-  style: const LabelStyle(
-    text: TextStyle(color: Color(0xFF000000), fontSize: 12),
-    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: ShapeDecoration(color: Color(0xFFFFC107), shape: BubbleBorder()),
-  ),
   anchor: Offset(dx, dy),
   align: Alignment.bottomCenter,
   bounds: Offset.zero & size,
@@ -71,7 +72,6 @@ label.paint(
   canvas,
   (price, color), // 颜色也决定内容，要放进 key
   build: () => TextSpan(children: [TextSpan(text: '$price '), arrowImage.span(color)]),
-  style: style,
   anchor: anchor,
 );
 ```
