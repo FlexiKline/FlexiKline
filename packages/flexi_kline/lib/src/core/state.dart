@@ -132,8 +132,7 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
   /// 展开进度, 1 为终态。绘制层读取它并传给 `doPaintChart`。
   double _revealProgress = 1;
 
-  /// 当前展开进度, 1 为终态。
-  @visibleForTesting
+  @override
   double get revealProgress => _revealProgress;
 
   Ticker? _revealTicker;

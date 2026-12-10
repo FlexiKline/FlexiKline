@@ -47,6 +47,9 @@ abstract class IndicatorObject<T extends Indicator>
   /// 当前绘制偏移。
   double get paintDxOffset => context.paintDxOffset;
 
+  /// 展开动画是否进行中, 见 [PaintContext.revealProgress]。
+  bool get isRevealing => context.revealProgress < 1;
+
   /// 最新蜡烛是否在最新价标签区左侧可见; 为 false 时蜡烛画的是最后价。
   bool get isLatestCandleInView => paintDxOffset + context.latestPriceLabelWidth < 0;
 

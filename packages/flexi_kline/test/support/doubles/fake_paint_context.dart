@@ -59,6 +59,10 @@ class FakePaintContext implements PaintContext {
   @override
   bool isCrossing = false;
 
+  /// 由测试驱动的展开进度；默认 1（不在展开中）。
+  @override
+  double revealProgress = 1;
+
   /// 由测试驱动的 TickerMode 策略；默认 [TickerModeData.fallback]（enabled 且不强制出帧），
   /// 验证动画冻结或 forceFrames 透传的测试自行改写 `value`。
   @override

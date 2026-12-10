@@ -306,6 +306,34 @@ void main() {
       expect(candle.handleTap(hit.center), isFalse);
     });
 
+    testWidgets('展开中不画最新价与最后价, 也不留下命中区', (tester) async {
+      const otherSpec = KlineSpec(symbol: 'CANDLE-LABEL-OTHER', interval: FlexiTimeInterval(1, TimeUnit.minute));
+      final candle = await mount(tester, _StyledCandle()) as _StyledObject;
+      chart.settingConfig = const SettingConfig(
+        reveal: RevealConfig(enabled: true, trigger: RevealTrigger.specFirstLoad),
+      );
+
+      await paint(tester);
+      expect(candle.isRevealing, isTrue, reason: '前提: 首次加载展开');
+      expect(candle.latestCalls, 0, reason: '展开中不画最新价');
+
+      await tester.pumpAndSettle();
+      await paint(tester);
+      await paint(tester);
+      expect(candle.latestCalls, greaterThan(0), reason: '展开结束后画最新价');
+      final hit = candle.offViewPriceLabelRect!;
+
+      chart
+        ..switchKlineData(otherSpec)
+        ..replaceKlineData(otherSpec, _alternating())
+        ..flushPendingKlineData();
+      await paint(tester);
+      expect(candle.isRevealing, isTrue, reason: '前提: 新 spec 首次加载展开');
+      expect(candle.offViewPriceLabelRect, isNull);
+      expect(candle.handleTap(hit.center), isFalse);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('handleTap: 命中标签回到初始位置, 标签外不消费', (tester) async {
       final candle = await mount(tester, _Candle());
       await paint(tester);

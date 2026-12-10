@@ -100,6 +100,11 @@ abstract interface class PaintRuntimeScope {
   /// 是否正在绘制 cross。
   bool get isCrossing;
 
+  /// 展开进度, 取值 [0, 1], 1 为终态。
+  ///
+  /// 小于 1 时展开进行中: 指标图经 `paintReveal` 截断绘制, 其余内容(overlay、tips 等)是否绘制由指标自行决定。
+  double get revealProgress;
+
   /// Widget 层 `TickerMode` 的当前策略; `enabled` 为 false 表示图表此刻不可见。
   ///
   /// **只读。** 由 view 层从 `TickerMode.getValuesNotifier(context)` 原样中继而来 —— 图表

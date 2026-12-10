@@ -19,6 +19,8 @@
 * Add `FlexiKlineController.tooltipRect`, the bounds of the cross tooltip card in canvas coordinates, or null while no tooltip is shown.
 * Fix taps on the cross tooltip card falling through to the indicators and draw objects under it: a tap on the card is now consumed, and the cross line stays unless a row's `onTap` calls `requestCancelCross`.
 * Fix the tooltip side and the high/low price mark direction when the main pane has `padding.left`: they now compare with the chart area's center.
+* Add `PaintContext.revealProgress` and `PaintObject.isRevealing`, so an indicator can decide what to paint outside `paintReveal` (overlay, tips) while the reveal runs.
+* Skip the latest price line, the last price mark and the date mark of the candle indicator until the reveal ends.
 
 ## 2.8.5
 * Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.

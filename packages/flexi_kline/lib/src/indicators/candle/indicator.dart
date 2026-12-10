@@ -412,6 +412,11 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
 
   @override
   void paintOverlay(Canvas canvas, Size size) {
+    // 展开中最新蜡烛还没画出来, 最新价线与日期气泡都不画; 最后价的命中区随之清掉。
+    if (isRevealing) {
+      _offViewPriceLabelRect = null;
+      return;
+    }
     // 绘制最新价刻度线与价钱标记
     paintLatestPriceMarkers(canvas, size);
     // 日期气泡压在最新价线之上
@@ -439,16 +444,6 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
       precision: klineData.precision,
       yAxisSide: offset.dx <= chartRect.center.dx ? AxisDirection.left : AxisDirection.right,
     );
-  }
-
-  @override
-  Size? paintTips(
-    Canvas canvas, {
-    FlexiCandleModel? model,
-    Offset? offset,
-    Rect? tipsRect,
-  }) {
-    return null;
   }
 
   /// 格式化 Y 轴价格刻度值。

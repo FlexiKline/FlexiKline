@@ -48,6 +48,26 @@ class _RangePaintObject extends ExternalPaintObject<_RangeIndicator> {
   }
 }
 
+/// 记录 `paintOverlay` 时读到的 `isRevealing`。
+class _OverlayIndicator extends ExternalIndicator {
+  _OverlayIndicator(String key) : super(key: ExternalIndicatorKey(key), height: 80, padding: EdgeInsets.zero);
+
+  final List<bool> revealing = [];
+
+  @override
+  _OverlayPaintObject createPaintObject() => _OverlayPaintObject();
+}
+
+class _OverlayPaintObject extends ExternalPaintObject<_OverlayIndicator> {
+  @override
+  void paint(Canvas canvas, Size size, {required int start, required int end}) {}
+
+  @override
+  void paintOverlay(Canvas canvas, Size size) {
+    indicator.revealing.add(isRevealing);
+  }
+}
+
 const _hidden = TickerModeData(enabled: false, forceFrames: false);
 
 void main() {
@@ -300,6 +320,33 @@ void main() {
       await tester.pumpAndSettle();
       await paintFrame(tester, scene.controller);
       expect(sub.ranges.last, full, reason: '展开结束后副区按完整区间绘制');
+    });
+  });
+
+  group('overlay', () {
+    testWidgets('主区与副区绘制时 isRevealing 在展开中为 true, 结束后为 false', (tester) async {
+      final main = _OverlayIndicator('overlay-main');
+      final sub = _OverlayIndicator('overlay-sub');
+      final scene = ControllerScenario();
+      addTearDown(scene.dispose);
+      await scene.initWithData(
+        _spec,
+        genFlatCandleList(),
+        canvasWidth: 400,
+        mainIndicators: [main],
+        subIndicators: [sub],
+      );
+      scene.controller.flushPendingKlineData();
+      scene.controller.settingConfig = enabled;
+
+      await paintFrame(tester, scene.controller);
+      expect(main.revealing.last, isTrue, reason: '首帧进度为 0');
+      expect(sub.revealing.last, isTrue);
+
+      await tester.pumpAndSettle();
+      await paintFrame(tester, scene.controller);
+      expect(main.revealing.last, isFalse, reason: '展开结束');
+      expect(sub.revealing.last, isFalse);
     });
   });
 
