@@ -77,6 +77,19 @@ void main() {
     });
   });
 
+  group('shape', () {
+    test('只换 shape 时 compareTo 为 paint, 并参与相等比较', () {
+      const circle = CircleBorder();
+      final plain = RawImageSpan(img1, const Size(10, 10));
+      final round = RawImageSpan(img1, const Size(10, 10), shape: circle);
+      expect(plain.compareTo(round), RenderComparison.paint);
+      expect(round.compareTo(RawImageSpan(img1, const Size(10, 10), shape: circle)), RenderComparison.identical);
+      expect(round, RawImageSpan(img1, const Size(10, 10), shape: circle));
+      expect(round.hashCode, RawImageSpan(img1, const Size(10, 10), shape: circle).hashCode);
+      expect(round, isNot(plain));
+    });
+  });
+
   group('compareTo', () {
     test('同实例 identical', () {
       final span = RawImageSpan(img1, const Size(10, 10));

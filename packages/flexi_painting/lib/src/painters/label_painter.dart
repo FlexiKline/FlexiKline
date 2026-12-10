@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 
 import '../borders/anchored_border.dart';
+import '../borders/shape_clip.dart';
 import '../foundation/paint_resource.dart';
 import '../geometry/placement.dart';
 import '../images/raw_image_span.dart';
@@ -154,16 +155,34 @@ final class LabelPainter implements PaintResource {
       if (index >= boxes.length) return false;
       final box = boxes[index++];
       if (span is RawImageSpan) {
-        final image = span.image;
-        canvas.drawImageRect(
-          image,
-          Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
-          box.toRect().shift(origin),
-          _imagePaint..filterQuality = span.filterQuality,
-        );
+        final rect = box.toRect().shift(origin);
+        final shape = span.shape;
+        if (shape == null) {
+          _drawImage(canvas, span, rect);
+        } else {
+          canvas.save();
+          // finally 保证裁切或绘制抛异常时 save 栈仍平衡, 不把裁切泄漏给后续绘制。
+          try {
+            clipShape(canvas, shape, rect);
+            _drawImage(canvas, span, rect);
+          } finally {
+            canvas.restore();
+          }
+          shape.paint(canvas, rect);
+        }
       }
       return true;
     });
+  }
+
+  void _drawImage(Canvas canvas, RawImageSpan span, Rect rect) {
+    final image = span.image;
+    canvas.drawImageRect(
+      image,
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      rect,
+      _imagePaint..filterQuality = span.filterQuality,
+    );
   }
 
   /// 样式过期, 下次绘制重新取值; 同时丢弃排版缓存与装饰的 BoxPainter。

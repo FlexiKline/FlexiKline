@@ -15,6 +15,8 @@
 * Add `TextLayoutCache.debugThrashCount` and a one-time debug warning when a pool keeps laying out text it just evicted, which means its `capacity` is smaller than the keys drawn per frame.
 * Add `smoothness` to `LineStyle` and `AreaStyle`: above 0, lines and area edges become a curve through every point that never goes past the y range of neighboring points, with flat tangents at peaks and troughs; 0 keeps the polyline, and `paintPolygon` is not affected.
 * Add `SmoothCurve` to build, flatten and sample that curve, and to find where two curves drawn on the same x points cross.
+* Add `RawImageSpan.shape` to clip an inline image to a shape and paint its border, such as a round avatar with a ring; `CircleBorder` clips with `clipRRect` in `ImagePainter` as well.
+* Add `ProviderImage` to resolve any `ImageProvider` into a `ui.Image` for `ImagePainter` and `RawImageSpan`: it calls `onChange` when an image arrives asynchronously, keeps failures without retrying until `reset`, and releases the least recently used image beyond `capacity`.
 
 ## 0.2.0
 * Change `TooltipPainter.paint` under `alignment: MainAxisAlignment.spaceEvenly` to size the card like `spaceAround` and align labels right and values left toward the gap, splitting any extra width between both sides; it used to fall back to `spaceBetween` (Breaking Changes).

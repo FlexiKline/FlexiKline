@@ -554,6 +554,58 @@ void main() {
       image.dispose();
     });
 
+    test('RawImageSpan 带 shape: 裁成圆形再画边框, 裁切不泄漏给后续绘制', () {
+      final image = solidImage(4, 4);
+      const ring = CircleBorder(side: BorderSide(color: Color(0xFFFFFFFF), width: 2));
+      label.paintWith(
+        canvas,
+        'img-circle',
+        style,
+        build: () => RawImageSpan(image, const Size(12, 12), shape: ring),
+        anchor: Offset.zero,
+      );
+      expect(calls(), [#drawRRect, #drawParagraph, #save, #clipRRect, #drawImageRect, #restore, #drawCircle]);
+      final dst = canvas.imageDstRects.single;
+      final clip = canvas.invocations.firstWhere((i) => i.memberName == #clipRRect).positionalArguments[0] as RRect;
+      // 正圆内轮廓: 边框整线宽内收。
+      expect(clip.outerRect, Rect.fromCircle(center: dst.center, radius: 6 - 2));
+      expect(clip.tlRadiusX, 4);
+      image.dispose();
+    });
+
+    test('RawImageSpan 带其他 shape: 按内轮廓 clipPath', () {
+      final image = solidImage(4, 4);
+      const star = StarBorder(side: BorderSide(color: Color(0xFFFFFFFF), width: 2));
+      label.paintWith(
+        canvas,
+        'img-star',
+        style,
+        build: () => RawImageSpan(image, const Size(12, 12), shape: star),
+        anchor: Offset.zero,
+      );
+      final sequence = calls();
+      final clipAt = sequence.indexOf(#clipPath);
+      expect(sequence.sublist(clipAt - 1, clipAt + 3), [#save, #clipPath, #drawImageRect, #restore]);
+      final dst = canvas.imageDstRects.single;
+      final clip = canvas.invocations[clipAt].positionalArguments[0] as Path;
+      expect(clip.getBounds(), star.getInnerPath(dst).getBounds());
+      image.dispose();
+    });
+
+    test('RawImageSpan 没有 shape 时不 save, 不裁切', () {
+      final image = solidImage(4, 4);
+      label.paintWith(
+        canvas,
+        'img-plain',
+        style,
+        build: () => RawImageSpan(image, const Size(12, 12)),
+        anchor: Offset.zero,
+      );
+      expect(calls(), isNot(contains(#save)));
+      expect(calls(), isNot(contains(#clipRRect)));
+      image.dispose();
+    });
+
     test('截断掉 RawImageSpan 后占位框少于 span: 不越界, 只画剩下的', () {
       final image = solidImage(4, 4);
       const size = Size(10, 10);

@@ -32,6 +32,7 @@ export 'src/icons/icon_shapes.dart';
 export 'src/icons/shape_icon.dart';
 export 'src/icons/shape_image.dart';
 export 'src/icons/shape_image_provider.dart';
+export 'src/images/provider_image.dart';
 export 'src/images/raw_image_span.dart';
 export 'src/painters/area_painter.dart';
 export 'src/painters/around_label_painter.dart';

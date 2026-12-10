@@ -26,6 +26,7 @@ final class RawImageSpan extends PlaceholderSpan {
     super.alignment = ui.PlaceholderAlignment.middle,
     super.baseline,
     this.filterQuality = FilterQuality.low,
+    this.shape,
   });
 
   final ui.Image image;
@@ -34,6 +35,10 @@ final class RawImageSpan extends PlaceholderSpan {
   /// [image] 缩放到 [size] 时的采样质量。默认 low 适合 ShapeImage 这类按 2～4 倍栅格化的位图;
   /// 缩小超过约 4 倍(如大图 logo)时用 medium, 否则会有锯齿和闪烁。
   final FilterQuality filterQuality;
+
+  /// 图片的形状: 按内轮廓裁切图片, 再画它的边框(如 `CircleBorder(side: ...)` 画圆形头像与描边圈);
+  /// null 时画满占位框, 不裁切。
+  final ShapeBorder? shape;
 
   @override
   void build(
@@ -70,7 +75,7 @@ final class RawImageSpan extends PlaceholderSpan {
     return localOffset == 0 ? PlaceholderSpan.placeholderCodeUnit : null;
   }
 
-  /// 图片换了实例或尺寸、对齐变化都要重排: 占位框尺寸与位置由它们决定; 只换采样质量时只需重画。
+  /// 图片换了实例或尺寸、对齐变化都要重排: 占位框尺寸与位置由它们决定; 只换采样质量或形状时只需重画。
   @override
   RenderComparison compareTo(InlineSpan other) {
     if (identical(this, other)) return RenderComparison.identical;
@@ -81,7 +86,9 @@ final class RawImageSpan extends PlaceholderSpan {
         baseline != other.baseline) {
       return RenderComparison.layout;
     }
-    return filterQuality == other.filterQuality ? RenderComparison.identical : RenderComparison.paint;
+    return filterQuality == other.filterQuality && shape == other.shape
+        ? RenderComparison.identical
+        : RenderComparison.paint;
   }
 
   /// PlaceholderSpan 的默认实现是 `assert(false, ...)`, 而 `TextPainter.text` setter 会递归校验,
@@ -97,8 +104,9 @@ final class RawImageSpan extends PlaceholderSpan {
           size == other.size &&
           alignment == other.alignment &&
           baseline == other.baseline &&
-          filterQuality == other.filterQuality;
+          filterQuality == other.filterQuality &&
+          shape == other.shape;
 
   @override
-  int get hashCode => Object.hash(identityHashCode(image), size, alignment, baseline, filterQuality);
+  int get hashCode => Object.hash(identityHashCode(image), size, alignment, baseline, filterQuality, shape);
 }
