@@ -248,5 +248,28 @@ void main() {
       expect(d.indexAtOrBefore(101), isNull);
       expect(data([]).indexAtOrBefore(80), isNull);
     });
+
+    test('indexContaining 把最新一根周期内的时刻归属到最新一根, 其余同 indexAtOrBefore', () {
+      const minute = 60000;
+      final d = KlineData(const KlineSpec(symbol: 'T', interval: FlexiTimeInterval(1, TimeUnit.minute)))
+        ..replace([_candle(0), _candle(2 * minute), _candle(3 * minute)], slotCount: 0);
+      addTearDown(d.dispose);
+
+      expect(d.indexContaining(-1), isNull, reason: '早于首根');
+      expect(d.indexContaining(0), 0);
+      expect(d.indexContaining(minute), 0, reason: '缺口内归前一根');
+      expect(d.indexContaining(3 * minute), 2);
+      expect(d.indexContaining(4 * minute - 1), 2, reason: '最新一根周期内');
+      expect(d.indexContaining(4 * minute), isNull, reason: '超出最新一根周期');
+    });
+
+    test('indexContaining 空数据返回 null; 周期无效时等同 indexAtOrBefore', () {
+      expect(data([]).indexContaining(0), isNull);
+
+      final d = data([50, 80, 100]);
+      expect(d.indexContaining(90), 1);
+      expect(d.indexContaining(100), 2);
+      expect(d.indexContaining(101), isNull);
+    });
   });
 }

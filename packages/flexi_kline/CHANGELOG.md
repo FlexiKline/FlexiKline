@@ -12,6 +12,7 @@
 * Add the `MinMaxAccumulate` extension on `MinMax?`: `include` and `includeAll` fold values into one `MinMax`, allocating only for the first value.
 * Add `ITimeInterval.key` to tell apart intervals of the same duration: `FlexiTimeInterval` takes an optional `key` (default `debugLabel`) and compares by it, `KlineSpec` matches intervals by it, and `isSameAs` still compares durations (Breaking Changes).
 * Change `CandleIndicator.intervalChartTypes` to `Map<String, FlexiChartType>` keyed by `ITimeInterval.key`; remove `ITimeIntervalConverter` and `IntervalChartTypesConverter`, so the list format saved by earlier versions no longer loads (Breaking Changes).
+* Add `KlineData.indexContaining` to find the candle containing a timestamp: the latest candle covers `[ts, ts + interval)`, so live events after its open still resolve, unlike `indexAtOrBefore`.
 
 ## 2.8.5
 * Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.

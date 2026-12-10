@@ -40,6 +40,16 @@ mixin CandleListData on BaseData {
     return _list[i].ts == ts ? i : i - 1;
   }
 
+  /// 包含 [ts] 的蜡烛下标: 最新一根按 `[ts, ts + 周期)` 判定, 其余同 [indexAtOrBefore]; 不在已加载范围内返回 null.
+  ///
+  /// 用于把实时事件(如成交)归属到正在形成的最新一根; 周期无效时等同 [indexAtOrBefore].
+  int? indexContaining(int ts) {
+    if (isEmpty) return null;
+    final last = _list.last.ts;
+    if (ts <= last || !spec.interval.isValid) return indexAtOrBefore(ts);
+    return ts < last + spec.interval.milliseconds ? length - 1 : null;
+  }
+
   @override
   void initData() {
     super.initData();
