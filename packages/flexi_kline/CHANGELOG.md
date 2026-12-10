@@ -14,6 +14,11 @@
 * Change `CandleIndicator.intervalChartTypes` to `Map<String, FlexiChartType>` keyed by `ITimeInterval.key`; remove `ITimeIntervalConverter` and `IntervalChartTypesConverter`, so the list format saved by earlier versions no longer loads (Breaking Changes).
 * Add `LineConfig.smoothness` and pass it through `toLineStyle`, clamped to [0, 1], so lines built from a `LineConfig` can be drawn as curves; the default 0 keeps polylines.
 * Add `KlineData.indexContaining` to find the candle containing a timestamp: the latest candle covers `[ts, ts + interval)`, so live events after its open still resolve, unlike `indexAtOrBefore`.
+* Add `TooltipConfig.avoidYAxisTicks` (default `true`) so the cross tooltip on the `yAxisSide` measures its `margin` from the tick column; the default tooltip `margin.left` and `margin.right` become 16, from 15 and 65 (Breaking Changes).
+* Change the cross layer order to, bottom up: cross line, tips, indicators' cross content, with the main pane's cross content (such as price labels) above the tooltip.
+* Add `FlexiKlineController.tooltipRect`, the bounds of the cross tooltip card in canvas coordinates, or null while no tooltip is shown.
+* Fix taps on the cross tooltip card falling through to the indicators and draw objects under it: a tap on the card is now consumed, and the cross line stays unless a row's `onTap` calls `requestCancelCross`.
+* Fix the tooltip side and the high/low price mark direction when the main pane has `padding.left`: they now compare with the chart area's center.
 
 ## 2.8.5
 * Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.

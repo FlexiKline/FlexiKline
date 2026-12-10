@@ -432,12 +432,12 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
 
   @override
   void paintCross(Canvas canvas, Offset offset, {FlexiCandleModel? model}) {
-    // 绘制Cross Y轴价钱刻度
+    // 刻度标签与 Tooltip 总在相反两侧: 十字点在图表区中线哪一侧, 标签就贴哪一侧。
     paintYAxisTicksOnCross(
       canvas,
       offset,
       precision: klineData.precision,
-      yAxisSide: indicator.yAxisSide,
+      yAxisSide: offset.dx <= chartRect.center.dx ? AxisDirection.left : AxisDirection.right,
     );
   }
 
@@ -522,7 +522,7 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     double val,
     MarkConfig markConfig,
   ) {
-    final flag = offset.dx > chartRectWidthHalf ? -1 : 1;
+    final flag = offset.dx > chartRect.center.dx ? -1 : 1;
     final lineEnd = Offset(
       offset.dx + markConfig.lineLength * flag,
       offset.dy,

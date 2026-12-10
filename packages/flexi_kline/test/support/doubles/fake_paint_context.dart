@@ -55,7 +55,7 @@ class FakePaintContext implements PaintContext {
   @override
   double get paintDxOffset => 0;
 
-  /// 由测试驱动的 cross 态；决定 tips 走 `doPaintChart` 还是 `doPaintCross` 分支。
+  /// 由测试驱动的 cross 态；cross 态下 tips 由 cross 层绘制，`doPaintChart` 跳过。
   @override
   bool isCrossing = false;
 

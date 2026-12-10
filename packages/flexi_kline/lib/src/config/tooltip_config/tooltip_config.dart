@@ -33,6 +33,7 @@ class TooltipConfig {
     /// tooltip 区域设置
     required this.margin,
     required this.padding,
+    this.avoidYAxisTicks = true,
     this.spacing = 8,
     this.alignment = MainAxisAlignment.spaceBetween,
     this.hitTestMargin = 2,
@@ -54,6 +55,11 @@ class TooltipConfig {
   /// tooltip 区域设置
   final EdgeInsets margin;
   final EdgeInsets padding;
+
+  /// Tooltip 落在 Y 轴刻度一侧(`yAxisSide`)时, 该侧 [margin] 是否从刻度列内缘算起; 刻度不显示时不生效。
+  ///
+  /// 刻度列宽取缩放滑竿热区 `chartZoomSlideBarRect`, 启用 `GestureConfig.useCustomZoomRect` 时自定义热区须落在刻度一侧。
+  final bool avoidYAxisTicks;
 
   /// tooltip 两列之间的最小间距; 行内实际间距由 [alignment] 分配余量后决定, 只会更大
   final double spacing;

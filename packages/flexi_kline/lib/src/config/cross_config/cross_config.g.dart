@@ -185,7 +185,7 @@ CrossConfig _$CrossConfigFromJson(Map<String, dynamic> json) => CrossConfig(
   tooltipConfig: json['tooltipConfig'] == null
       ? const TooltipConfig(
           show: true,
-          margin: EdgeInsets.only(left: 15, right: 65, top: 10),
+          margin: EdgeInsets.only(left: 16, right: 16, top: 10),
           padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           borderRadius: BorderRadius.all(Radius.circular(8)),
           style: TextStyle(

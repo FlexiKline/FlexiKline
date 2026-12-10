@@ -13,6 +13,8 @@ abstract class _$TooltipConfigCWProxy {
 
   TooltipConfig padding(EdgeInsets padding);
 
+  TooltipConfig avoidYAxisTicks(bool avoidYAxisTicks);
+
   TooltipConfig spacing(double spacing);
 
   TooltipConfig alignment(MainAxisAlignment alignment);
@@ -44,6 +46,7 @@ abstract class _$TooltipConfigCWProxy {
     bool show,
     EdgeInsets margin,
     EdgeInsets padding,
+    bool avoidYAxisTicks,
     double spacing,
     MainAxisAlignment alignment,
     double hitTestMargin,
@@ -72,6 +75,10 @@ class _$TooltipConfigCWProxyImpl implements _$TooltipConfigCWProxy {
 
   @override
   TooltipConfig padding(EdgeInsets padding) => call(padding: padding);
+
+  @override
+  TooltipConfig avoidYAxisTicks(bool avoidYAxisTicks) =>
+      call(avoidYAxisTicks: avoidYAxisTicks);
 
   @override
   TooltipConfig spacing(double spacing) => call(spacing: spacing);
@@ -120,6 +127,7 @@ class _$TooltipConfigCWProxyImpl implements _$TooltipConfigCWProxy {
     Object? show = const $CopyWithPlaceholder(),
     Object? margin = const $CopyWithPlaceholder(),
     Object? padding = const $CopyWithPlaceholder(),
+    Object? avoidYAxisTicks = const $CopyWithPlaceholder(),
     Object? spacing = const $CopyWithPlaceholder(),
     Object? alignment = const $CopyWithPlaceholder(),
     Object? hitTestMargin = const $CopyWithPlaceholder(),
@@ -144,6 +152,12 @@ class _$TooltipConfigCWProxyImpl implements _$TooltipConfigCWProxy {
           ? _value.padding
           // ignore: cast_nullable_to_non_nullable
           : padding as EdgeInsets,
+      avoidYAxisTicks:
+          avoidYAxisTicks == const $CopyWithPlaceholder() ||
+              avoidYAxisTicks == null
+          ? _value.avoidYAxisTicks
+          // ignore: cast_nullable_to_non_nullable
+          : avoidYAxisTicks as bool,
       spacing: spacing == const $CopyWithPlaceholder() || spacing == null
           ? _value.spacing
           // ignore: cast_nullable_to_non_nullable
@@ -209,6 +223,7 @@ TooltipConfig _$TooltipConfigFromJson(Map<String, dynamic> json) =>
       padding: const EdgeInsetsConverter().fromJson(
         json['padding'] as Map<String, dynamic>,
       ),
+      avoidYAxisTicks: json['avoidYAxisTicks'] as bool? ?? true,
       spacing: (json['spacing'] as num?)?.toDouble() ?? 8,
       alignment: json['alignment'] == null
           ? MainAxisAlignment.spaceBetween
@@ -253,6 +268,7 @@ Map<String, dynamic> _$TooltipConfigToJson(
   'show': instance.show,
   'margin': const EdgeInsetsConverter().toJson(instance.margin),
   'padding': const EdgeInsetsConverter().toJson(instance.padding),
+  'avoidYAxisTicks': instance.avoidYAxisTicks,
   'spacing': instance.spacing,
   'alignment': const MainAxisAlignmentConverter().toJson(instance.alignment),
   'hitTestMargin': instance.hitTestMargin,

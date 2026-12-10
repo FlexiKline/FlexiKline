@@ -201,8 +201,6 @@ mixin PaintObjectBoundingMixin<T extends Indicator<IIndicatorKey>> on IndicatorO
     );
   }
 
-  double get chartRectWidthHalf => chartRect.width / 2;
-
   double clampDxInChart(double dx) => dx.clamp(
     chartRect.left,
     math.max(chartRect.left, chartRect.right),

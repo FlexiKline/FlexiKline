@@ -130,17 +130,6 @@ extension PaintDelegateExt<T extends Indicator> on PaintObject<T> {
     paintOverlay(canvas, size);
   }
 
-  void doPaintCross(Canvas canvas, Offset offset, {FlexiCandleModel? model}) {
-    paintCross(canvas, offset, model: model);
-
-    paintTips(
-      canvas,
-      offset: offset,
-      model: model,
-      tipsRect: drawableRect,
-    );
-  }
-
   void doDidUpdateIndicator(T newIndicator) {
     final T oldIndicator = indicator;
     _indicator = newIndicator;
@@ -440,24 +429,6 @@ extension MainPaintDelegateExt<T extends MainPaintObjectIndicator> on MainPaintO
   void doPaintOverlay(Canvas canvas, Size size) {
     for (final object in paintableChildren) {
       object.paintOverlay(canvas, size);
-    }
-  }
-
-  void doPaintCross(Canvas canvas, Offset offset, {FlexiCandleModel? model}) {
-    if (isFirstDrawTipsArea) {
-      if (context.isCrossing) {
-        doPaintTips(canvas, offset: offset, model: model);
-      }
-      for (final object in paintableChildren) {
-        object.paintCross(canvas, offset, model: model);
-      }
-    } else {
-      for (final object in paintableChildren) {
-        object.paintCross(canvas, offset, model: model);
-      }
-      if (context.isCrossing) {
-        doPaintTips(canvas, offset: offset, model: model);
-      }
     }
   }
 

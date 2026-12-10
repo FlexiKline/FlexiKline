@@ -76,11 +76,15 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
     } else {
       _crossOffsetNotifier.value = null;
       _tooltipStableContentWidth = null;
+      _clearTooltipHitTestData();
     }
-    _clearTooltipHitTestData();
   }
 
   final List<_TooltipTapTarget> _tooltipTapTargets = [];
+
+  /// 最近一次绘制的 Tooltip 卡片外框(画布坐标), 与屏幕所见一致, 点击命中按它判定; 十字线关闭或 Tooltip 未显示时为 null。
+  Rect? get tooltipRect => _tooltipRect;
+  Rect? _tooltipRect;
 
   late final _tooltip = own(TooltipPainter(style: _tooltipStyle));
 
@@ -100,6 +104,7 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
 
   void _clearTooltipHitTestData() {
     _tooltipTapTargets.clear();
+    _tooltipRect = null;
   }
 
   /// 矫正Cross
@@ -197,15 +202,33 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
       }
     }
 
-    for (final paintObject in subPaintObjects) {
-      paintObject.doPaintCross(canvas, offset, model: model);
-    }
-    final tipsAreaHeight = mainPaintObject.tipsAreaHeight;
-    mainPaintObject.doPaintCross(canvas, offset, model: model);
-    repaintChartIfTipsAreaChanged(tipsAreaHeight);
-
+    // 绘制顺序即层级, 自下而上:
+    // 1. 十字线
     _paintCrossLine(canvas, offset);
+
+    // 2. 副区 Tips 与十字线内容
+    for (final paintObject in subPaintObjects) {
+      paintObject.paintTips(
+        canvas,
+        offset: offset,
+        model: model,
+        tipsRect: paintObject.drawableRect,
+      );
+      paintObject.paintCross(canvas, offset, model: model);
+    }
+
+    // 3. 主区 Tips: 先定本帧 Tips 区高度, Tooltip 与指标的 chartRect 依赖它
+    final oldTipsAreaHeight = mainPaintObject.tipsAreaHeight;
+    mainPaintObject.doPaintTips(canvas, offset: offset, model: model);
+    repaintChartIfTipsAreaChanged(oldTipsAreaHeight);
+
+    // 4. Tooltip
     _paintTooltip(canvas, offset, model: model);
+
+    // 5. 主区指标的十字线内容(价格标签等), 压在 Tooltip 之上
+    for (final object in mainPaintObject.paintableChildren) {
+      object.paintCross(canvas, offset, model: model);
+    }
   }
 
   late final _crosshair = own(
@@ -250,9 +273,20 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
     /// 开始绘制
     final double top = tooltipConfig.margin.top + mainPadding.top;
 
-    final drawOnLeft = offset.dx > mainChartWidthHalf;
+    // offset 是画布坐标, chartRect 左侧可能有 padding, 须与图表区中线比。
+    final drawOnLeft = offset.dx > mainChartRect.center.dx;
+    // 缩放滑竿热区宽即刻度列宽。
+    final ticksWidth = tooltipConfig.avoidYAxisTicks && settingConfig.showYAxisTick ? chartZoomSlideBarRect.width : 0.0;
+    final yAxisSide = mainPaintObject.yAxisSide;
+    // 左侧刻度落在 padding.left 留白内, 取留白与刻度列中更宽的一个; 右侧刻度贴 chartRect 右缘。
+    final leftEdge = ticksWidth > 0 && yAxisSide == AxisDirection.left
+        ? math.max(mainChartRect.left, mainRect.left + ticksWidth)
+        : mainRect.left;
+    final rightEdge = ticksWidth > 0 && yAxisSide == AxisDirection.right
+        ? mainChartRect.right - ticksWidth
+        : mainRect.right;
     final tooltipOffset = Offset(
-      drawOnLeft ? mainRect.left + tooltipConfig.margin.left : mainRect.right - tooltipConfig.margin.right,
+      drawOnLeft ? leftEdge + tooltipConfig.margin.left : rightEdge - tooltipConfig.margin.right,
       top,
     );
 
@@ -274,6 +308,7 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
       minContentWidth: _tooltipStableContentWidth,
       maxContentWidth: maxContentWidth,
     );
+    _tooltipRect = card.bounds;
     for (int index = 0; index < list.length; index++) {
       final onTap = list[index].onTap;
       if (onTap == null) continue;
@@ -373,17 +408,24 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
     return super.onTap(position);
   }
 
+  /// 点在 Tooltip 卡片上: 命中带回调的行时执行回调, 点击一律吞掉, 不穿透到被卡片盖住的指标与画线。
+  ///
+  /// 不改变十字线状态; 需要关闭时由行的回调自行调用 [requestCancelCross]。
   bool _handleTooltipTap(Offset position) {
-    if (!isCrossing) return false;
+    final rect = _tooltipRect;
+    if (!isCrossing || rect == null) return false;
+
+    // 行的命中区左右各外扩 hitTestMargin, 越出卡片; 卡片同样外扩, 才不会先把这段排除掉。
     final hitTestMargin = crossConfig.tooltipConfig.hitTestMargin;
+    if (!rect.inflate(hitTestMargin).contains(position)) return false;
+
     for (final target in _tooltipTapTargets.reversed) {
-      final bounds = hitTestMargin > 0 ? target.bounds.inflate(hitTestMargin) : target.bounds;
-      if (bounds.contains(position)) {
+      if (target.bounds.inflate(hitTestMargin).contains(position)) {
         target.onTap();
-        return true;
+        break;
       }
     }
-    return false;
+    return true;
   }
 }
 

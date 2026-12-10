@@ -84,7 +84,7 @@ class _Scene {
   void paintFrame() {
     final canvas = Canvas(PictureRecorder());
     if (context.isCrossing) {
-      main.doPaintCross(canvas, Offset.zero);
+      main.doPaintTips(canvas, offset: Offset.zero);
     } else {
       main.doPaintChart(canvas, main.size);
     }
@@ -242,7 +242,7 @@ void main() {
       scene.context.isCrossing = true;
 
       scene.paintFrame();
-      expect(scene.tipsAreaBottom, scene.expected(2), reason: 'doPaintCross 共用 doPaintTips');
+      expect(scene.tipsAreaBottom, scene.expected(2), reason: 'cross 态同样走 doPaintTips');
 
       scene.manager.removeMainPaintObject(directKey(1));
       scene.paintFrame();

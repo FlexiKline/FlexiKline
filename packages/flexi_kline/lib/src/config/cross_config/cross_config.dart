@@ -64,8 +64,8 @@ class CrossConfig {
       show: true,
       // tooltip 区域设置
       margin: EdgeInsets.only(
-        left: 15,
-        right: 65,
+        left: 16,
+        right: 16,
         top: 10,
       ),
       padding: EdgeInsets.symmetric(
