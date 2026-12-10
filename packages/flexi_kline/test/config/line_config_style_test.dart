@@ -56,6 +56,31 @@ void main() {
     expect(dotted.toLineStyle()?.pattern, LinePattern.dotted);
   });
 
+  group('smoothness', () {
+    test('传给 LineStyle, 默认 0', () {
+      const paint = PaintConfig(color: red);
+      expect(const LineConfig(paint: paint).toLineStyle()?.smoothness, 0);
+      expect(const LineConfig(paint: paint, smoothness: 0.35).toLineStyle()?.smoothness, 0.35);
+      expect(
+        const LineConfig(type: LineType.dashed, paint: paint, smoothness: 0.5).toLineStyle()?.smoothness,
+        0.5,
+      );
+    });
+
+    test('JSON 往返保留; 缺省时为 0', () {
+      final json = const LineConfig(smoothness: 0.4).toJson();
+      expect(json['smoothness'], 0.4);
+      expect(LineConfig.fromJson(json).smoothness, 0.4);
+      expect(LineConfig.fromJson(json..remove('smoothness')).smoothness, 0);
+    });
+
+    test('越界值收回到 [0, 1], 不触发 LineStyle 断言', () {
+      const paint = PaintConfig(color: red);
+      expect(const LineConfig(paint: paint, smoothness: 1.8).toLineStyle()?.smoothness, 1);
+      expect(const LineConfig(paint: paint, smoothness: -0.5).toLineStyle()?.smoothness, 0);
+    });
+  });
+
   group('gradient', () {
     const dynamicGradient = GradientConfig(startAlpha: 1, endAlpha: 0.2);
     const staticGradient = GradientConfig(colors: [red, blue]);

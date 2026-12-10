@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import '../foundation/paint_resource.dart';
+import '../geometry/smooth_curve.dart';
 import 'shading.dart';
 import 'style_source.dart';
 
@@ -26,13 +27,23 @@ import 'style_source.dart';
 /// 两侧的渐变只能是 [LinearGradient]。
 @immutable
 final class AreaStyle {
-  const AreaStyle({this.color, this.gradient, this.belowColor, this.belowGradient})
-    : assert(color != null || gradient != null);
+  const AreaStyle({
+    this.color,
+    this.gradient,
+    this.belowColor,
+    this.belowGradient,
+    this.smoothness = 0,
+  }) : assert(color != null || gradient != null),
+       assert(smoothness >= 0 && smoothness <= 1);
 
   final Color? color;
   final Gradient? gradient;
   final Color? belowColor;
   final Gradient? belowGradient;
+
+  /// 边沿点与点之间的平滑程度, 取 [0, 1]; 0 为折线。与描边的 [LineStyle.smoothness] 取相同值时填充贴合线,
+  /// 见 [SmoothCurve]。多边形不受影响。
+  final double smoothness;
 
   @override
   bool operator ==(Object other) =>
@@ -41,10 +52,11 @@ final class AreaStyle {
           color == other.color &&
           gradient == other.gradient &&
           belowColor == other.belowColor &&
-          belowGradient == other.belowGradient;
+          belowGradient == other.belowGradient &&
+          smoothness == other.smoothness;
 
   @override
-  int get hashCode => Object.hash(color, gradient, belowColor, belowGradient);
+  int get hashCode => Object.hash(color, gradient, belowColor, belowGradient, smoothness);
 }
 
 /// 只填充不描边, 跨帧持有 Paint、shader 与 Path。
@@ -65,7 +77,7 @@ final class AreaPainter implements PaintResource {
   /// 已写进 [_paint] 的样式。
   AreaStyle? _applied;
 
-  /// 折线 [points] 向水平线 y = [baseline] 投影围成的区域: 末点竖直落到基准线, 沿基准线回到首点下方。
+  /// 沿 [points] 的边(按样式为折线或平滑曲线)向水平线 y = [baseline] 投影围成的区域: 末点竖直落到基准线, 沿基准线回到首点下方。
   ///
   /// 少于 2 个点时不画; 传 [split] 时按样式的下方着色分色。
   void paintToBaseline(
@@ -76,7 +88,16 @@ final class AreaPainter implements PaintResource {
     double? split,
   }) {
     final style = _resolve();
-    if (style != null) paintToBaselineWith(canvas, points, baseline, style, shaderRect: shaderRect, split: split);
+    if (style != null) {
+      paintToBaselineWith(
+        canvas,
+        points,
+        baseline,
+        style,
+        shaderRect: shaderRect,
+        split: split,
+      );
+    }
   }
 
   /// [upper] 从左到右、[lower] 从右到左围成的带; 两条线的点数与横坐标不要求对齐, 任一条为空时不画。
@@ -88,13 +109,35 @@ final class AreaPainter implements PaintResource {
     double? split,
   }) {
     final style = _resolve();
-    if (style != null) paintBandWith(canvas, upper, lower, style, shaderRect: shaderRect, split: split);
+    if (style != null) {
+      paintBandWith(
+        canvas,
+        upper,
+        lower,
+        style,
+        shaderRect: shaderRect,
+        split: split,
+      );
+    }
   }
 
-  /// 闭合多边形, 少于 2 个点时不画。
-  void paintPolygon(Canvas canvas, List<Offset> points, {Rect? shaderRect, double? split}) {
+  /// 闭合多边形, 少于 2 个点时不画; 边始终是直线, 不受 smoothness 影响。
+  void paintPolygon(
+    Canvas canvas,
+    List<Offset> points, {
+    Rect? shaderRect,
+    double? split,
+  }) {
     final style = _resolve();
-    if (style != null) paintPolygonWith(canvas, points, style, shaderRect: shaderRect, split: split);
+    if (style != null) {
+      paintPolygonWith(
+        canvas,
+        points,
+        style,
+        shaderRect: shaderRect,
+        split: split,
+      );
+    }
   }
 
   /// 用 [style] 画 [paintToBaseline] 的区域。
@@ -107,9 +150,9 @@ final class AreaPainter implements PaintResource {
     double? split,
   }) {
     if (points.length < 2) return;
+    _path.reset();
+    _addEdge(points, style.smoothness);
     _path
-      ..reset()
-      ..addPolygon(points, false)
       ..lineTo(points.last.dx, baseline)
       ..lineTo(points.first.dx, baseline)
       ..close();
@@ -126,11 +169,20 @@ final class AreaPainter implements PaintResource {
     double? split,
   }) {
     if (upper.isEmpty || lower.isEmpty) return;
-    _path
-      ..reset()
-      ..addPolygon(upper, false);
-    for (var i = lower.length - 1; i >= 0; i--) {
-      _path.lineTo(lower[i].dx, lower[i].dy);
+    _path.reset();
+    _addEdge(upper, style.smoothness);
+    if (style.smoothness == 0) {
+      for (var i = lower.length - 1; i >= 0; i--) {
+        _path.lineTo(lower[i].dx, lower[i].dy);
+      }
+    } else {
+      SmoothCurve.addTo(
+        _path,
+        lower,
+        style.smoothness,
+        connect: true,
+        reverse: true,
+      );
     }
     _path.close();
     _fill(canvas, style, shaderRect, split);
@@ -149,6 +201,15 @@ final class AreaPainter implements PaintResource {
       ..reset()
       ..addPolygon(points, true);
     _fill(canvas, style, shaderRect, split);
+  }
+
+  /// 以 moveTo 首点起笔的边沿: 折线或平滑曲线。
+  void _addEdge(List<Offset> points, double smoothness) {
+    if (smoothness == 0) {
+      _path.addPolygon(points, false);
+    } else {
+      SmoothCurve.addTo(_path, points, smoothness);
+    }
   }
 
   AreaStyle? _resolve() {

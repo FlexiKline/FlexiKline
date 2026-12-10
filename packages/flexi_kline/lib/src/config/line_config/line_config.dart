@@ -37,6 +37,7 @@ class LineConfig {
       strokeWidth: defaultAuxiliaryLineWidth,
     ),
     this.gradient,
+    this.smoothness = 0,
   });
 
   /// 线类型; JSON 中的未知值回退为 [LineType.solid], 与构造默认值一致。
@@ -57,6 +58,9 @@ class LineConfig {
   /// 渐变铺在绘制时的参照矩形上, 没有传参照矩形时取当前裁剪区: draw 层是 mainRect, cross 层是 canvasRect。
   /// 只作用于 [toLineStyle] 产出的样式: 趋势角度的弧线与 `drawLineByConfig` 等 render 扩展不画渐变。
   final GradientConfig? gradient;
+
+  /// 点与点之间的平滑程度, 取 [0, 1]; 0 为折线。曲线经过每个点, 且不越过相邻点的范围。
+  final double smoothness;
 
   /// 确保画笔颜色不为空
   LineConfig ensure(Color themeColor) {
@@ -93,6 +97,8 @@ class LineConfig {
       gradient: shader,
       width: paint.strokeWidth,
       dashes: dashes,
+      // 配置可能来自持久化 JSON, 越界值在这里收回到 LineStyle 接受的范围。
+      smoothness: smoothness.clamp(0.0, 1.0),
     );
   }
 

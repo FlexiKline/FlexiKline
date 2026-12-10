@@ -207,10 +207,42 @@ void main() {
           belowColor: _blue,
         ),
       );
-      expect(
-        () => area.paintPolygon(canvas, const [Offset(0, 0), Offset(1, 1)], split: 1),
-        throwsAssertionError,
-      );
+      expect(() => area.paintPolygon(canvas, const [Offset(0, 0), Offset(1, 1)], split: 1), throwsAssertionError);
+    });
+  });
+
+  group('平滑', () {
+    const upper = [Offset(0, 10), Offset(10, 30), Offset(20, 5), Offset(30, 25)];
+    const lower = [Offset(0, 35), Offset(10, 38), Offset(20, 32), Offset(30, 39)];
+
+    test('paintToBaseline: 边为曲线, 与同 smoothness 的 SmoothCurve 一致, 基准线闭合', () {
+      AreaPainter(style: () => const AreaStyle(color: _red, smoothness: 0.6)).paintToBaseline(canvas, upper, 40);
+      final path = canvas.rawPaths.single;
+      expect(path.getBounds(), const Rect.fromLTRB(0, 5, 30, 40));
+      final mid = SmoothCurve.pointAt(upper, 0, 0.5, 0.6);
+      expect(mid, isNot(Offset.lerp(upper[0], upper[1], 0.5)));
+      // 中点正下方在填充内, 正上方在填充外。
+      expect(path.contains(mid + const Offset(0, 0.5)), isTrue);
+      expect(path.contains(mid - const Offset(0, 0.5)), isFalse);
+    });
+
+    test('paintBand: 上下沿都是曲线并闭合', () {
+      AreaPainter(style: () => const AreaStyle(color: _red, smoothness: 0.6)).paintBand(canvas, upper, lower);
+      final path = canvas.rawPaths.single;
+      for (var i = 0; i < 3; i++) {
+        final top = SmoothCurve.pointAt(upper, i, 0.5, 0.6), bottom = SmoothCurve.pointAt(lower, i, 0.5, 0.6);
+        expect(path.contains(Offset(top.dx, (top.dy + bottom.dy) / 2)), isTrue);
+        expect(path.contains(top - const Offset(0, 0.5)), isFalse);
+        expect(path.contains(bottom + const Offset(0, 0.5)), isFalse);
+      }
+    });
+
+    test('paintPolygon 不受 smoothness 影响', () {
+      AreaPainter(style: () => const AreaStyle(color: _red, smoothness: 1)).paintPolygon(canvas, upper);
+      final mid = Offset.lerp(upper[0], upper[1], 0.5)!;
+      final path = canvas.rawPaths.single;
+      expect(path.contains(mid + const Offset(0.3, 0.5)), isTrue);
+      expect(const AreaStyle(color: _red, smoothness: 0.5), isNot(const AreaStyle(color: _red)));
     });
   });
 }

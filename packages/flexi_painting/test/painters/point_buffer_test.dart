@@ -240,6 +240,22 @@ void main() {
       expect(points.every((p) => p.dx >= 0 && p.dx <= 30), isTrue);
     });
 
+    test('末尾是零长度或非有限坐标的边时, 最后一条有效边仍含末点', () {
+      const expected = [Offset(0, 0), Offset(4, 0), Offset(8, 0)];
+      for (final tail in const [Offset(8, 0), Offset(double.nan, 0)]) {
+        buffer.addDottedLine([const Offset(0, 0), const Offset(8, 0), tail], 4, everywhere);
+        expectOffsets(flushedPoints(ui.PointMode.points), expected);
+        canvas = RecordingCanvas();
+      }
+    });
+
+    test('close 时末尾的零长度边不影响首点只出现一次', () {
+      const square = [Offset(0, 0), Offset(10, 0), Offset(10, 10), Offset(0, 0)];
+      buffer.addDottedLine(square, 5, everywhere, close: true);
+      final points = flushedPoints(ui.PointMode.points);
+      expect(points.where((p) => p.distance < 1e-6).length, 1);
+    });
+
     test('spacing 不为正或非有限时不写入', () {
       const line = [Offset(0, 0), Offset(100, 0)];
       buffer

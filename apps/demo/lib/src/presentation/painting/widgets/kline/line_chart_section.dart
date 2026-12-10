@@ -8,7 +8,7 @@ import '../../../../config/app_kline_indicator_config.dart';
 import '../section.dart';
 import 'kline_section.dart';
 
-/// 折线图、涨跌线图与 [LineConfig.gradient] 描边渐变。
+/// 折线图、涨跌线图、[LineConfig.gradient] 描边渐变与 [LineConfig.smoothness] 平滑。
 ///
 /// 折线图与涨跌线图的渐变取自 [CandleIndicator] 的 lineGradientConfig、longGradientConfig、shortGradientConfig,
 /// 画法同 CandlePaintObject: 填充在下、描边在上, 涨跌线图以最新价(末点)为分界线。
@@ -23,8 +23,9 @@ class LineChartSection extends StatelessWidget {
     title: '折线图与描边渐变',
     caption:
         '上: 折线图, 填充自上而下渐隐。中: 涨跌线图, 以最新价为界, 上方涨色、下方跌色, 描边与填充各一次提交。'
-        '下: LineConfig.gradient 给实线、虚线、点线加横向渐变(toLineStyle 以配置色为基色)。',
-    height: 232,
+        'LineConfig.gradient 给实线、虚线、点线加横向渐变(toLineStyle 以配置色为基色)。'
+        '下: 同一组点, 淡色为折线, 实色为 LineConfig.smoothness 0.5 的平滑曲线。',
+    height: 312,
     create: () => _LineChartPainter(configuration, indicatorConfig),
   );
 }
@@ -32,7 +33,7 @@ class LineChartSection extends StatelessWidget {
 class _LineChartPainter extends KlineSectionPainter {
   _LineChartPainter(super.configuration, super.indicatorConfig);
 
-  static const _titles = ['折线图', '涨跌线图', 'LineConfig.gradient'];
+  static const _titles = ['折线图', '涨跌线图', 'LineConfig.gradient', 'LineConfig.smoothness'];
   static const _chartHeight = 80.0;
   static const _labelHeight = 14.0;
   static const _lineWidth = 1.5;
@@ -41,7 +42,7 @@ class _LineChartPainter extends KlineSectionPainter {
 
   late final _labels = own(
     LabelPainter(
-      capacity: 3,
+      capacity: 4,
       style: () => LabelStyle(text: TextStyle(fontSize: 10, color: theme.ticksTextColor)),
     ),
   );
@@ -86,6 +87,18 @@ class _LineChartPainter extends KlineSectionPainter {
     for (final type in LineType.values) own(LinePainter(style: () => _gradientLine(type).toLineStyle())),
   ];
 
+  /// 同一份 LineConfig 只换 smoothness, 对照折线与平滑曲线。
+  late final _polyline = own(LinePainter(style: () => _smoothLine(0).toLineStyle()));
+  late final _smooth = own(LinePainter(style: () => _smoothLine(0.5).toLineStyle()));
+
+  LineConfig _smoothLine(double smoothness) => LineConfig(
+    paint: PaintConfig(
+      color: smoothness == 0 ? theme.lineChartColor.withValues(alpha: 0.3) : theme.lineChartColor,
+      strokeWidth: 2,
+    ),
+    smoothness: smoothness,
+  );
+
   LineConfig _gradientLine(LineType type) => LineConfig(
     type: type,
     dashes: const [6, 4],
@@ -100,6 +113,7 @@ class _LineChartPainter extends KlineSectionPainter {
 
   double _width = -1;
   List<Offset> _wave = const [];
+  List<Offset> _sparse = const [];
 
   /// 一屏收盘价折线, 原点在绘图区左上角; 宽度不变时跨帧复用。
   List<Offset> _points(double width) {
@@ -113,6 +127,10 @@ class _LineChartPainter extends KlineSectionPainter {
             width * i / count,
             height * (0.5 - 0.3 * math.sin(i / 9) - 0.12 * math.sin(i / 3.3) - 0.08 * i / count),
           ),
+      ];
+      // 间距 24 的稀疏点, 平滑与折线的差别看得清。
+      _sparse = [
+        for (var i = 0; i * 6 < _wave.length; i++) Offset(_wave[i * 6].dx, _wave[i * 6].dy * 0.9),
       ];
     }
     return _wave;
@@ -151,5 +169,14 @@ class _LineChartPainter extends KlineSectionPainter {
       painter.paint(canvas, segment, shaderRect: rect);
       canvas.restore();
     }
+
+    const smoothTop = 3 * _chartHeight;
+    _labels.paint(canvas, 3, build: () => _titles[3], anchor: const Offset(0, smoothTop));
+    canvas
+      ..save()
+      ..translate(0, smoothTop + _labelHeight);
+    _polyline.paint(canvas, _sparse);
+    _smooth.paint(canvas, _sparse);
+    canvas.restore();
   }
 }

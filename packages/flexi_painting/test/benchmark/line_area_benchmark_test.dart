@@ -287,4 +287,108 @@ void main() {
       );
     });
   });
+
+  group('平滑曲线', () {
+    final points = _wave(10);
+    final fillGradient = LinearGradient(colors: [_long.withAlpha(128), _long.withAlpha(0)]);
+
+    /// 同一组点按 [smoothness] 画实线 + 填充、虚线, 返回 (实线 + 填充, 虚线) 每帧录制耗时。
+    (double, double) measure(double smoothness) {
+      final line = LinePainter(
+        style: () => LineStyle.solid(color: _long, smoothness: smoothness),
+      );
+      final area = AreaPainter(
+        style: () => AreaStyle(gradient: fillGradient, smoothness: smoothness),
+      );
+      final dashed = LinePainter(
+        style: () => LineStyle.dashed(color: _long, smoothness: smoothness),
+      );
+      final solid = _measure((canvas) {
+        area.paintToBaseline(canvas, points, _chart.bottom, shaderRect: _chart);
+        line.paint(canvas, points, shaderRect: _chart);
+      });
+      final dash = _measure((canvas) => dashed.paint(canvas, points, bounds: _chart));
+      return (solid, dash);
+    }
+
+    test('录制: smoothness 0 / 0.35 / 1 的实线 + 填充与虚线', () {
+      final results = {
+        for (final s in [0.0, 0.35, 1.0]) s: measure(s),
+      };
+      for (final MapEntry(key: s, value: (solid, dash)) in results.entries) {
+        debugPrint('smooth $s / line+fill: ${solid.toStringAsFixed(1)}µs, dashed: ${dash.toStringAsFixed(1)}µs');
+      }
+    });
+
+    /// 实线 + 填充的两种建路径方式: addTo(弯曲段 cubicTo、近似直线段 lineTo), 或先按容差切成折线再一次 addPolygon。
+    void Function(Canvas canvas) curvePainter(List<Offset> points, {required bool polygon}) {
+      final stroke = Paint()
+        ..color = _long
+        ..style = PaintingStyle.stroke;
+      final fill = Paint()..shader = fillGradient.createShader(_chart);
+      final path = Path();
+      void addEdge() {
+        if (polygon) {
+          path.addPolygon(SmoothCurve.flatten(points, 0.35), false);
+        } else {
+          SmoothCurve.addTo(path, points, 0.35);
+        }
+      }
+
+      return (canvas) {
+        path.reset();
+        addEdge();
+        canvas.drawPath(path, stroke);
+        path.reset();
+        addEdge();
+        path
+          ..lineTo(points.last.dx, _chart.bottom)
+          ..lineTo(points.first.dx, _chart.bottom)
+          ..close();
+        canvas.drawPath(path, fill);
+      };
+    }
+
+    test('O2 录制与光栅化: addTo / 切折线 addPolygon, 120 与 500 点', () async {
+      for (final count in [120, 500]) {
+        final dense = [
+          for (var i = 0; i < count; i++)
+            Offset(_chart.width * i / (count - 1), _baseline - 120 * math.sin(i / 3) * (0.3 + 0.7 * (i % 7) / 6)),
+        ];
+        final cubic = curvePainter(dense, polygon: false);
+        final polygon = curvePainter(dense, polygon: true);
+        final vertices = SmoothCurve.flatten(dense, 0.35).length;
+        debugPrint(
+          'O2 $count pts (flatten $vertices) / record addTo: ${_measure(cubic).toStringAsFixed(1)}µs, '
+          'addPolygon: ${_measure(polygon).toStringAsFixed(1)}µs; '
+          'raster addTo: ${(await _measureRaster(cubic)).toStringAsFixed(1)}µs, '
+          'addPolygon: ${(await _measureRaster(polygon)).toStringAsFixed(1)}µs',
+        );
+      }
+    });
+
+    test('光栅化: 折线 / smoothness 0.35 的实线 + 填充', () async {
+      Future<double> raster(double smoothness) {
+        final line = LinePainter(
+          style: () => LineStyle.solid(color: _long, smoothness: smoothness),
+        );
+        final area = AreaPainter(
+          style: () => AreaStyle(gradient: fillGradient, smoothness: smoothness),
+        );
+        return _measureRaster((canvas) {
+          area.paintToBaseline(
+            canvas,
+            points,
+            _chart.bottom,
+            shaderRect: _chart,
+          );
+          line.paint(canvas, points, shaderRect: _chart);
+        });
+      }
+
+      final polyline = await raster(0);
+      final smooth = await raster(0.35);
+      debugPrint('smooth raster / polyline: ${polyline.toStringAsFixed(1)}µs, 0.35: ${smooth.toStringAsFixed(1)}µs');
+    });
+  });
 }

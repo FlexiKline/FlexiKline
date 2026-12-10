@@ -110,18 +110,27 @@ final class PointBuffer implements PaintResource {
     });
   }
 
-  /// 遍历折线的每条有效边: 跳过零长度与含非有限坐标的边。
+  /// 遍历折线的每条有效边: 跳过零长度与含非有限坐标的边; last 标记最后一条有效边。
   static void _forEachEdge(
     List<Offset> points,
     bool close,
     void Function(Offset start, Offset delta, double length, bool last) visit,
   ) {
     final edges = close ? points.length : points.length - 1;
-    for (int i = 0; i < edges; i++) {
+    bool valid(int i) {
+      final length = (points[(i + 1) % points.length] - points[i]).distance;
+      return length > 0 && length.isFinite && points[i].isFinite;
+    }
+
+    var lastValid = edges - 1;
+    while (lastValid >= 0 && !valid(lastValid)) {
+      lastValid--;
+    }
+    for (int i = 0; i <= lastValid; i++) {
+      if (!valid(i)) continue;
       final start = points[i];
       final delta = points[(i + 1) % points.length] - start;
-      final length = delta.distance;
-      if (length > 0 && length.isFinite && start.isFinite) visit(start, delta, length, i == edges - 1);
+      visit(start, delta, delta.distance, i == lastValid);
     }
   }
 

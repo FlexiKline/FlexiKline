@@ -17,6 +17,8 @@ abstract class _$LineConfigCWProxy {
 
   LineConfig gradient(GradientConfig? gradient);
 
+  LineConfig smoothness(double smoothness);
+
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `LineConfig(...).copyWith.fieldName(value)`.
   ///
@@ -30,6 +32,7 @@ abstract class _$LineConfigCWProxy {
     List<double> dashes,
     PaintConfig paint,
     GradientConfig? gradient,
+    double smoothness,
   });
 }
 
@@ -55,6 +58,9 @@ class _$LineConfigCWProxyImpl implements _$LineConfigCWProxy {
   @override
   LineConfig gradient(GradientConfig? gradient) => call(gradient: gradient);
 
+  @override
+  LineConfig smoothness(double smoothness) => call(smoothness: smoothness);
+
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `LineConfig(...).copyWith.fieldName(value)`.
   ///
@@ -69,6 +75,7 @@ class _$LineConfigCWProxyImpl implements _$LineConfigCWProxy {
     Object? dashes = const $CopyWithPlaceholder(),
     Object? paint = const $CopyWithPlaceholder(),
     Object? gradient = const $CopyWithPlaceholder(),
+    Object? smoothness = const $CopyWithPlaceholder(),
   }) {
     return LineConfig(
       type: type == const $CopyWithPlaceholder() || type == null
@@ -91,6 +98,11 @@ class _$LineConfigCWProxyImpl implements _$LineConfigCWProxy {
           ? _value.gradient
           // ignore: cast_nullable_to_non_nullable
           : gradient as GradientConfig?,
+      smoothness:
+          smoothness == const $CopyWithPlaceholder() || smoothness == null
+          ? _value.smoothness
+          // ignore: cast_nullable_to_non_nullable
+          : smoothness as double,
     );
   }
 }
@@ -126,6 +138,7 @@ LineConfig _$LineConfigFromJson(Map<String, dynamic> json) => LineConfig(
   gradient: json['gradient'] == null
       ? null
       : GradientConfig.fromJson(json['gradient'] as Map<String, dynamic>),
+  smoothness: (json['smoothness'] as num?)?.toDouble() ?? 0,
 );
 
 Map<String, dynamic> _$LineConfigToJson(LineConfig instance) =>
@@ -135,6 +148,7 @@ Map<String, dynamic> _$LineConfigToJson(LineConfig instance) =>
       'dashes': instance.dashes,
       'paint': instance.paint.toJson(),
       'gradient': ?instance.gradient?.toJson(),
+      'smoothness': instance.smoothness,
     };
 
 const _$LineTypeEnumMap = {

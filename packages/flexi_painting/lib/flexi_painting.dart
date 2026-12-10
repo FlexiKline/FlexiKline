@@ -26,6 +26,7 @@ export 'src/foundation/paint_resource_list.dart';
 export 'src/foundation/paint_resource_owner.dart';
 export 'src/geometry/path_corner.dart' show PathCorner;
 export 'src/geometry/placement.dart' hide placeBody;
+export 'src/geometry/smooth_curve.dart';
 export 'src/icons/icon_shape.dart';
 export 'src/icons/icon_shapes.dart';
 export 'src/icons/shape_icon.dart';

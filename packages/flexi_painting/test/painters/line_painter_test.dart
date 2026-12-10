@@ -397,4 +397,79 @@ void main() {
       expect(LineStyle.dotted, throwsAssertionError);
     });
   });
+
+  group('平滑', () {
+    const zigzag = [Offset(0, 20), Offset(8, 60), Offset(16, 10), Offset(24, 50)];
+
+    test('smoothness 为 0 时走折线路径, 与不传时绘制相同', () {
+      final plain = painterOf(const LineStyle.solid(color: _black));
+      final zero = painterOf(const LineStyle.solid(color: _black, smoothness: 0));
+      plain.paint(canvas, zigzag);
+      zero.paint(canvas, zigzag);
+      final [a, b] = canvas.pathBounds;
+      expect(a, b);
+      expect(a, const Rect.fromLTRB(0, 10, 24, 60));
+    });
+
+    test('实线: 一次 drawPath, 曲线经过各点且不越过点列范围', () {
+      painterOf(const LineStyle.solid(color: _black, smoothness: 0.8)).paint(canvas, zigzag);
+      expect(canvas.countOf(#drawPath), 1);
+      final path = canvas.rawPaths.single;
+      final bounds = path.getBounds();
+      expect(bounds.top, greaterThanOrEqualTo(10 - 1e-3));
+      expect(bounds.bottom, lessThanOrEqualTo(60 + 1e-3));
+      // 与折线不同: 第一段的中点不在两点连线的中点上。
+      final metric = path.computeMetrics().single;
+      final mid = SmoothCurve.pointAt(zigzag, 0, 0.5, 0.8);
+      expect(mid, isNot(Offset.lerp(zigzag[0], zigzag[1], 0.5)));
+      final onPath = [
+        for (var d = 0.0; d <= metric.length; d += 0.25) metric.getTangentForOffset(d)!.position,
+      ].map((p) => (p - mid).distance).reduce(math.min);
+      expect(onPath, lessThan(0.5));
+    });
+
+    test('虚线与点线沿曲线走, 点落在曲线附近', () {
+      for (final style in const [
+        LineStyle.dashed(color: _black, smoothness: 0.8),
+        LineStyle.dotted(color: _black, smoothness: 0.8),
+      ]) {
+        canvas.clear();
+        painterOf(style).paint(canvas, zigzag);
+        final (_, points, _) = canvas.rawPoints.single;
+        final curve = [
+          for (var i = 0; i < zigzag.length - 1; i++)
+            for (var k = 0; k <= 200; k++) SmoothCurve.pointAt(zigzag, i, k / 200, 0.8),
+        ];
+        for (var k = 0; k + 1 < points.length; k += 2) {
+          final p = Offset(points[k], points[k + 1]);
+          final nearest = curve.map((q) => (q - p).distance).reduce(math.min);
+          expect(nearest, lessThan(0.5), reason: '${style.pattern} point $p');
+        }
+      }
+    });
+
+    test('坐标外推到百万像素的平滑虚线与点线: 只切可见部分, 与线长无关', () {
+      // 大周期上画的线切到 1 分钟后坐标外推; 两点直线开平滑后仍是直线, 不应按全长切点。
+      const far = [Offset(-1e6, 50), Offset(1e6, 50)];
+      painterOf(const LineStyle.dashed(color: _black, smoothness: 0.8)).paint(canvas, far);
+      painterOf(const LineStyle.dotted(color: _black, smoothness: 0.8)).paint(canvas, far);
+      final [(_, dashes, _), (_, dots, _)] = canvas.rawPoints;
+      // 裁剪区宽 100: 虚线 [5, 3] 可见约 13 段, 每段 4 个 float; 点线点距 3, 约 34 个点, 每点 2 个 float。
+      expect(dashes.length, lessThan(80));
+      expect(dots.length, lessThan(100));
+    });
+
+    test('smoothness 参与相等比较, 取值超出 [0, 1] 时断言失败', () {
+      expect(
+        const LineStyle.solid(color: _black, smoothness: 0.3),
+        const LineStyle.solid(color: _black, smoothness: 0.3),
+      );
+      expect(const LineStyle.solid(color: _black, smoothness: 0.3), isNot(const LineStyle.solid(color: _black)));
+      expect(
+        const LineStyle(pattern: LinePattern.dotted, color: _black, smoothness: 0.3),
+        const LineStyle.dotted(color: _black, smoothness: 0.3),
+      );
+      expect(() => LineStyle.solid(color: _black, smoothness: 1.5), throwsAssertionError);
+    });
+  });
 }

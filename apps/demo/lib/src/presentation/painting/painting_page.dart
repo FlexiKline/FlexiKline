@@ -20,6 +20,7 @@ import 'widgets/painting/label_cache_section.dart';
 import 'widgets/painting/line_section.dart';
 import 'widgets/painting/placement_section.dart';
 import 'widgets/painting/rich_text_section.dart';
+import 'widgets/painting/smooth_curve_section.dart';
 import 'widgets/painting/tooltip_section.dart';
 import 'widgets/painting/widget_border_section.dart';
 
@@ -54,6 +55,7 @@ class _PaintingPageState extends State<PaintingPage> {
     ImageSection(),
     BatchSection(),
     LineSection(),
+    SmoothCurveSection(),
     AreaSection(),
     TooltipSection(),
     IconShapesSection(),

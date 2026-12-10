@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import '../foundation/paint_resource.dart';
+import '../geometry/smooth_curve.dart';
 import 'point_buffer.dart';
 import 'shading.dart';
 import 'style_source.dart';
@@ -37,6 +38,7 @@ const _defaultDashes = <double>[5, 3];
 final class LineStyle {
   /// 按 [pattern] 构造, 用于线型来自配置的场景; 与线型无关的参数被忽略, 不参与比较:
   /// [dashes] 只用于虚线(为空时取 `[5, 3]`), [spacing] 只用于点线, [join] 只用于实线, 点线固定为圆点端点。
+  /// [smoothness] 对三种线型都有效, 见 [SmoothCurve]。
   const LineStyle({
     required this.pattern,
     this.color,
@@ -48,11 +50,13 @@ final class LineStyle {
     double? spacing,
     StrokeCap cap = StrokeCap.butt,
     StrokeJoin join = StrokeJoin.miter,
+    this.smoothness = 0,
   }) : dashes = pattern == LinePattern.dashed ? dashes ?? _defaultDashes : null,
        spacing = pattern == LinePattern.dotted ? spacing : null,
        cap = pattern == LinePattern.dotted ? StrokeCap.round : cap,
        join = pattern == LinePattern.solid ? join : StrokeJoin.miter,
-       assert(color != null || gradient != null);
+       assert(color != null || gradient != null),
+       assert(smoothness >= 0 && smoothness <= 1);
 
   const LineStyle.solid({
     Color? color,
@@ -62,6 +66,7 @@ final class LineStyle {
     double width = 1,
     StrokeCap cap = StrokeCap.butt,
     StrokeJoin join = StrokeJoin.miter,
+    double smoothness = 0,
   }) : this(
          pattern: LinePattern.solid,
          color: color,
@@ -71,6 +76,7 @@ final class LineStyle {
          width: width,
          cap: cap,
          join: join,
+         smoothness: smoothness,
        );
 
   /// 跨转角的虚线段拆成两段, 转角处没有 join。
@@ -82,6 +88,7 @@ final class LineStyle {
     double width = 1,
     List<double> dashes = _defaultDashes,
     StrokeCap cap = StrokeCap.butt,
+    double smoothness = 0,
   }) : this(
          pattern: LinePattern.dashed,
          color: color,
@@ -91,6 +98,7 @@ final class LineStyle {
          width: width,
          dashes: dashes,
          cap: cap,
+         smoothness: smoothness,
        );
 
   /// 点的直径为 [width], 固定为圆点。
@@ -101,6 +109,7 @@ final class LineStyle {
     Gradient? belowGradient,
     double width = 1,
     double? spacing,
+    double smoothness = 0,
   }) : this(
          pattern: LinePattern.dotted,
          color: color,
@@ -109,6 +118,7 @@ final class LineStyle {
          belowGradient: belowGradient,
          width: width,
          spacing: spacing,
+         smoothness: smoothness,
        );
 
   final LinePattern pattern;
@@ -122,10 +132,15 @@ final class LineStyle {
   final StrokeJoin join;
 
   /// 虚线的实段与空段交替长度; 实线与点线为 null。
+  ///
+  /// 构造时不复制(保持 const): 传入后不要再修改该列表, 否则比较结果与 [LinePainter] 缓存的样式都会失效。
   final List<double>? dashes;
 
   /// 点线相邻圆心的距离, 为空时取线宽的 3 倍(线宽小于 1 按 1 计); 实线与虚线为 null。
   final double? spacing;
+
+  /// 点与点之间的平滑程度, 取 [0, 1]; 0 为折线。曲线经过每个点, 且不越过相邻点的 y 范围, 见 [SmoothCurve]。
+  final double smoothness;
 
   @override
   bool operator ==(Object other) =>
@@ -140,7 +155,8 @@ final class LineStyle {
           cap == other.cap &&
           join == other.join &&
           listEquals(dashes, other.dashes) &&
-          spacing == other.spacing;
+          spacing == other.spacing &&
+          smoothness == other.smoothness;
 
   @override
   int get hashCode => Object.hash(
@@ -154,12 +170,14 @@ final class LineStyle {
     join,
     dashes == null ? null : Object.hashAll(dashes!),
     spacing,
+    smoothness,
   );
 }
 
-/// 画折线或一组独立线段, 跨帧持有 Paint、shader、坐标缓冲与 Path, 稳态零分配。
+/// 画折线、平滑曲线或一组独立线段, 跨帧持有 Paint、shader、坐标缓冲与 Path, 稳态零分配;
+/// 平滑的虚线与点线除外, 每帧按曲线切出新的点。
 ///
-/// [paint] 画一条连续折线, 实线转角有 join; [paintSegments] 画互不相连的线段(网格线、十字线、中间留空的价格线),
+/// [paint] 画一条连续折线, 实线转角有 join, 样式的 smoothness 大于 0 时画经过各点的平滑曲线; [paintSegments] 画互不相连的线段(网格线、十字线、中间留空的价格线),
 /// 全部线段一次提交。
 ///
 /// 样式由构造时的 style 在首次绘制时取值, [reset] 后的下一次绘制重新取值; 取到 null 时不画,
@@ -183,8 +201,15 @@ final class LinePainter implements PaintResource {
   /// 已写进 [_paint] 的样式。
   LineStyle? _applied;
 
-  /// 用构造时的 style 沿 [points] 画一条折线; [close] 时末点接回首点, 传 [split] 时按样式的下方着色分色。
-  void paint(Canvas canvas, List<Offset> points, {bool close = false, Rect? bounds, Rect? shaderRect, double? split}) {
+  /// 用构造时的 style 沿 [points] 画一条折线或平滑曲线; [close] 时末点以直线接回首点, 传 [split] 时按样式的下方着色分色。
+  void paint(
+    Canvas canvas,
+    List<Offset> points, {
+    bool close = false,
+    Rect? bounds,
+    Rect? shaderRect,
+    double? split,
+  }) {
     assert(_source.hasResolver, 'LinePainter.paint needs a style function; use paintWith instead.');
     final style = _source.value;
     if (style != null) _paintLine(canvas, points, style, close, bounds, shaderRect, split);
@@ -276,19 +301,37 @@ final class LinePainter implements PaintResource {
     _prepare(canvas, style, shaderRect ?? bounds, split);
     switch (style.pattern) {
       case LinePattern.solid:
+        final smoothness = style.smoothness;
         if (points.length == 2 && !close) {
           canvas.drawLine(points[0], points[1], _paint);
-        } else {
+        } else if (smoothness == 0) {
           _path
             ..reset()
             ..addPolygon(points, close);
           canvas.drawPath(_path, _paint);
+        } else {
+          _path.reset();
+          SmoothCurve.addTo(_path, points, smoothness);
+          if (close) _path.close();
+          canvas.drawPath(_path, _paint);
         }
       case LinePattern.dashed:
-        _points.addDashLine(points, style.dashes!, _visible(canvas, bounds, style.width), close: close);
+        final vertices = SmoothCurve.flatten(points, style.smoothness);
+        _points.addDashLine(
+          vertices,
+          style.dashes!,
+          _visible(canvas, bounds, style.width),
+          close: close,
+        );
         _points.flush(canvas, ui.PointMode.lines, _paint);
       case LinePattern.dotted:
-        _points.addDottedLine(points, _dotSpacing(style), _visible(canvas, bounds, style.width), close: close);
+        final vertices = SmoothCurve.flatten(points, style.smoothness);
+        _points.addDottedLine(
+          vertices,
+          _dotSpacing(style),
+          _visible(canvas, bounds, style.width),
+          close: close,
+        );
         _points.flush(canvas, ui.PointMode.points, _paint);
     }
   }
