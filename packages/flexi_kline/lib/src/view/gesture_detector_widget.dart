@@ -75,7 +75,7 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
   ///
   /// 判定与后续流程分开：抬手后要不要复位光标、清哪个 session，是两端各自的事。
   @protected
-  ({double distance, int duration})? resolveInertialPan(
+  ({double distance, Duration duration})? resolveInertialPan(
     double velocity, {
     required bool canceled,
   }) {
@@ -85,10 +85,14 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
     if (velocity > 0 && !controller.canPanLTR) return null;
 
     final tolerance = gestureConfig.tolerance;
-    final distance = velocity * tolerance.distanceFactor;
-    final duration = calcuInertialPanDuration(distance, maxDuration: tolerance.maxDuration);
+    final (:distance, :duration) = calcuInertialPan(
+      velocity,
+      curveSlope: tolerance.curveSlope,
+      distanceFactor: tolerance.distanceFactor,
+      maxDuration: tolerance.maxDuration,
+    );
     // 平移距离为 0 或不足 1ms, 无需继续平移。
-    if (distance.abs() < precisionError || duration <= 1) return null;
+    if (distance.abs() < precisionError || duration.inMilliseconds <= 1) return null;
     return (distance: distance, duration: duration);
   }
 
@@ -115,7 +119,7 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
 
   /// 以动画的形式从[begin]移动到[end]指定位置。
   /// [duration] 为零时同步完成: 打断进行中的动画后一次性平移, 不经过 ticker 与帧等待。
-  /// [duration] 为空时按惯性规则计算时长, 与 [animateToPosition] 的 `panDuration` 一致.
+  /// [duration] 为空时按位移距离计算时长, 见 [calcuMoveDuration].
   Future<bool> moveToPosition(double begin, double end, {Duration? duration}) {
     if (!mounted || !controller.isMounted) return Future.value(false);
 
@@ -126,6 +130,12 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
       return Future.value(true);
     }
 
+    duration ??= Duration(
+      milliseconds: calcuMoveDuration(
+        (end - begin).abs(),
+        maxDuration: gestureConfig.tolerance.maxDuration,
+      ),
+    );
     return animateToPosition(
       begin,
       end,
@@ -134,15 +144,14 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
     );
   }
 
-  /// 以动画的形式从[begin]移动到[end]指定位置
-  /// [panDuration] 移动时长, 单位毫秒; 如果未指定, 则根据[begin]和[end]的差值计算出合适的时长
+  /// 以动画的形式在[panDuration]内从[begin]移动到[end]指定位置
   /// [tolerance] 惯性平移参数
   /// [onCompleted] 动画完成回调
   @protected
   Future<bool> animateToPosition(
     double begin,
     double end, {
-    Duration? panDuration,
+    required Duration panDuration,
     ToleranceConfig? tolerance,
     FutureOr<void> Function()? onCompleted,
   }) async {
@@ -157,22 +166,13 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
     }
 
     final effectiveTolerance = tolerance ?? gestureConfig.tolerance;
-    final effectivePanDuration =
-        panDuration ??
-        Duration(
-          milliseconds: calcuInertialPanDuration(
-            (begin - end).abs(),
-            maxDuration: effectiveTolerance.maxDuration,
-          ),
-        );
-
     final current = AnimationController(
       vsync: this,
-      duration: effectivePanDuration,
+      duration: panDuration,
     );
     animationController = current;
 
-    logd('animateToPosition begin:$begin end:$end panDuration:${effectivePanDuration.inMilliseconds}');
+    logd('animateToPosition begin:$begin end:$end panDuration:${panDuration.inMilliseconds}');
     final animation = Tween(
       begin: begin,
       end: end,

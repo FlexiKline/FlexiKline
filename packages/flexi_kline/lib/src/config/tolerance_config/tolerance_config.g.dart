@@ -120,7 +120,7 @@ extension $ToleranceConfigCopyWith on ToleranceConfig {
 ToleranceConfig _$ToleranceConfigFromJson(Map<String, dynamic> json) =>
     ToleranceConfig(
       maxDuration: (json['maxDuration'] as num?)?.toInt() ?? 3000,
-      distanceFactor: (json['distanceFactor'] as num?)?.toDouble() ?? 0.8,
+      distanceFactor: (json['distanceFactor'] as num?)?.toDouble() ?? 0.5,
       curvestr: json['curvestr'] as String? ?? 'easeOutCubic',
       panSmoothFactor: (json['panSmoothFactor'] as num?)?.toDouble() ?? 0.15,
       convergenceRatio: (json['convergenceRatio'] as num?)?.toDouble() ?? 0.85,

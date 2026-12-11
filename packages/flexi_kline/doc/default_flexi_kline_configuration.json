@@ -107,7 +107,7 @@
     "enableInertialPan": true,
     "tolerance": {
       "maxDuration": 3000,
-      "distanceFactor": 0.8,
+      "distanceFactor": 0.5,
       "curvestr": "easeOutCubic",
       "panSmoothFactor": 0.15,
       "convergenceRatio": 0.85

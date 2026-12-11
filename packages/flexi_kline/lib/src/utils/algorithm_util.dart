@@ -15,6 +15,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kMinFlingVelocity;
 
 /// 按比例压缩signal手势数据
 ///
@@ -44,16 +45,49 @@ double scaledDecelerate(double scale) {
   return math.log(scale) + 1;
 }
 
-/// 根据[velocity]计算惯性平移的时间
+/// 根据平移距离[distance]计算无抬手速度的程序化平移(日期定位、回到初始位置)的时长(ms)
 ///
-/// 使用sqrt函数: 高速滑动获得更长的惯性时间, 低速滑动时间更短(避免拖沓).
-/// 测试当限定参数[maxDuration]等于2000时, [velocity]带入后结果变化为:
+/// 使用sqrt函数: 距离越大时长越长, 距离小时时长更短(避免拖沓).
+/// 当[maxDuration]等于2000时, [distance]带入后结果变化为:
 /// 500 > 447; 1000 > 632; 2000 > 894; 3000 > 1095; 5000 > 1414; 10000 > 2000
-int calcuInertialPanDuration(double velocity, {required int maxDuration}) {
+int calcuMoveDuration(double distance, {required int maxDuration}) {
   assert(maxDuration > 0);
-  final v = math.max(1, velocity.abs());
-  if (v == 1) return 0;
-  return (math.sqrt(v) * maxDuration / 100).round().clamp(0, maxDuration);
+  final d = math.max(1, distance.abs());
+  if (d == 1) return 0;
+  return (math.sqrt(d) * maxDuration / 100).round().clamp(0, maxDuration);
+}
+
+/// 惯性平移距离以此速度为基准: 抬手速度等于它时, 距离 = 速度 × distanceFactor。
+const double _kReferenceFlingVelocity = 2000;
+
+/// 按抬手速度[velocity]计算惯性平移的距离(带符号)与时长, 让起点斜率为[curveSlope]的曲线动画起点速度等于[velocity]。
+///
+/// 时长随速度按对数增长, 取整到毫秒; 速度为 2000 px/s 时距离 = 速度 × [distanceFactor];
+/// 时长触到[maxDuration](ms)后封顶, 距离按起点速度反推。
+/// 速度不超过[kMinFlingVelocity]时距离与时长均为 0。
+({double distance, Duration duration}) calcuInertialPan(
+  double velocity, {
+  required double curveSlope,
+  required double distanceFactor,
+  required int maxDuration,
+}) {
+  assert(curveSlope.isFinite && curveSlope >= 1);
+  assert(distanceFactor.isFinite && distanceFactor > 0);
+  assert(maxDuration > 0);
+
+  final speed = velocity.abs();
+  if (speed <= kMinFlingVelocity) return (distance: 0, duration: Duration.zero);
+
+  final weight = math.log(speed / kMinFlingVelocity) / math.log(_kReferenceFlingVelocity / kMinFlingVelocity);
+  final durationMs = math.min(
+    (curveSlope * distanceFactor * weight * Duration.millisecondsPerSecond).round(),
+    maxDuration,
+  );
+  // 距离按取整后的时长反推, 起点速度 = 斜率 × 距离 / 时长, 与抬手速度严格相等。
+  return (
+    distance: velocity * durationMs / Duration.millisecondsPerSecond / curveSlope,
+    duration: Duration(milliseconds: durationMs),
+  );
 }
 
 /// 确保两数[d1]和[d2]的距离不小于[minDistance]

@@ -570,14 +570,16 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     }
 
     final (:distance, :duration) = inertial;
-    controller.checkAndLoadMoreCandlesWhenPanEnd(panDistance: distance, panDuration: duration);
-    logi('_finishChartPan inertial movement, velocity:$velocity distance:$distance duration:$duration');
+    controller.checkAndLoadMoreCandlesWhenPanEnd(panDistance: distance, panDuration: duration.inMilliseconds);
+    logi(
+      '_finishChartPan inertial movement, velocity:$velocity distance:$distance duration:${duration.inMilliseconds}',
+    );
     // 动画自带差分游标驱动 onChartMove, 不消费 session 的状态。
     final from = session.lastDrive.dx;
     animateToPosition(
       from,
       from + distance,
-      panDuration: Duration(milliseconds: duration),
+      panDuration: duration,
       tolerance: gestureConfig.tolerance,
       onCompleted: controller.onChartPanEnd,
     );

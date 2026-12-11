@@ -390,7 +390,7 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
   /// [showDateMark]为false时本次不调用`didMoveToDate`, 蜡烛指标不显示日期气泡;
   /// 用于程序化定位等不需要提示目标日期的场景, `moveToDate`交互事件照常派发.
   ///
-  /// [duration]为空时按惯性规则计算动画时长; 为[Duration.zero]时同步平移, 调用返回时偏移已到位.
+  /// [duration]为空时按位移距离计算动画时长, 上限为[ToleranceConfig.maxDuration]; 为[Duration.zero]时同步平移, 调用返回时偏移已到位.
   Future<int?> moveToDateTime(
     DateTime dateTime, {
     bool showDateMark = true,
@@ -421,7 +421,7 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
 
   /// 请求移动蜡烛图回到初始位置。
   ///
-  /// [duration] 为空时时长沿用惯性平移的计算方式, 与甩动共用 [ToleranceConfig.maxDuration];
+  /// [duration] 为空时按位移距离计算时长, 上限为 [ToleranceConfig.maxDuration];
   /// 非空时直接使用该时长, 不受 [ToleranceConfig.maxDuration] 约束.
   @override
   void requestMoveToInitialPosition({Duration? duration}) {

@@ -136,31 +136,31 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // calcuInertialPanDuration
+  // calcuMoveDuration
   // ---------------------------------------------------------------------------
-  group('calcuInertialPanDuration', () {
-    test('速度 <= 1 返回 0', () {
-      expect(calcuInertialPanDuration(0, maxDuration: 2000), 0);
-      expect(calcuInertialPanDuration(1, maxDuration: 2000), 0);
-      expect(calcuInertialPanDuration(-1, maxDuration: 2000), 0);
+  group('calcuMoveDuration', () {
+    test('距离 <= 1 返回 0', () {
+      expect(calcuMoveDuration(0, maxDuration: 2000), 0);
+      expect(calcuMoveDuration(1, maxDuration: 2000), 0);
+      expect(calcuMoveDuration(-1, maxDuration: 2000), 0);
     });
 
     test('负数取绝对值，结果与正数一致', () {
       expect(
-        calcuInertialPanDuration(-3000, maxDuration: 2000),
-        calcuInertialPanDuration(3000, maxDuration: 2000),
+        calcuMoveDuration(-3000, maxDuration: 2000),
+        calcuMoveDuration(3000, maxDuration: 2000),
       );
     });
 
-    test('结果单调递增，速度越大时长越长', () {
+    test('结果单调递增，距离越大时长越长', () {
       const maxDur = 2000;
-      final d500 = calcuInertialPanDuration(500, maxDuration: maxDur);
-      final d1000 = calcuInertialPanDuration(1000, maxDuration: maxDur);
-      final d2000 = calcuInertialPanDuration(2000, maxDuration: maxDur);
-      final d5000 = calcuInertialPanDuration(5000, maxDuration: maxDur);
-      final d10000 = calcuInertialPanDuration(10000, maxDuration: maxDur);
+      final d500 = calcuMoveDuration(500, maxDuration: maxDur);
+      final d1000 = calcuMoveDuration(1000, maxDuration: maxDur);
+      final d2000 = calcuMoveDuration(2000, maxDuration: maxDur);
+      final d5000 = calcuMoveDuration(5000, maxDuration: maxDur);
+      final d10000 = calcuMoveDuration(10000, maxDuration: maxDur);
 
-      debugPrint('v=500=>$d500  v=1000=>$d1000  v=2000=>$d2000  v=5000=>$d5000  v=10000=>$d10000');
+      debugPrint('d=500=>$d500  d=1000=>$d1000  d=2000=>$d2000  d=5000=>$d5000  d=10000=>$d10000');
 
       expect(d500, lessThan(d1000));
       expect(d1000, lessThan(d2000));
@@ -170,10 +170,85 @@ void main() {
       expect(d10000, lessThanOrEqualTo(maxDur));
     });
 
-    test('中速滑动结果在合理范围内', () {
-      final d1000 = calcuInertialPanDuration(1000, maxDuration: 2000);
+    test('中等距离结果在合理范围内', () {
+      final d1000 = calcuMoveDuration(1000, maxDuration: 2000);
       expect(d1000, greaterThanOrEqualTo(500));
       expect(d1000, lessThanOrEqualTo(1500));
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // calcuInertialPan
+  // ---------------------------------------------------------------------------
+  group('calcuInertialPan', () {
+    ({double distance, Duration duration}) fling(
+      double velocity, {
+      double curveSlope = 2,
+      double distanceFactor = 0.5,
+      int maxDuration = 3000,
+    }) {
+      return calcuInertialPan(
+        velocity,
+        curveSlope: curveSlope,
+        distanceFactor: distanceFactor,
+        maxDuration: maxDuration,
+      );
+    }
+
+    /// 动画起点速度 = 曲线起点斜率 × 距离 / 时长。
+    double startVelocity(({double distance, Duration duration}) result, double curveSlope) {
+      return curveSlope * result.distance / (result.duration.inMicroseconds / Duration.microsecondsPerSecond);
+    }
+
+    test('起点速度等于抬手速度, 正负方向一致', () {
+      for (final slope in [1.0, 2.0, 0.61 / 0.215, 0.84 / 0.165]) {
+        for (final velocity in [100.0, 500.0, 2000.0, 5000.0, 8000.0, -500.0, -5000.0]) {
+          final result = fling(velocity, curveSlope: slope);
+          expect(
+            startVelocity(result, slope),
+            closeTo(velocity, velocity.abs() * 0.001),
+            reason: 'slope=$slope v=$velocity',
+          );
+        }
+      }
+    });
+
+    test('2000 px/s 时距离 = 速度 × distanceFactor', () {
+      expect(fling(2000).distance, closeTo(1000, 0.001));
+      expect(fling(-2000).distance, closeTo(-1000, 0.001));
+    });
+
+    test('时长随速度单调增长, 慢于基准速度时距离比例更短', () {
+      final durations = [300.0, 1000.0, 3000.0, 8000.0].map((v) => fling(v).duration).toList();
+      for (var i = 1; i < durations.length; i++) {
+        expect(durations[i], greaterThan(durations[i - 1]));
+      }
+      expect(fling(500).distance, lessThan(500 * 0.5));
+    });
+
+    test('时长触到 maxDuration 后封顶, 距离按起点速度反推', () {
+      final capped = fling(5000, curveSlope: 5, maxDuration: 1000);
+      expect(capped.duration, const Duration(seconds: 1));
+      expect(capped.distance, closeTo(5000 * 1 / 5, 0.001));
+    });
+
+    test('速度不超过 kMinFlingVelocity 时不惯性', () {
+      for (final velocity in [0.0, 50.0, -50.0]) {
+        final (:distance, :duration) = fling(velocity);
+        expect(distance, 0);
+        expect(duration, Duration.zero);
+      }
+    });
+
+    test('时长按毫秒取整', () {
+      final duration = fling(500).duration;
+      expect(duration.inMicroseconds.remainder(Duration.microsecondsPerMillisecond), 0);
+    });
+
+    test('非法参数断言失败', () {
+      expect(() => fling(500, curveSlope: 0), throwsAssertionError);
+      expect(() => fling(500, distanceFactor: 0), throwsAssertionError);
+      expect(() => fling(500, maxDuration: 0), throwsAssertionError);
     });
   });
 

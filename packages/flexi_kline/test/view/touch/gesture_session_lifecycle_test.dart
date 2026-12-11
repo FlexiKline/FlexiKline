@@ -52,7 +52,7 @@ const _step = Offset(5, 0);
 
 /// 惯性动画的观测时长。
 ///
-/// 默认 `distanceFactor` = 0.8，逐帧 5px/16ms 约 312px/s，惯性距离约 250px、时长数百毫秒，
+/// 逐帧 5px/16ms 约 312px/s，按默认 `ToleranceConfig` 惯性距离约 77px、时长约 0.7s，
 /// 这段窗口足以观察到 `paintDxOffset` 是否还在推进。
 const _inertiaWindow = Duration(milliseconds: 300);
 

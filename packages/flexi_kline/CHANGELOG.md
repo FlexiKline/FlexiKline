@@ -26,6 +26,11 @@
 * Fix the tooltip side and the high/low price mark direction when the main pane has `padding.left`: they now compare with the chart area's center.
 * Add `PaintContext.revealProgress` and `PaintObject.isRevealing`, so an indicator can decide what to paint outside `paintReveal` (overlay, tips) while the reveal runs.
 * Skip the latest price line, the last price mark and the date mark of the candle indicator until the reveal ends.
+* Fix inertial panning starting faster than the lift velocity for supported curves; its duration grows with the fling velocity and is capped by `maxDuration`.
+* Add `calcuInertialPan` and `ToleranceConfig.curveSlope` to derive inertial panning distance and duration.
+* Assert in `ToleranceConfig` on curves whose start slope is below 1 (`ease`, the `easeIn` and `easeInOut` families, `fastOutSlowIn`, the `bounce` family and others), which cannot follow the lift velocity; release builds fall back to `easeOutCubic` (Breaking Changes).
+* Rename `calcuInertialPanDuration` to `calcuMoveDuration`: it only times moves without a fling velocity (`moveToDateTime`, `requestMoveToInitialPosition`) from their distance (Breaking Changes).
+* Change the default `ToleranceConfig.distanceFactor` from 0.8 to 0.5 (Breaking Changes).
 
 ## 2.8.5
 * Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.
