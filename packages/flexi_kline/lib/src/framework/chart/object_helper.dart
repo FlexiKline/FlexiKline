@@ -14,112 +14,6 @@
 
 part of 'indicator.dart';
 
-/// 常用绘制样式与画笔。
-mixin PaintStyleMixin<T extends Indicator<IIndicatorKey>> on IndicatorObject<T> {
-  /// 主题。
-  @override
-  IFlexiKlineTheme get theme => context.theme;
-
-  /// 当前指标所使用的涨跌颜色
-  Color get longColor => theme.longColor;
-  Color get shortColor => theme.shortColor;
-
-  /// 蜡烛线条宽度。
-  double get candleLineWidth => settingConfig.candleLineWidth;
-
-  /// 默认坐标轴刻度文本配置。
-  TextAreaConfig get defTicksTextConfig => gridConfig.ticksText;
-
-  /// 上涨浅色。
-  Color get longTintColor => longColor.withAlpha(settingConfig.opacity.alpha);
-
-  /// 下跌浅色。
-  Color get shortTintColor => shortColor.withAlpha(settingConfig.opacity.alpha);
-
-  // ---- 缓存画笔 ----
-  // Paint 对象只在首次访问时创建，主题变化时由 [didChangeTheme] 清除。
-  // 依赖 [candleWidth] 的 bar 类画笔每次访问更新 strokeWidth（一个 double 赋值），
-  // 避免缩放手势期间每帧重建整个 Paint。
-
-  Paint? _defLongBarPaint;
-  Paint? _defShortBarPaint;
-  Paint? _defLongTintBarPaint;
-  Paint? _defShortTintBarPaint;
-  Paint? _defLongHollowBarPaint;
-  Paint? _defShortHollowBarPaint;
-  Paint? _defLongLinePaint;
-  Paint? _defShortLinePaint;
-
-  /// 上涨实心柱画笔。
-  Paint get defLongBarPaint {
-    return (_defLongBarPaint ??= Paint()
-        ..color = longColor
-        ..style = PaintingStyle.stroke)
-      ..strokeWidth = candleWidth;
-  }
-
-  /// 下跌实心柱画笔。
-  Paint get defShortBarPaint {
-    return (_defShortBarPaint ??= Paint()
-        ..color = shortColor
-        ..style = PaintingStyle.stroke)
-      ..strokeWidth = candleWidth;
-  }
-
-  /// 上涨浅色实心柱画笔。
-  Paint get defLongTintBarPaint {
-    return (_defLongTintBarPaint ??= Paint()
-        ..color = longTintColor
-        ..style = PaintingStyle.stroke)
-      ..strokeWidth = candleWidth;
-  }
-
-  /// 下跌浅色实心柱画笔。
-  Paint get defShortTintBarPaint {
-    return (_defShortTintBarPaint ??= Paint()
-        ..color = shortTintColor
-        ..style = PaintingStyle.stroke)
-      ..strokeWidth = candleWidth;
-  }
-
-  /// 上涨空心柱画笔。
-  Paint get defLongHollowBarPaint => _defLongHollowBarPaint ??= Paint()
-    ..color = longColor
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = settingConfig.candleHollowBarBorderWidth;
-
-  /// 下跌空心柱画笔。
-  Paint get defShortHollowBarPaint => _defShortHollowBarPaint ??= Paint()
-    ..color = shortColor
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = settingConfig.candleHollowBarBorderWidth;
-
-  /// 上涨线条画笔。
-  Paint get defLongLinePaint => _defLongLinePaint ??= Paint()
-    ..color = longColor
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = candleLineWidth;
-
-  /// 下跌线条画笔。
-  Paint get defShortLinePaint => _defShortLinePaint ??= Paint()
-    ..color = shortColor
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = candleLineWidth;
-
-  @override
-  void didChangeTheme() {
-    super.didChangeTheme();
-    _defLongBarPaint = null;
-    _defShortBarPaint = null;
-    _defLongTintBarPaint = null;
-    _defShortTintBarPaint = null;
-    _defLongHollowBarPaint = null;
-    _defShortHollowBarPaint = null;
-    _defLongLinePaint = null;
-    _defShortLinePaint = null;
-  }
-}
-
 /// 绘制对象边界计算能力。
 mixin PaintObjectBoundingMixin<T extends Indicator<IIndicatorKey>> on IndicatorObject<T> implements IPaintBounding {
   bool get drawInMain => paneIndex == mainPaneIndex;
@@ -440,7 +334,7 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
 
   /// 同屏刻度不超过 16 个; [formatTicksValue] 是本对象固定的格式器, key 取 (value, precision) 即可。
   late final _yAxisTicks = own(
-    LabelPainter(capacity: 16, style: () => defTicksTextConfig.toLabelStyle(textColor: theme.ticksTextColor)),
+    LabelPainter(capacity: 16, style: () => gridConfig.ticksText.toLabelStyle(textColor: theme.ticksTextColor)),
   );
 
   /// 画 Y 轴刻度文本, 返回本次文本的最大宽度(未画任何文本时为 0)。
@@ -560,19 +454,30 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
   bool _hasLongHollow = false;
   bool _hasShortHollow = false;
 
+  /// 影线、OHLC 短线与空心实体边框的涨跌描边画笔; 颜色与线宽每次提交前赋值, 不随主题重建。
+  final _longLinePaint = Paint()..style = PaintingStyle.stroke;
+  final _shortLinePaint = Paint()..style = PaintingStyle.stroke;
+
+  /// 实心实体的涨跌画笔: 实体是线宽为 candleWidth 的线段, 端帽保持默认的 butt, 否则两端各外延半个 candleWidth。
+  final _longBodyPaint = Paint()..style = PaintingStyle.stroke;
+  final _shortBodyPaint = Paint()..style = PaintingStyle.stroke;
+
   /// 绘制柱状蜡烛（实心、空心、涨跌空心与 OHLC 美国线）, 只画下标区间 [start, end) 内的蜡烛。
+  ///
+  /// [lineWidth] 是影线、OHLC 开收短线与空心实体边框的线宽; 实心实体的宽度是 candleWidth。
   void paintBarChart(
     Canvas canvas, {
     required int start,
     required int end,
     required ChartBarStyle style,
+    double lineWidth = 1,
   }) {
     if (!klineData.checkStartAndEnd(start, end)) return;
     final barWidthHalf = style == ChartBarStyle.ohlc ? candleWidthHalf : candleWidthHalf - candleSpacing;
     for (var i = start; i < end; i++) {
       _addBar(klineData[i], dx: indexToDx(i), barWidthHalf: barWidthHalf, chartStyle: style);
     }
-    _flushBars(canvas);
+    _flushBars(canvas, lineWidth);
   }
 
   /// 把蜡烛 [m] 加入本帧批次, 由 [_flushBars] 一次画完; 几何同 [paintCandleBar]。
@@ -624,23 +529,36 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
 
   /// 画完 [_addBar] 攒下的批次并清空; 先影线后实体, 实体盖住穿过它的影线。
   @protected
-  void _flushBars(Canvas canvas) {
-    // 实体是线宽为 candleWidth 的线段, 非 butt 端帽会让两端各外延半个 candleWidth。
-    assert(
-      defLongBarPaint.strokeCap == StrokeCap.butt && defShortBarPaint.strokeCap == StrokeCap.butt,
-      'candle body paints must use StrokeCap.butt',
+  void _flushBars(Canvas canvas, double lineWidth) {
+    final longLine = _longLinePaint
+      ..color = longColor
+      ..strokeWidth = lineWidth;
+    final shortLine = _shortLinePaint
+      ..color = shortColor
+      ..strokeWidth = lineWidth;
+    _longWicks.flush(canvas, ui.PointMode.lines, longLine);
+    _shortWicks.flush(canvas, ui.PointMode.lines, shortLine);
+    _longBodies.flush(
+      canvas,
+      ui.PointMode.lines,
+      _longBodyPaint
+        ..color = longColor
+        ..strokeWidth = candleWidth,
     );
-    _longWicks.flush(canvas, ui.PointMode.lines, defLongLinePaint);
-    _shortWicks.flush(canvas, ui.PointMode.lines, defShortLinePaint);
-    _longBodies.flush(canvas, ui.PointMode.lines, defLongBarPaint);
-    _shortBodies.flush(canvas, ui.PointMode.lines, defShortBarPaint);
+    _shortBodies.flush(
+      canvas,
+      ui.PointMode.lines,
+      _shortBodyPaint
+        ..color = shortColor
+        ..strokeWidth = candleWidth,
+    );
     if (_hasLongHollow) {
-      canvas.drawPath(_longHollowBodies, defLongHollowBarPaint);
+      canvas.drawPath(_longHollowBodies, longLine);
       _longHollowBodies.reset();
       _hasLongHollow = false;
     }
     if (_hasShortHollow) {
-      canvas.drawPath(_shortHollowBodies, defShortHollowBarPaint);
+      canvas.drawPath(_shortHollowBodies, shortLine);
       _shortHollowBodies.reset();
       _hasShortHollow = false;
     }

@@ -97,8 +97,10 @@ class TipsConfig {
   }
 
   /// tips 对应指标线的实线样式: 颜色取 [style] 的颜色, 无效时取 [themeColor]; 线宽取 [lineWidth], 为空时取 [width]。
-  LineStyle toLineStyle({required Color themeColor, required double width}) =>
-      LineStyle.solid(color: style.color.ensure(themeColor), width: lineWidth ?? width);
+  LineStyle toLineStyle({required Color themeColor, required double width}) => LineStyle.solid(
+    color: style.color.ensure(themeColor),
+    width: lineWidth ?? width,
+  );
 
   factory TipsConfig.fromJson(Map<String, dynamic> json) => _$TipsConfigFromJson(json);
 

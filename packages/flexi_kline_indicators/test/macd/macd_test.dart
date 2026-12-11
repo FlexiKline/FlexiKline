@@ -266,18 +266,12 @@ void dataTests() {
 const double _candleWidth = 7;
 const double _candleSpacing = 1;
 
+/// 涨跌色: 空心柱按它们从路径里认出, DIF/DEA 取主题的 lineChartColor, 与之不同。
 const Color _longHollow = Color(0xFF00AA00);
 const Color _shortHollow = Color(0xFFAA0000);
 
 /// 固定蜡烛几何与取色, 其余走真实的 paintMacdChart.
 class _FixedGeometryPaintObject extends MACDPaintObject<MACDIndicator> {
-  final Paint _longHollowPaint = Paint()
-    ..color = _longHollow
-    ..style = PaintingStyle.stroke;
-  final Paint _shortHollowPaint = Paint()
-    ..color = _shortHollow
-    ..style = PaintingStyle.stroke;
-
   @override
   double get candleWidth => _candleWidth;
   @override
@@ -289,13 +283,9 @@ class _FixedGeometryPaintObject extends MACDPaintObject<MACDIndicator> {
   @override
   double get latestCandleDx => 500 - candleWidthHalf;
   @override
-  Color get longColor => const Color(0xFF111111);
+  Color get longColor => _longHollow;
   @override
-  Color get shortColor => const Color(0xFF222222);
-  @override
-  Paint get defLongHollowBarPaint => _longHollowPaint;
-  @override
-  Paint get defShortHollowBarPaint => _shortHollowPaint;
+  Color get shortColor => _shortHollow;
   @override
   double valueToDy(double value, {bool correct = false}) => 100 - value.toDouble() * 10;
 }
@@ -433,6 +423,23 @@ void paintTests() {
           reason: 'ratio=$ratio 空心',
         );
       }
+    });
+
+    test('macd_hollow_border_follows_line_width: 空心柱描边线宽取 lineWidth, 不随柱宽比率变化', () {
+      final data = buildKlineDataFromOhlcv(randomWalkForward(len));
+      final indicator = MACDIndicator(lineWidth: 1.5, barWidthRatio: 0.5);
+      computeIndicator(indicator, data);
+      data.start = 0;
+      data.end = data.length;
+      final paintObject = _FixedGeometryPaintObject()..mount(indicator, MutablePaintContext(data));
+      final canvas = RecordingCanvas();
+      paintObject.paint(canvas, const Size(800, 200), start: paintObject.paintStart, end: paintObject.paintEnd);
+
+      final hollow = canvas.paths.where(
+        (p) => p.color == _longHollow.toARGB32() || p.color == _shortHollow.toARGB32(),
+      );
+      expect(hollow, isNotEmpty, reason: '前置: 随机游走里有上升柱');
+      expect(hollow.map((p) => p.strokeWidth), everyElement(1.5));
     });
 
     test('macd_bar_width_all_solid_when_not_hollow: hollowWhenRising 为 false 时全部实心, 宽度仍按比率', () {

@@ -55,7 +55,7 @@ class _LineChartPainter extends KlineSectionPainter {
   late final _lineFill = own(
     AreaPainter(
       style: () {
-        final gradient = _candle.lineGradientConfig?.createGradient(baseColor: theme.lineChartColor);
+        final gradient = _candle.lineFill?.createGradient(baseColor: theme.lineChartColor);
         return gradient == null ? null : AreaStyle(gradient: gradient);
       },
     ),
@@ -69,8 +69,8 @@ class _LineChartPainter extends KlineSectionPainter {
   late final _updownFill = own(
     AreaPainter(
       style: () {
-        final long = _candle.longGradientConfig?.createGradient(baseColor: theme.longColor);
-        final short = _candle.shortGradientConfig?.createGradient(baseColor: theme.shortColor);
+        final long = _candle.longFill?.createGradient(baseColor: theme.longColor);
+        final short = _candle.shortFill?.createGradient(baseColor: theme.shortColor);
         if (long == null && short == null) return null;
         return AreaStyle(
           color: Colors.transparent,

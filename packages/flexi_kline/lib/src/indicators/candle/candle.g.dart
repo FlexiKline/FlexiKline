@@ -61,13 +61,15 @@ abstract class _$CandleIndicatorCWProxy {
 
   CandleIndicator shortColor(Color? shortColor);
 
-  CandleIndicator lineColor(Color? lineColor);
+  CandleIndicator barLineWidth(double barLineWidth);
 
-  CandleIndicator lineGradientConfig(GradientConfig? lineGradientConfig);
+  CandleIndicator line(LineConfig line);
 
-  CandleIndicator longGradientConfig(GradientConfig? longGradientConfig);
+  CandleIndicator lineFill(GradientConfig? lineFill);
 
-  CandleIndicator shortGradientConfig(GradientConfig? shortGradientConfig);
+  CandleIndicator longFill(GradientConfig? longFill);
+
+  CandleIndicator shortFill(GradientConfig? shortFill);
 
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `CandleIndicator(...).copyWith.fieldName(value)`.
@@ -101,10 +103,11 @@ abstract class _$CandleIndicatorCWProxy {
     bool hideMainIndicatorsInLineChartMode,
     Color? longColor,
     Color? shortColor,
-    Color? lineColor,
-    GradientConfig? lineGradientConfig,
-    GradientConfig? longGradientConfig,
-    GradientConfig? shortGradientConfig,
+    double barLineWidth,
+    LineConfig line,
+    GradientConfig? lineFill,
+    GradientConfig? longFill,
+    GradientConfig? shortFill,
   });
 }
 
@@ -212,19 +215,23 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
   CandleIndicator shortColor(Color? shortColor) => call(shortColor: shortColor);
 
   @override
-  CandleIndicator lineColor(Color? lineColor) => call(lineColor: lineColor);
+  CandleIndicator barLineWidth(double barLineWidth) =>
+      call(barLineWidth: barLineWidth);
 
   @override
-  CandleIndicator lineGradientConfig(GradientConfig? lineGradientConfig) =>
-      call(lineGradientConfig: lineGradientConfig);
+  CandleIndicator line(LineConfig line) => call(line: line);
 
   @override
-  CandleIndicator longGradientConfig(GradientConfig? longGradientConfig) =>
-      call(longGradientConfig: longGradientConfig);
+  CandleIndicator lineFill(GradientConfig? lineFill) =>
+      call(lineFill: lineFill);
 
   @override
-  CandleIndicator shortGradientConfig(GradientConfig? shortGradientConfig) =>
-      call(shortGradientConfig: shortGradientConfig);
+  CandleIndicator longFill(GradientConfig? longFill) =>
+      call(longFill: longFill);
+
+  @override
+  CandleIndicator shortFill(GradientConfig? shortFill) =>
+      call(shortFill: shortFill);
 
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `CandleIndicator(...).copyWith.fieldName(value)`.
@@ -260,10 +267,11 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
     Object? hideMainIndicatorsInLineChartMode = const $CopyWithPlaceholder(),
     Object? longColor = const $CopyWithPlaceholder(),
     Object? shortColor = const $CopyWithPlaceholder(),
-    Object? lineColor = const $CopyWithPlaceholder(),
-    Object? lineGradientConfig = const $CopyWithPlaceholder(),
-    Object? longGradientConfig = const $CopyWithPlaceholder(),
-    Object? shortGradientConfig = const $CopyWithPlaceholder(),
+    Object? barLineWidth = const $CopyWithPlaceholder(),
+    Object? line = const $CopyWithPlaceholder(),
+    Object? lineFill = const $CopyWithPlaceholder(),
+    Object? longFill = const $CopyWithPlaceholder(),
+    Object? shortFill = const $CopyWithPlaceholder(),
   }) {
     return CandleIndicator(
       zIndex: zIndex == const $CopyWithPlaceholder() || zIndex == null
@@ -380,22 +388,27 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
           ? _value.shortColor
           // ignore: cast_nullable_to_non_nullable
           : shortColor as Color?,
-      lineColor: lineColor == const $CopyWithPlaceholder()
-          ? _value.lineColor
+      barLineWidth:
+          barLineWidth == const $CopyWithPlaceholder() || barLineWidth == null
+          ? _value.barLineWidth
           // ignore: cast_nullable_to_non_nullable
-          : lineColor as Color?,
-      lineGradientConfig: lineGradientConfig == const $CopyWithPlaceholder()
-          ? _value.lineGradientConfig
+          : barLineWidth as double,
+      line: line == const $CopyWithPlaceholder() || line == null
+          ? _value.line
           // ignore: cast_nullable_to_non_nullable
-          : lineGradientConfig as GradientConfig?,
-      longGradientConfig: longGradientConfig == const $CopyWithPlaceholder()
-          ? _value.longGradientConfig
+          : line as LineConfig,
+      lineFill: lineFill == const $CopyWithPlaceholder()
+          ? _value.lineFill
           // ignore: cast_nullable_to_non_nullable
-          : longGradientConfig as GradientConfig?,
-      shortGradientConfig: shortGradientConfig == const $CopyWithPlaceholder()
-          ? _value.shortGradientConfig
+          : lineFill as GradientConfig?,
+      longFill: longFill == const $CopyWithPlaceholder()
+          ? _value.longFill
           // ignore: cast_nullable_to_non_nullable
-          : shortGradientConfig as GradientConfig?,
+          : longFill as GradientConfig?,
+      shortFill: shortFill == const $CopyWithPlaceholder()
+          ? _value.shortFill
+          // ignore: cast_nullable_to_non_nullable
+          : shortFill as GradientConfig?,
     );
   }
 }
@@ -566,25 +579,19 @@ CandleIndicator _$CandleIndicatorFromJson(
     json['shortColor'],
     const ColorConverter().fromJson,
   ),
-  lineColor: _$JsonConverterFromJson<String, Color>(
-    json['lineColor'],
-    const ColorConverter().fromJson,
-  ),
-  lineGradientConfig: json['lineGradientConfig'] == null
+  barLineWidth: (json['barLineWidth'] as num?)?.toDouble() ?? 1,
+  line: json['line'] == null
+      ? const LineConfig(paint: PaintConfig(strokeWidth: 1))
+      : LineConfig.fromJson(json['line'] as Map<String, dynamic>),
+  lineFill: json['lineFill'] == null
       ? GradientPresets.lineChart
-      : GradientConfig.fromJson(
-          json['lineGradientConfig'] as Map<String, dynamic>,
-        ),
-  longGradientConfig: json['longGradientConfig'] == null
+      : GradientConfig.fromJson(json['lineFill'] as Map<String, dynamic>),
+  longFill: json['longFill'] == null
       ? GradientPresets.long
-      : GradientConfig.fromJson(
-          json['longGradientConfig'] as Map<String, dynamic>,
-        ),
-  shortGradientConfig: json['shortGradientConfig'] == null
+      : GradientConfig.fromJson(json['longFill'] as Map<String, dynamic>),
+  shortFill: json['shortFill'] == null
       ? GradientPresets.short
-      : GradientConfig.fromJson(
-          json['shortGradientConfig'] as Map<String, dynamic>,
-        ),
+      : GradientConfig.fromJson(json['shortFill'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$CandleIndicatorToJson(CandleIndicator instance) =>
@@ -627,13 +634,11 @@ Map<String, dynamic> _$CandleIndicatorToJson(CandleIndicator instance) =>
         instance.shortColor,
         const ColorConverter().toJson,
       ),
-      'lineColor': ?_$JsonConverterToJson<String, Color>(
-        instance.lineColor,
-        const ColorConverter().toJson,
-      ),
-      'lineGradientConfig': ?instance.lineGradientConfig?.toJson(),
-      'longGradientConfig': ?instance.longGradientConfig?.toJson(),
-      'shortGradientConfig': ?instance.shortGradientConfig?.toJson(),
+      'barLineWidth': instance.barLineWidth,
+      'line': instance.line.toJson(),
+      'lineFill': ?instance.lineFill?.toJson(),
+      'longFill': ?instance.longFill?.toJson(),
+      'shortFill': ?instance.shortFill?.toJson(),
     };
 
 Value? _$JsonConverterFromJson<Json, Value>(

@@ -117,6 +117,9 @@ class _BenchVolMaCalculator extends IndicatorCalculator<BenchVolMaIndicator> {
 }
 
 class _BenchVolMaPaintObject extends ComputedPaintObject<BenchVolMaIndicator> with PaintGridTicksMixin {
+  final _longPaint = Paint()..style = PaintingStyle.stroke;
+  final _shortPaint = Paint()..style = PaintingStyle.stroke;
+
   @override
   MinMax? computeVisibleMinMax(int start, int end) {
     FlexiCandleModel model = klineData.list[end - 1];
@@ -186,8 +189,12 @@ class _BenchVolMaPaintObject extends ComputedPaintObject<BenchVolMaIndicator> wi
 
     final dyBottom = chartRect.bottom;
 
-    final longPaint = defLongBarPaint..color = longColor.withAlpha(indicator.volOpacity.alpha);
-    final shortPaint = defShortBarPaint..color = shortColor.withAlpha(indicator.volOpacity.alpha);
+    final longPaint = _longPaint
+      ..color = longColor.withAlpha(indicator.volOpacity.alpha)
+      ..strokeWidth = candleWidth;
+    final shortPaint = _shortPaint
+      ..color = shortColor.withAlpha(indicator.volOpacity.alpha)
+      ..strokeWidth = candleWidth;
 
     for (var i = start; i < end; i++) {
       final model = list[i];

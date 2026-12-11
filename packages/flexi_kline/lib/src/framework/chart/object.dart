@@ -102,13 +102,17 @@ abstract class IndicatorObject<T extends Indicator>
   void didChangeTheme() {}
 }
 
-/// 所有指标绘制对象的基类, 混入边界计算、几何状态与画笔缓存。
+/// 所有指标绘制对象的基类, 混入边界计算与几何状态。
 ///
-/// [PaintResourceOwner] 资源在指标声明更新与 Controller 的 `resetPaintResources` 时 reset、[dispose] 时释放;
-/// keepAlive 对象出树不释放。
+/// 画笔与 painter 由各子类自己持有: [PaintResourceOwner] 资源在指标声明更新与 Controller 的
+/// `resetPaintResources` 时 reset、[dispose] 时释放; keepAlive 对象出树不释放。
 abstract class PaintObject<T extends Indicator<IIndicatorKey>> extends IndicatorObject<T>
-    with FlexiLog, PaintResourceOwner, PaintStyleMixin<T>, PaintObjectBoundingMixin<T>, PaintObjectGeometryStateMixin<T>
+    with FlexiLog, PaintResourceOwner, PaintObjectBoundingMixin<T>, PaintObjectGeometryStateMixin<T>
     implements IPaintObject, IPaintLifecycle {
+  /// 涨跌色, 默认取主题; 子类可覆写为指标自己的配置。
+  Color get longColor => theme.longColor;
+  Color get shortColor => theme.shortColor;
+
   // 父级 PaintObject，主要用于给其子级 PaintObject 限定范围。
   PaintObject? _parent;
 

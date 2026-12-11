@@ -68,6 +68,8 @@ class _Candle extends CandleIndicator {
     super.showCountdown = false,
     super.countdown,
     super.intervalChartTypes,
+    super.line,
+    super.barLineWidth,
   });
 
   late CandlePaintObject object;
@@ -540,7 +542,7 @@ void main() {
   group('批量蜡烛', () {
     /// 蜡烛影线与实体的批量绘制, 按线宽认: 网格线与最新价虚线也走 drawRawPoints, 不计入。
     List<Invocation> rawPoints(RecordingCanvas canvas) {
-      final widths = {chart.settingConfig.candleLineWidth, chart.candleWidth};
+      final widths = {CandleIndicator().barLineWidth, chart.candleWidth};
       return canvas.invocations
           .where(
             (i) => i.memberName == #drawRawPoints && widths.contains((i.positionalArguments[2] as Paint).strokeWidth),
@@ -599,12 +601,27 @@ void main() {
       final hollow = canvas.invocations
           .where((i) => i.memberName == #drawPath)
           .where(
-            (i) => (i.positionalArguments[1] as Paint).strokeWidth == chart.settingConfig.candleHollowBarBorderWidth,
+            (i) => (i.positionalArguments[1] as Paint).strokeWidth == CandleIndicator().barLineWidth,
           )
           .toList();
       expect(hollow, hasLength(2));
       final colors = {for (final i in hollow) (i.positionalArguments[1] as Paint).color.toARGB32()};
       expect(colors, {chart.theme.longColor.toARGB32(), chart.theme.shortColor.toARGB32()});
+    });
+
+    testWidgets('影线与空心实体边框的线宽取 barLineWidth', (tester) async {
+      const width = 1.5;
+      await mount(tester, _Candle(chartType: FlexiChartType.barHollow, barLineWidth: width));
+      final canvas = await paint(tester);
+
+      final strokes = [
+        for (final i in canvas.invocations)
+          if (i.memberName == #drawRawPoints)
+            (i.positionalArguments[2] as Paint).strokeWidth
+          else if (i.memberName == #drawPath)
+            (i.positionalArguments[1] as Paint).strokeWidth,
+      ];
+      expect(strokes.where((w) => w == width), hasLength(4), reason: '涨跌影线各一批、涨跌空心实体各一条 Path');
     });
 
     testWidgets('OHLC: 每根三段(影线 + 开盘左短线 + 收盘右短线), 按涨跌两批', (tester) async {
@@ -683,6 +700,106 @@ void main() {
       final first = await shadersOf(tester, chart.mainRect);
       final second = await shadersOf(tester, chart.canvasRect);
       expect({...first, ...second}, {strokes.first.shader}, reason: '参照矩形不随裁剪区变化, shader 不重建');
+    });
+  });
+
+  group('线图(CandleIndicator.line)', () {
+    /// 与蜡烛、网格线都不同的线宽, 用来从录制里认出线图的线。
+    const width = 2.5;
+    const color = Color(0xFF2962FF);
+
+    LineConfig lineOf(double smoothness, {Color? color}) => LineConfig(
+      paint: PaintConfig(color: color, strokeWidth: width),
+      smoothness: smoothness,
+    );
+
+    /// 本帧线图的线与填充: 线按 [width] 认, 填充是唯一带 shader 的填充路径。
+    Future<({Path line, Paint linePaint, Path fill})> shapes(WidgetTester tester) async {
+      final canvas = await paint(tester);
+      final paths = [
+        for (final i in canvas.invocations)
+          if (i.memberName == #drawPath) (i.positionalArguments[0] as Path, i.positionalArguments[1] as Paint),
+      ];
+      final line = paths.singleWhere((p) => p.$2.style == PaintingStyle.stroke && p.$2.strokeWidth == width);
+      final fill = paths.singleWhere((p) => p.$2.style == PaintingStyle.fill && p.$2.shader != null);
+      return (line: line.$1, linePaint: line.$2, fill: fill.$1);
+    }
+
+    /// 沿线每 1px 取点, 统计填充边沿没贴住线的点: 贴住时沿法线两侧各 1px 恰有一侧在填充内。
+    /// 填充不平滑时约七成取样未贴住, 贴住时不到 1%。
+    /// 只看 [area] 内、离 [split] 超过 2px 的点; 返回 (取样数, 未贴住数)。
+    (int, int) misses(Path line, Path fill, Rect area, {double? split}) {
+      var samples = 0, misses = 0;
+      for (final metric in line.computeMetrics()) {
+        for (var d = 2.0; d < metric.length - 2; d++) {
+          final tangent = metric.getTangentForOffset(d)!;
+          final p = tangent.position;
+          if (!area.deflate(2).contains(p) || (split != null && (p.dy - split).abs() < 2)) continue;
+          final normal = Offset(-tangent.vector.dy, tangent.vector.dx);
+          samples++;
+          if (fill.contains(p + normal) == fill.contains(p - normal)) misses++;
+        }
+      }
+      return (samples, misses);
+    }
+
+    double lengthOf(Path path) => path.computeMetrics().fold(0, (sum, m) => sum + m.length);
+
+    testWidgets('normal: 线宽与线色取自 line, 线色为空时取主题色', (tester) async {
+      await mount(
+        tester,
+        _Candle(
+          chartType: FlexiChartType.lineNormal,
+          line: lineOf(0, color: color),
+        ),
+      );
+      expect((await shapes(tester)).linePaint.color.toARGB32(), color.toARGB32());
+
+      await mount(tester, _Candle(chartType: FlexiChartType.lineNormal, line: lineOf(0)));
+      expect((await shapes(tester)).linePaint.color.toARGB32(), chart.theme.lineChartColor.toARGB32());
+    });
+
+    testWidgets('normal: smoothness > 0 时画曲线, 填充边沿贴住曲线', (tester) async {
+      await mount(tester, _Candle(chartType: FlexiChartType.lineNormal, line: lineOf(0)));
+      final polyline = lengthOf((await shapes(tester)).line);
+
+      await mount(tester, _Candle(chartType: FlexiChartType.lineNormal, line: lineOf(1)));
+      final (:line, linePaint: _, :fill) = await shapes(tester);
+      expect((lengthOf(line) - polyline).abs(), greaterThan(1), reason: '前置: 线已不是折线');
+
+      final (samples, missed) = misses(line, fill, chart.mainRect);
+      expect(samples, greaterThan(100), reason: '前置: 取样覆盖主区');
+      expect(missed, lessThan(samples ~/ 100), reason: '峰谷急转处 Path.contains 的展平精度会让个别点误判');
+    });
+
+    testWidgets('updown: 线型、线宽与平滑度取自 line, 线色取涨色, 填充边沿贴住曲线', (tester) async {
+      await mount(tester, _Candle(chartType: FlexiChartType.lineUpdown, line: lineOf(0)));
+      final polyline = lengthOf((await shapes(tester)).line);
+
+      final object = await mount(
+        tester,
+        _Candle(
+          chartType: FlexiChartType.lineUpdown,
+          line: lineOf(1, color: color),
+        ),
+      );
+      final (:line, :linePaint, :fill) = await shapes(tester);
+      expect((lengthOf(line) - polyline).abs(), greaterThan(1), reason: '前置: 线已不是折线');
+      expect(linePaint.color.toARGB32(), isNot(color.toARGB32()), reason: 'updown 不读 line 的线色');
+
+      final split = object.valueToDy(object.klineData.latest!.close);
+      final (samples, missed) = misses(line, fill, chart.mainRect, split: split);
+      expect(samples, greaterThan(100), reason: '前置: 取样覆盖主区');
+      expect(missed, lessThan(samples ~/ 100), reason: '峰谷急转处 Path.contains 的展平精度会让个别点误判');
+    });
+
+    test('JSON 往返保留 line', () {
+      final candle = CandleIndicator(line: lineOf(0.5, color: color));
+      final json = jsonDecode(jsonEncode(candle.toJson())) as Map<String, dynamic>;
+      final restored = CandleIndicator.fromJson(json).line;
+      expect(restored.smoothness, 0.5);
+      expect(restored.paint.strokeWidth, width);
+      expect(restored.paint.color, color);
     });
   });
 

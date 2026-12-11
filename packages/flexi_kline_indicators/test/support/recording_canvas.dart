@@ -26,7 +26,7 @@ final class RecordingCanvas implements Canvas {
   final rawPoints = <({ui.PointMode mode, int count, double strokeWidth, int color, List<double> points})>[];
 
   /// 路径记副本: 指标画完会 reset 复用的 Path。
-  final paths = <({Path path, int color, PaintingStyle style})>[];
+  final paths = <({Path path, int color, PaintingStyle style, double strokeWidth})>[];
 
   @override
   void drawParagraph(ui.Paragraph paragraph, Offset offset) => paragraphCount++;
@@ -42,8 +42,12 @@ final class RecordingCanvas implements Canvas {
   ));
 
   @override
-  void drawPath(Path path, Paint paint) =>
-      paths.add((path: Path.from(path), color: paint.color.toARGB32(), style: paint.style));
+  void drawPath(Path path, Paint paint) => paths.add((
+    path: Path.from(path),
+    color: paint.color.toARGB32(),
+    style: paint.style,
+    strokeWidth: paint.strokeWidth,
+  ));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

@@ -119,6 +119,11 @@ class _BenchMacdCalculator extends IndicatorCalculator<BenchMacdIndicator> {
 class _BenchMacdPaintObject extends ComputedPaintObject<BenchMacdIndicator> with PaintGridTicksMixin {
   final Paint _barPaint = Paint()..style = PaintingStyle.stroke;
 
+  /// 空心柱描边, 线宽 1; 颜色每次绘制前按涨跌赋值。
+  final Paint _hollowPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+
   @override
   MinMax? computeVisibleMinMax(int start, int end) {
     if (klineData.length <= 0) return null;
@@ -175,7 +180,7 @@ class _BenchMacdPaintObject extends ComputedPaintObject<BenchMacdIndicator> with
               Offset(dx + hollowHalf, valueToDy(ret.macd)),
             ),
           ),
-          isLong ? defLongHollowBarPaint : defShortHollowBarPaint,
+          _hollowPaint..color = isLong ? longColor : shortColor,
         );
       } else {
         // 实心

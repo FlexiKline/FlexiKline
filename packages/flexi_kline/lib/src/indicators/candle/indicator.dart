@@ -156,10 +156,11 @@ class CandleIndicator extends CandleBaseIndicator {
     this.hideMainIndicatorsInLineChartMode = true,
     this.longColor,
     this.shortColor,
-    this.lineColor,
-    this.lineGradientConfig = GradientPresets.lineChart,
-    this.longGradientConfig = GradientPresets.long,
-    this.shortGradientConfig = GradientPresets.short,
+    this.barLineWidth = 1,
+    this.line = const LineConfig(paint: PaintConfig(strokeWidth: 1)),
+    this.lineFill = GradientPresets.lineChart,
+    this.longFill = GradientPresets.long,
+    this.shortFill = GradientPresets.short,
   });
 
   /// 最高价
@@ -215,17 +216,24 @@ class CandleIndicator extends CandleBaseIndicator {
   final Color? longColor;
   // 自定义下跌颜色
   final Color? shortColor;
-  // 自定义line图颜色
-  final Color? lineColor;
 
-  /// 自定义line图渐变配置. 如果为 null，则不绘制渐变填充，仅绘制线条
-  final GradientConfig? lineGradientConfig;
+  /// 柱状蜡烛的线宽: 影线、OHLC 开收短线与空心实体边框; 实心实体的宽度是蜡烛宽度。
+  final double barLineWidth;
 
-  /// 自定义上涨渐变配置. 如果为 null，则不绘制上涨区域的渐变填充
-  final GradientConfig? longGradientConfig;
+  /// 线图的线: 线型、线宽与 [LineConfig.smoothness] 对两种线图都生效, 填充边沿取同一平滑度以贴合线。
+  ///
+  /// 线色与 [LineConfig.gradient] 只用于 [ChartLineStyle.normal], 线色为空时取主题的 lineChartColor;
+  /// [ChartLineStyle.updown] 固定用涨跌色。
+  final LineConfig line;
 
-  /// 自定义下跌渐变配置. 如果为 null，则不绘制下跌区域的渐变填充
-  final GradientConfig? shortGradientConfig;
+  /// 普通线图的填充渐变, 以线色为基色; 为 null 时不填充。
+  final GradientConfig? lineFill;
+
+  /// 涨跌线图最新价上方的填充渐变, 以涨色为基色; 为 null 时上方不填充。
+  final GradientConfig? longFill;
+
+  /// 涨跌线图最新价下方的填充渐变, 以跌色为基色; 为 null 时下方不填充。
+  final GradientConfig? shortFill;
 
   @override
   CandlePaintObject createPaintObject() => CandlePaintObject();
@@ -259,26 +267,42 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
   /// 日期气泡指向的蜡烛 ts; null 不显示。
   int? get dateMarkTs => _dateMarkTs;
 
+  /// 普通线图的线色: 配置色无效时取主题色。
+  Color get _lineColor {
+    final color = indicator.line.paint.color;
+    return color.isValid ? color! : theme.lineChartColor;
+  }
+
+  /// 填充与线共用的平滑度; 配置可能来自持久化 JSON, 与 [LineConfig.toLineStyle] 一样收回到 [0, 1]。
+  double get _smoothness => indicator.line.smoothness.clamp(0.0, 1.0);
+
   late final _line = own(
-    LinePainter(
-      style: () => LineStyle.solid(color: indicator.lineColor ?? theme.lineChartColor, width: candleLineWidth),
-    ),
+    LinePainter(style: () => indicator.line.toLineStyle(themeColor: theme.lineChartColor)),
   );
   late final _lineFill = own(
     AreaPainter(
       style: () {
-        final gradient = indicator.lineGradientConfig?.createGradient(
-          baseColor: indicator.lineColor ?? theme.lineChartColor,
-        );
-        return gradient == null ? null : AreaStyle(gradient: gradient);
+        final gradient = indicator.lineFill?.createGradient(baseColor: _lineColor);
+        return gradient == null ? null : AreaStyle(gradient: gradient, smoothness: _smoothness);
       },
     ),
   );
 
-  /// 涨跌线图: 最新价上方取涨色, 下方取跌色。
+  /// 涨跌线图: 线型与线宽取自 [CandleIndicator.line], 最新价上方取涨色, 下方取跌色。
   late final _updownLine = own(
     LinePainter(
-      style: () => LineStyle.solid(color: longColor, belowColor: shortColor, width: candleLineWidth),
+      style: () {
+        final base = indicator.line.toLineStyle(themeColor: longColor);
+        if (base == null) return null;
+        return LineStyle(
+          pattern: base.pattern,
+          color: longColor,
+          belowColor: shortColor,
+          width: base.width,
+          dashes: base.dashes,
+          smoothness: base.smoothness,
+        );
+      },
     ),
   );
 
@@ -286,14 +310,15 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
   late final _updownFill = own(
     AreaPainter(
       style: () {
-        final long = indicator.longGradientConfig?.createGradient(baseColor: longColor);
-        final short = indicator.shortGradientConfig?.createGradient(baseColor: shortColor);
+        final long = indicator.longFill?.createGradient(baseColor: longColor);
+        final short = indicator.shortFill?.createGradient(baseColor: shortColor);
         if (long == null && short == null) return null;
         return AreaStyle(
           color: transparent,
           gradient: long,
           belowColor: transparent,
           belowGradient: short,
+          smoothness: _smoothness,
         );
       },
     ),
@@ -397,7 +422,13 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
   void paint(Canvas canvas, Size size, {required int start, required int end}) {
     switch (resolveChartType()) {
       case FlexiBarChartType(:final style):
-        paintBarChart(canvas, start: start, end: end, style: style);
+        paintBarChart(
+          canvas,
+          start: start,
+          end: end,
+          style: style,
+          lineWidth: indicator.barLineWidth,
+        );
         _paintExtremeMarks(canvas, start: start, end: end);
       case FlexiLineChartType(:final style):
         switch (style) {

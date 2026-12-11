@@ -92,7 +92,7 @@ void main() {
   test('刻度标签底边落在刻度线上、右边贴 chartRect, 顶边的刻度被推回可见区', () {
     final canvas = RecordingCanvas();
     final rect = object.drawableRect;
-    final padding = object.defTicksTextConfig.padding ?? EdgeInsets.zero;
+    final padding = object.gridConfig.ticksText.padding ?? EdgeInsets.zero;
     final width = object.ticks(canvas, [rect.top, 100, rect.bottom]);
 
     final paragraphs = _paragraphs(canvas);
@@ -186,7 +186,7 @@ void main() {
       final rightWidth = right.ticks(rightCanvas, [100]);
       final leftCanvas = RecordingCanvas();
       final leftWidth = left.ticks(leftCanvas, [100]);
-      final padding = left.defTicksTextConfig.padding ?? EdgeInsets.zero;
+      final padding = left.gridConfig.ticksText.padding ?? EdgeInsets.zero;
 
       final leftOffset = leftCanvas.paragraphOffsets.single;
       final rightOffset = rightCanvas.paragraphOffsets.single;

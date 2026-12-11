@@ -39,6 +39,9 @@ class BenchVolumeIndicator extends DirectIndicator {
 }
 
 class _BenchVolumePaintObject extends DirectPaintObject<BenchVolumeIndicator> {
+  final _longPaint = Paint()..style = PaintingStyle.stroke;
+  final _shortPaint = Paint()..style = PaintingStyle.stroke;
+
   @override
   MinMax? computeVisibleMinMax(int start, int end) {
     if (!klineData.checkStartAndEnd(start, end)) return null;
@@ -60,8 +63,12 @@ class _BenchVolumePaintObject extends DirectPaintObject<BenchVolumeIndicator> {
 
     final dyBottom = chartRect.bottom;
 
-    final longPaint = defLongBarPaint..color = longColor.withAlpha(indicator.opacity.alpha);
-    final shortPaint = defShortBarPaint..color = shortColor.withAlpha(indicator.opacity.alpha);
+    final longPaint = _longPaint
+      ..color = longColor.withAlpha(indicator.opacity.alpha)
+      ..strokeWidth = candleWidth;
+    final shortPaint = _shortPaint
+      ..color = shortColor.withAlpha(indicator.opacity.alpha)
+      ..strokeWidth = candleWidth;
 
     for (var i = start; i < end; i++) {
       final model = list[i];

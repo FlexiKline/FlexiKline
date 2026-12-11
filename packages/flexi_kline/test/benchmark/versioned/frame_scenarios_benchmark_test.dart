@@ -108,7 +108,7 @@ void main() {
   for (final target in const [40, 140, 400]) {
     testWidgets('load / candles $target', (tester) async {
       final controller = await mountBenchChart(tester, width: _wideCanvas);
-      final width = controller.mainChartWidth / target / (1 + 1 / controller.settingConfig.spacingCandleParts);
+      final width = controller.mainChartWidth / target / (1 + 1 / controller.settingConfig.candleSpacingParts);
       // focalDx 见 bench_chart.dart 中 createBenchChart 的说明。
       controller.onChartScaleTo(width / controller.candleWidth, position: ScalePosition.right, focalDx: 0);
       paintChart(controller, Canvas(PictureRecorder()));

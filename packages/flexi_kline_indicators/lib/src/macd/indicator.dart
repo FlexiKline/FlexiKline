@@ -86,6 +86,8 @@ class MACDIndicator extends ComputedIndicator {
   final TipsConfig macdTips;
   final EdgeInsets tipsPadding;
   final int tickCount;
+
+  /// DIF、DEA 线与空心柱边框的线宽。
   final double lineWidth;
   // 默认精度
   // final int precision;
@@ -103,7 +105,7 @@ class MACDIndicator extends ComputedIndicator {
 
   /// 柱宽与蜡烛宽的比率，实心柱和空心柱都按它缩放。默认 1 与蜡烛同宽，0.5 为蜡烛的一半。
   /// 绘制时夹在 0.2 ~ 1，所以柱子不会超出蜡烛。
-  /// 空心柱的描边宽度固定、不随比率缩放，比率太小时(默认缩放下约 < 0.4)空心会退化成细线。
+  /// 空心柱的描边宽度取 [lineWidth]、不随比率缩放，比率太小时(默认缩放下约 < 0.4)空心会退化成细线。
   final double barWidthRatio;
 
   @override
@@ -119,8 +121,7 @@ class MACDIndicator extends ComputedIndicator {
 }
 
 class MACDPaintObject<T extends MACDIndicator> extends ComputedPaintObject<T> with PaintGridTicksMixin, PaintTipsMixin {
-  /// 实心柱画笔。柱宽按比率缩放，不能借用 [defLongBarPaint]: 它每次被访问都会把线宽重置为 candleWidth。
-  /// 颜色在每次绘制前重新取 [longColor]/[shortColor]，主题切换后不用另外清理。
+  /// 实心柱与空心柱共用的画笔。颜色与线宽在每次提交前重新赋值，主题切换后不用另外清理。
   /// 端帽保持默认的 butt: 实心柱是线宽为柱宽的线段, 其他端帽会让两端各外延半个柱宽。
   final Paint _barPaint = Paint()..style = PaintingStyle.stroke;
 
@@ -215,13 +216,14 @@ class MACDPaintObject<T extends MACDIndicator> extends ComputedPaintObject<T> wi
     _barPaint.strokeWidth = solidWidth;
     _longBars.flush(canvas, ui.PointMode.lines, _barPaint..color = longColor);
     _shortBars.flush(canvas, ui.PointMode.lines, _barPaint..color = shortColor);
+    _barPaint.strokeWidth = indicator.lineWidth;
     if (_hasLongHollow) {
-      canvas.drawPath(_longHollowBars, defLongHollowBarPaint);
+      canvas.drawPath(_longHollowBars, _barPaint..color = longColor);
       _longHollowBars.reset();
       _hasLongHollow = false;
     }
     if (_hasShortHollow) {
-      canvas.drawPath(_shortHollowBars, defShortHollowBarPaint);
+      canvas.drawPath(_shortHollowBars, _barPaint..color = shortColor);
       _shortHollowBars.reset();
       _hasShortHollow = false;
     }

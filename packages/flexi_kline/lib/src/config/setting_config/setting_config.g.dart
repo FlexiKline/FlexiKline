@@ -7,8 +7,6 @@ part of 'setting_config.dart';
 // **************************************************************************
 
 abstract class _$SettingConfigCWProxy {
-  SettingConfig opacity(double opacity);
-
   SettingConfig mainMinSize(Size mainMinSize);
 
   SettingConfig subMinHeight(double subMinHeight);
@@ -28,10 +26,6 @@ abstract class _$SettingConfigCWProxy {
   SettingConfig candleFixedSpacing(double? candleFixedSpacing);
 
   SettingConfig candleSpacingParts(int candleSpacingParts);
-
-  SettingConfig candleHollowBarBorderWidth(double candleHollowBarBorderWidth);
-
-  SettingConfig candleLineWidth(double candleLineWidth);
 
   SettingConfig latestCandleInitOffset(double latestCandleInitOffset);
 
@@ -61,7 +55,6 @@ abstract class _$SettingConfigCWProxy {
   /// SettingConfig(...).copyWith(id: 12, name: "My name")
   /// ```
   SettingConfig call({
-    double opacity,
     Size mainMinSize,
     double subMinHeight,
     double minPaintBlankRate,
@@ -71,8 +64,6 @@ abstract class _$SettingConfigCWProxy {
     double candleWidth,
     double? candleFixedSpacing,
     int candleSpacingParts,
-    double candleHollowBarBorderWidth,
-    double candleLineWidth,
     double latestCandleInitOffset,
     bool allowOverlayOutsideMainRect,
     bool showYAxisTick,
@@ -91,9 +82,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
   const _$SettingConfigCWProxyImpl(this._value);
 
   final SettingConfig _value;
-
-  @override
-  SettingConfig opacity(double opacity) => call(opacity: opacity);
 
   @override
   SettingConfig mainMinSize(Size mainMinSize) => call(mainMinSize: mainMinSize);
@@ -133,14 +121,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
   @override
   SettingConfig candleSpacingParts(int candleSpacingParts) =>
       call(candleSpacingParts: candleSpacingParts);
-
-  @override
-  SettingConfig candleHollowBarBorderWidth(double candleHollowBarBorderWidth) =>
-      call(candleHollowBarBorderWidth: candleHollowBarBorderWidth);
-
-  @override
-  SettingConfig candleLineWidth(double candleLineWidth) =>
-      call(candleLineWidth: candleLineWidth);
 
   @override
   SettingConfig latestCandleInitOffset(double latestCandleInitOffset) =>
@@ -188,7 +168,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
   /// ```
   @override
   SettingConfig call({
-    Object? opacity = const $CopyWithPlaceholder(),
     Object? mainMinSize = const $CopyWithPlaceholder(),
     Object? subMinHeight = const $CopyWithPlaceholder(),
     Object? minPaintBlankRate = const $CopyWithPlaceholder(),
@@ -199,8 +178,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
     Object? candleWidth = const $CopyWithPlaceholder(),
     Object? candleFixedSpacing = const $CopyWithPlaceholder(),
     Object? candleSpacingParts = const $CopyWithPlaceholder(),
-    Object? candleHollowBarBorderWidth = const $CopyWithPlaceholder(),
-    Object? candleLineWidth = const $CopyWithPlaceholder(),
     Object? latestCandleInitOffset = const $CopyWithPlaceholder(),
     Object? allowOverlayOutsideMainRect = const $CopyWithPlaceholder(),
     Object? showYAxisTick = const $CopyWithPlaceholder(),
@@ -212,10 +189,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
     Object? reveal = const $CopyWithPlaceholder(),
   }) {
     return SettingConfig(
-      opacity: opacity == const $CopyWithPlaceholder() || opacity == null
-          ? _value.opacity
-          // ignore: cast_nullable_to_non_nullable
-          : opacity as double,
       mainMinSize:
           mainMinSize == const $CopyWithPlaceholder() || mainMinSize == null
           ? _value.mainMinSize
@@ -266,18 +239,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
           ? _value.candleSpacingParts
           // ignore: cast_nullable_to_non_nullable
           : candleSpacingParts as int,
-      candleHollowBarBorderWidth:
-          candleHollowBarBorderWidth == const $CopyWithPlaceholder() ||
-              candleHollowBarBorderWidth == null
-          ? _value.candleHollowBarBorderWidth
-          // ignore: cast_nullable_to_non_nullable
-          : candleHollowBarBorderWidth as double,
-      candleLineWidth:
-          candleLineWidth == const $CopyWithPlaceholder() ||
-              candleLineWidth == null
-          ? _value.candleLineWidth
-          // ignore: cast_nullable_to_non_nullable
-          : candleLineWidth as double,
       latestCandleInitOffset:
           latestCandleInitOffset == const $CopyWithPlaceholder() ||
               latestCandleInitOffset == null
@@ -346,7 +307,6 @@ extension $SettingConfigCopyWith on SettingConfig {
 
 SettingConfig _$SettingConfigFromJson(Map<String, dynamic> json) =>
     SettingConfig(
-      opacity: (json['opacity'] as num?)?.toDouble() ?? 0.5,
       mainMinSize: json['mainMinSize'] == null
           ? const Size(120, 80)
           : const SizeConverter().fromJson(
@@ -361,9 +321,6 @@ SettingConfig _$SettingConfigFromJson(Map<String, dynamic> json) =>
       candleWidth: (json['candleWidth'] as num?)?.toDouble() ?? 7,
       candleFixedSpacing: (json['candleFixedSpacing'] as num?)?.toDouble() ?? 1,
       candleSpacingParts: (json['candleSpacingParts'] as num?)?.toInt() ?? 7,
-      candleHollowBarBorderWidth:
-          (json['candleHollowBarBorderWidth'] as num?)?.toDouble() ?? 1,
-      candleLineWidth: (json['candleLineWidth'] as num?)?.toDouble() ?? 1,
       latestCandleInitOffset:
           (json['latestCandleInitOffset'] as num?)?.toDouble() ?? 80,
       allowOverlayOutsideMainRect:
@@ -387,7 +344,6 @@ SettingConfig _$SettingConfigFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$SettingConfigToJson(
   SettingConfig instance,
 ) => <String, dynamic>{
-  'opacity': instance.opacity,
   'mainMinSize': const SizeConverter().toJson(instance.mainMinSize),
   'subMinHeight': instance.subMinHeight,
   'minPaintBlankRate': instance.minPaintBlankRate,
@@ -398,8 +354,6 @@ Map<String, dynamic> _$SettingConfigToJson(
   'candleWidth': instance.candleWidth,
   'candleFixedSpacing': ?instance.candleFixedSpacing,
   'candleSpacingParts': instance.candleSpacingParts,
-  'candleHollowBarBorderWidth': instance.candleHollowBarBorderWidth,
-  'candleLineWidth': instance.candleLineWidth,
   'latestCandleInitOffset': instance.latestCandleInitOffset,
   'allowOverlayOutsideMainRect': instance.allowOverlayOutsideMainRect,
   'showYAxisTick': instance.showYAxisTick,

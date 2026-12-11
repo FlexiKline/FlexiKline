@@ -12,8 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'dart:math' as math;
-
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:flutter/painting.dart';
 
@@ -26,9 +24,6 @@ part 'setting_config.g.dart';
 @FlexiSerializable
 class SettingConfig {
   const SettingConfig({
-    /// Long/Short 浅色不透明度 [longTintColor] 和 [shortTintColor]
-    this.opacity = 0.5,
-
     ///  如果不指定默认为设置为20*20的逻辑像素区域.
     this.mainMinSize = const Size(120, 80),
     this.subMinHeight = 30,
@@ -41,8 +36,6 @@ class SettingConfig {
     this.candleWidth = 7,
     this.candleFixedSpacing = 1,
     this.candleSpacingParts = 7,
-    this.candleHollowBarBorderWidth = 1,
-    this.candleLineWidth = 1,
     this.latestCandleInitOffset = 80,
 
     /// overlay 是否允许绘制在主图 rect 之外
@@ -63,9 +56,6 @@ class SettingConfig {
     this.maxZoomSpanRatio = 20,
     this.reveal = const RevealConfig(),
   });
-
-  /// Long/Short 浅色不透明度 [longTintColor] 和 [shortTintColor]
-  final double opacity;
 
   // 主区指标图的最小大小限制
   final Size mainMinSize;
@@ -94,12 +84,6 @@ class SettingConfig {
 
   /// 蜡烛间的间距按蜡烛宽度平分 [candleSpacingParts] 份
   final int candleSpacingParts;
-
-  /// 蜡烛空心柱的边框宽度
-  final double candleHollowBarBorderWidth;
-
-  /// 蜡烛线宽(high/low)
-  final double candleLineWidth;
 
   /// 最新一根蜡烛初始时距 mainRect 右缘的留白
   final double latestCandleInitOffset;
@@ -142,10 +126,6 @@ class SettingConfig {
 
   bool get isFixedCandleSpacing {
     return candleFixedSpacing != null && candleFixedSpacing! > candleMinWidth;
-  }
-
-  int get spacingCandleParts {
-    return candleSpacingParts.clamp(1, math.max(1, candleWidth.toInt()));
   }
 
   factory SettingConfig.fromJson(Map<String, dynamic> json) => _$SettingConfigFromJson(json);

@@ -72,7 +72,6 @@
     }
   },
   "setting": {
-    "opacity": 0.5,
     "mainMinSize": {
       "width": 120.0,
       "height": 80.0
@@ -85,8 +84,6 @@
     "candleWidth": 7.0,
     "candleFixedSpacing": 1.0,
     "candleSpacingParts": 7,
-    "candleHollowBarBorderWidth": 1.0,
-    "candleLineWidth": 1.0,
     "latestCandleInitOffset": 80.0,
     "allowOverlayOutsideMainRect": true,
     "showYAxisTick": true,

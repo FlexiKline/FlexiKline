@@ -49,6 +49,9 @@ mixin PaintVolumeBarsMixin<T extends Indicator> on PaintObject<T> {
   late final _longBars = own(PointBuffer());
   late final _shortBars = own(PointBuffer());
 
+  /// 柱是线宽为蜡烛宽度的线段, 颜色与线宽在每次提交前赋值; 端帽保持 butt, 否则两端各外延半个柱宽。
+  final _barPaint = Paint()..style = PaintingStyle.stroke;
+
   @protected
   void paintVolumeBars(Canvas canvas, {required int start, required int end, required int alpha}) {
     final list = klineData.list;
@@ -62,7 +65,8 @@ mixin PaintVolumeBarsMixin<T extends Indicator> on PaintObject<T> {
       (isLong ? _longBars : _shortBars).addSegment(dx, dy, dx, dyBottom);
     }
 
-    _longBars.flush(canvas, PointMode.lines, defLongBarPaint..color = longColor.withAlpha(alpha));
-    _shortBars.flush(canvas, PointMode.lines, defShortBarPaint..color = shortColor.withAlpha(alpha));
+    _barPaint.strokeWidth = candleWidth;
+    _longBars.flush(canvas, PointMode.lines, _barPaint..color = longColor.withAlpha(alpha));
+    _shortBars.flush(canvas, PointMode.lines, _barPaint..color = shortColor.withAlpha(alpha));
   }
 }
