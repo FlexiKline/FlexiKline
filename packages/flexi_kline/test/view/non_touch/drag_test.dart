@@ -186,6 +186,34 @@ void main() {
       expect(controller.isPaintObjectDragging, isFalse);
     });
 
+    testWidgets('PaintObject 拖动中卸载 => 不等任何后续事件即回滚拖动', (tester) async {
+      final indicator = TestInteractiveIndicator(
+        key: const ExternalIndicatorKey('nt_cancel_unmounted'),
+        hitRect: _hitRect,
+      );
+      final controller = await _pumpNonTouchChart(tester, mainIndicators: [indicator]);
+      addTearDown(controller.dispose);
+
+      final gesture = await tester.startGesture(
+        _toGlobal(tester, _hitRect.center),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(const Offset(0, -10));
+      await tester.pump();
+      expect(controller.isPaintObjectDragging, isTrue);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      // 此前没有发出 up 或 cancel: 回滚只能来自 dispose。
+      expect(tester.takeException(), isNull);
+      expect(indicator.object!.calls.last, 'dragCancel');
+      expect(controller.isPaintObjectDragging, isFalse);
+
+      await gesture.cancel();
+      await tester.pump(chartGestureSettle);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('指针取消后不做惯性平移', (tester) async {
       final controller = await _pumpNonTouchChart(tester);
       addTearDown(() => disposeChart(tester, controller));

@@ -395,4 +395,75 @@ void main() {
       );
     });
   });
+
+  /// 卸载不会取消指针: [Listener] 仍按按下时缓存的命中路径收到同一指针的后续事件。
+  group('卸载后迟到的指针事件', () {
+    testWidgets('空白处按下未判出归属时卸载 => 后续 move 不读已卸载的 context', (tester) async {
+      final scene = await _arrange(tester);
+
+      final gesture = await tester.startGesture(
+        toChartGlobal(tester, _blankPosition),
+        kind: PointerDeviceKind.touch,
+      );
+      await tester.pump(chartGestureFrame);
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      await gesture.moveBy(_step);
+      await gesture.up();
+      await tester.pump(chartGestureSettle);
+      expect(tester.takeException(), isNull);
+      scene.chart.dispose();
+    });
+
+    testWidgets('PaintObject 拖动中卸载、controller 仍在 => 迟到的抬手收尾拖动', (tester) async {
+      final indicator = TestInteractiveIndicator(
+        key: const ExternalIndicatorKey('session_unmount'),
+        hitRect: _hitRect,
+      );
+      final scene = await _arrange(tester, mainIndicators: [indicator]);
+      final object = indicator.object!;
+
+      final gesture = await tester.startGesture(
+        toChartGlobal(tester, _hitCenter),
+        kind: PointerDeviceKind.touch,
+      );
+      final at = await movePointers(tester, [gesture], unit: _step, steps: 4);
+      expect(scene.chart.isPaintObjectDragging, isTrue);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await gesture.up(timeStamp: at + chartGestureFrame);
+      await tester.pump(chartGestureSettle);
+
+      // 识别器已随卸载销毁, 这是唯一的收尾入口; 跳过会让后续 PaintObject 拖动全部认领失败。
+      expect(object.calls.last, 'dragEnd');
+      expect(scene.chart.isPaintObjectDragging, isFalse);
+      scene.chart.dispose();
+    });
+
+    testWidgets('拖动绘制对象中卸载并销毁 controller => 抬手不再驱动它', (tester) async {
+      final scene = await pumpChartInListView(
+        tester,
+        spec: _spec,
+        candles: genFlatCandleList(),
+        enableDraw: true,
+      );
+      final chart = scene.chart;
+      drawTestLine(chart, from: const Offset(120, 150), to: const Offset(280, 150));
+      await tester.pump(chartGestureFrame);
+      expect(chart.drawState.isEditing, isTrue);
+
+      final gesture = await tester.startGesture(
+        toChartGlobal(tester, const Offset(200, 150)),
+        kind: PointerDeviceKind.touch,
+      );
+      final at = await movePointers(tester, [gesture], unit: _step, steps: 4);
+      expect(chart.drawState.object!.moving, isTrue);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      chart.dispose();
+      await gesture.up(timeStamp: at + chartGestureFrame);
+      await tester.pump(chartGestureSettle);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

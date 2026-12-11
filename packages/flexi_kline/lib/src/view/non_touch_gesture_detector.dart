@@ -91,10 +91,16 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
 
   @override
   void dispose() {
+    // 本 Listener 没有 onPointerUp, 卸载后 onPanEnd 也不会再来, 拖动不取消就会一直占着 controller。
+    if (_drag?.owner == NonTouchGestureOwner.paintObject) controller.cancelPaintObjectDrag();
+    _drag = null;
+    controller.drawStateListenable.removeListener(_updateKeyboardFocus);
+    controller.isChartZoomingListenable.removeListener(_updateKeyboardFocus);
     _scaleSession?.dispose();
     _scaleSession = null;
     _trackpad = null;
     _keyboardFocusNode.dispose();
+    _mouseCursor.dispose();
     super.dispose();
   }
 

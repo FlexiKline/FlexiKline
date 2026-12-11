@@ -393,6 +393,41 @@ void main() {
       expect(controller.paintDxOffset, before);
     });
 
+    testWidgets('switching the gesture detector keeps the new move callback', (tester) async {
+      final controller = await _pumpChart(tester, isTouchDevice: true);
+      addTearDown(controller.dispose);
+      final touchCallback = controller.moveToPositionCallback;
+
+      await tester.pumpWidget(
+        TestApp(
+          home: Center(
+            child: SizedBox(
+              width: 400,
+              height: 480,
+              child: FlexiKlineWidget(
+                controller: controller,
+                candle: TestCandleIndicator(),
+                time: TestTimeIndicator(),
+                isTouchDevice: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final callback = controller.moveToPositionCallback;
+      expect(callback, isNotNull);
+      expect(callback, isNot(touchCallback));
+
+      final before = controller.paintDxOffset;
+      final moved = await _pumpUntilFutureComplete(tester, callback!(before, before + 50), 'move callback');
+      expect(moved, isTrue);
+      expect(controller.paintDxOffset, isNot(before));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 200));
+    });
+
     testWidgets('widget disposal cancels a pending position animation', (tester) async {
       final controller = await _pumpChart(tester);
       addTearDown(controller.dispose);

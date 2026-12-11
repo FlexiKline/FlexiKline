@@ -1,3 +1,8 @@
+## 2.8.5
+* Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.
+* Fix disposing one gesture detector clearing `moveToPositionCallback` already registered by its replacement on the same controller (for example when `isTouchDevice` changes).
+* Fix the non-touch gesture detector leaking its keyboard focus listeners and mouse cursor notifier after it is disposed, and leaving a `PaintObject` drag unfinished on the controller when unmounted mid-drag (it is now cancelled).
+
 ## 2.8.4
 * Add `FlexiKlineWidget.immediateTouchTap` (default false): with `onDoubleTap` set, touch taps take effect at once instead of waiting `kDoubleTapTimeout`, and the second tap triggers `onDoubleTap`, where the host can undo the first tap (for example `requestCancelCross`); taps consumed by draw objects or indicator controls do not start a double tap.
 * Fix a `FormatException` when a draw object's axis ticks meet a NaN value: `dyToValue` returns null for non-finite results, `getTicksMarksBounds` skips NaN points and `formatValueTicksText` returns an empty string for non-finite values.

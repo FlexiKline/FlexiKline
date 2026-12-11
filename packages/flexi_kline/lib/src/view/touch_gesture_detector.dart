@@ -195,7 +195,8 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
   /// 已被外层赢下时判定照样执行，此时抢占是空操作、`onScaleStart` 也不会来。
   void onPointerMove(PointerMoveEvent event) {
     final session = _session;
-    if (session == null) return;
+    // 卸载不取消指针, 后续 move 仍沿缓存的命中路径送达, 此时已不能读 context。
+    if (session == null || !mounted) return;
     session.pointers[event.pointer] = event.localPosition;
     if (event.pointer == session.pointer) session.latestPosition = event.localPosition;
     if (session.owner != null) return;
@@ -223,6 +224,12 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     session.initialSpan = session.span;
     session.canceled = session.canceled || event is PointerCancelEvent;
     if (session.isActive) return;
+
+    // 卸载后迟到的抬手仍要收尾拖动, 但 controller 可能已随宿主一起销毁。
+    if (!controller.isMounted) {
+      _session = null;
+      return;
+    }
 
     final owner = session.owner;
     if (owner != null && owner.isChartFallback) {

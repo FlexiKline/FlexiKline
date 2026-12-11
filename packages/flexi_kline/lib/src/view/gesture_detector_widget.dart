@@ -48,7 +48,8 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
   @override
   void dispose() {
     cancelPositionAnimation();
-    controller.moveToPositionCallback = null;
+    // 新 detector 的 initState 可能早于本 dispose, 只清自己登记的回调。
+    if (controller.moveToPositionCallback == moveToPosition) controller.moveToPositionCallback = null;
     super.dispose();
   }
 
