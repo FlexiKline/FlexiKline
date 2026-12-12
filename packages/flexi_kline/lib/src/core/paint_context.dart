@@ -168,4 +168,4 @@ abstract interface class PaintRuntimeScope {
 
 /// PaintObject 对外可见的绘制上下文。
 abstract interface class PaintContext
-    implements PaintEnvironment, PaintDataScope, PaintGeometryScope, PaintRuntimeScope, IStorage, ILogger {}
+    implements PaintEnvironment, PaintDataScope, PaintGeometryScope, PaintRuntimeScope, IClock, IStorage, ILogger {}

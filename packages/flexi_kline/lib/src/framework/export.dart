@@ -14,6 +14,7 @@
 
 export 'chart/indicator.dart';
 export 'chart_type.dart';
+export 'clock.dart';
 export 'collection/fifo_hash_map.dart';
 export 'collection/fixed_hash_queue.dart';
 export 'collection/sortable_hash_set.dart';

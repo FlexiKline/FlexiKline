@@ -76,4 +76,4 @@ abstract interface class DrawRuntimeScope {
 
 /// Overlay 对外可见的绘制上下文。
 abstract interface class DrawContext
-    implements DrawEnvironment, DrawDataScope, DrawGeometryScope, DrawRuntimeScope, IStorage, ILogger {}
+    implements DrawEnvironment, DrawDataScope, DrawGeometryScope, DrawRuntimeScope, IClock, IStorage, ILogger {}

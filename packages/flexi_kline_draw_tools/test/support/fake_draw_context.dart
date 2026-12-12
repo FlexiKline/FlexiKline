@@ -37,6 +37,9 @@ class FakeDrawContext implements DrawContext {
   }) : drawConfig = drawConfig ?? const DrawConfig(enable: true);
 
   @override
+  DateTime now() => DateTime.now();
+
+  @override
   final Rect mainRect;
 
   @override

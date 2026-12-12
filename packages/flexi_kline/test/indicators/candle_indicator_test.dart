@@ -198,8 +198,9 @@ void main() {
     FakeFlexiKlineConfiguration? configuration,
     List<Indicator> mainIndicators = const [],
     List<Indicator> subIndicators = const [],
+    DateTime Function()? clock,
   }) async {
-    chart = FlexiKlineController(configuration: configuration ?? FakeFlexiKlineConfiguration());
+    chart = FlexiKlineController(configuration: configuration ?? FakeFlexiKlineConfiguration(), clock: clock);
     addTearDown(chart.dispose);
     chart.switchKlineData(_spec);
     chart.replaceKlineData(_spec, candles ?? _alternating());
@@ -469,6 +470,32 @@ void main() {
         reason: '前置条件: 倒计时(无 padding)比最新价整块更宽',
       );
       expect(countdownText.didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('倒计时按 controller 的 clock 计算, 不读本地时间', (tester) async {
+      /// 贴右、与最新价标签区同宽的填充块: 只有最新价时 1 块, 带倒计时 2 块。
+      int labelCount(RecordingCanvas canvas, CandlePaintObject candle) {
+        final spacing = candle.indicator.inViewPriceMark.spacing;
+        final width = chart.latestPriceLabelWidth - spacing;
+        final right = candle.chartRect.right - spacing;
+        return canvas.rrectBounds.where((r) => (r.right - right).abs() < 0.01 && r.width == width).length;
+      }
+
+      // 最新蜡烛开盘于 1970 年, 按本地时间早已过期; clock 停在开盘后 30 秒, 倒计时应可见。
+      final candles = _alternating();
+      final latestTs = candles.map((c) => c.ts).reduce(math.max);
+      final candle = await mount(
+        tester,
+        smallLatest(),
+        candles: candles,
+        clock: () => DateTime.fromMillisecondsSinceEpoch(latestTs + 30000),
+      );
+      final canvas = await paint(tester);
+      expect(candle.offViewPriceLabelRect, isNull, reason: '前置条件: 停在视区内分支');
+      expect(labelCount(canvas, candle), 2);
+
+      final local = await mount(tester, smallLatest(), candles: candles);
+      expect(labelCount(await paint(tester), local), 1, reason: '未传 clock 时按本地时间, 倒计时已过期');
     });
 
     testWidgets('倒计时派生下圆角与边框色时保留边框渐变', (tester) async {

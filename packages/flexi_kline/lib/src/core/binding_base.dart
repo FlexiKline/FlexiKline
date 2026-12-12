@@ -48,6 +48,9 @@ abstract class KlineBindingBase with FlexiLog, PaintResourceOwner implements Pai
   /// 蜡烛合并与指标计算流水线，由 [StateBinding.init] 初始化。
   late KlineDataPipeline _pipeline;
 
+  /// [now] 的来源。
+  final DateTime Function() _clock;
+
   KlineBindingBase({
     required this.configuration,
     FlexiLayoutMode initialLayoutMode = FlexiLayoutMode.adapt,
@@ -56,7 +59,9 @@ abstract class KlineBindingBase with FlexiLog, PaintResourceOwner implements Pai
     IFlexiLogger? logger,
     this.klineDataCacheCapacity,
     this.calculationInterval = const Duration(milliseconds: 500),
-  }) : _initialLayoutMode = initialLayoutMode,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       _initialLayoutMode = initialLayoutMode,
        _initialFixedSize = initialFixedSize,
        _paintObjectManager = IndicatorPaintObjectManager(
          configuration: configuration,
@@ -71,6 +76,12 @@ abstract class KlineBindingBase with FlexiLog, PaintResourceOwner implements Pai
     this.logger = logger;
     init();
   }
+
+  /// 每次读取都调用构造时传入的 `clock`, 未传时为 [DateTime.now]。
+  ///
+  /// 业务时钟会变(如现货与合约分属不同的服务器时钟)时, 在 `clock` 闭包里按当前业务取值即可。
+  @override
+  DateTime now() => _clock();
 
   @protected
   @mustCallSuper

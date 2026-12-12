@@ -24,5 +24,6 @@ class FlexiKlineController extends KlineBindingBase
     super.logger,
     super.klineDataCacheCapacity,
     super.calculationInterval,
+    super.clock,
   });
 }

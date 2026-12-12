@@ -25,6 +25,9 @@ class FakePaintContext implements PaintContext {
   IFlexiKlineTheme get theme => const _FakeTheme();
 
   @override
+  DateTime now() => DateTime.now();
+
+  @override
   bool get isDebug => false;
 
   @override

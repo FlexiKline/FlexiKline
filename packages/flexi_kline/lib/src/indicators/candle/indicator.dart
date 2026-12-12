@@ -620,7 +620,7 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     }
 
     // 倒计时: 时间周期 > 1 秒且下次更新在未来时显示; 文本由剩余整秒数唯一决定, 以它作 key。
-    final now = DateTime.now();
+    final now = context.now();
     final next = indicator.showCountdown && klineData.interval.milliseconds > Duration.millisecondsPerSecond
         ? model.nextUpdateDateTime(klineData.interval)
         : null;
