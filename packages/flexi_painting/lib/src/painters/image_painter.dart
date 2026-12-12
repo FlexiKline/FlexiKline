@@ -106,6 +106,7 @@ final class ImagePainter implements PaintResource {
 
   /// 用构造时的 style 画图片, 返回容器矩形(含 padding, 不含 AnchoredBorder 的外延); 摆放与夹取同 LabelPainter.paint。
   ///
+  /// 依次画阴影与填充、图片、边框: 边框压住图片的抗锯齿裁切边, 两者之间不透出背景。
   /// 图片经 [paintImage] 画进 `style.padding.deflateRect(body)`, 按 [ImageStyle.fit] 适配、居中;
   /// [image] 宽或高为 0、或 [ImageStyle.size] 为空时只画装饰。
   ///
@@ -140,22 +141,23 @@ final class ImagePainter implements PaintResource {
   }) {
     final decoration = style.decoration;
     final body = placeBody(style.padding.inflateSize(style.size), outsetsOf(decoration?.shape), anchor, align, bounds);
-    final shape = _decoration.paint(canvas, decoration, body, anchor);
-    if (style.size.isEmpty || image.width == 0 || image.height == 0) return body;
-
-    final dst = style.padding.deflateRect(body);
-    if (!style.clip || shape == null || !_needsClip(shape, style.padding)) {
-      _paintImage(canvas, image, dst, style);
-    } else {
-      canvas.save();
-      // finally 保证裁切或绘制抛异常时 save 栈仍平衡, 不把裁切泄漏给后续绘制。
-      try {
-        clipShape(canvas, shape, body);
+    final shape = _decoration.paintBackground(canvas, decoration, body, anchor);
+    if (!style.size.isEmpty && image.width > 0 && image.height > 0) {
+      final dst = style.padding.deflateRect(body);
+      if (!style.clip || shape == null || !_needsClip(shape, style.padding)) {
         _paintImage(canvas, image, dst, style);
-      } finally {
-        canvas.restore();
+      } else {
+        canvas.save();
+        // finally 保证裁切或绘制抛异常时 save 栈仍平衡, 不把裁切泄漏给后续绘制。
+        try {
+          clipShape(canvas, shape, body);
+          _paintImage(canvas, image, dst, style);
+        } finally {
+          canvas.restore();
+        }
       }
     }
+    _decoration.paintBorder(canvas, body);
     return body;
   }
 

@@ -396,6 +396,59 @@ void main() {
       expect(LineStyle.dashed, throwsAssertionError);
       expect(LineStyle.dotted, throwsAssertionError);
     });
+
+    group('copyWith', () {
+      const base = LineStyle.dashed(
+        color: _black,
+        gradient: LinearGradient(colors: [_black, _red]),
+        belowColor: _red,
+        belowGradient: LinearGradient(colors: [_red, _black]),
+        width: 2,
+        dashes: [4, 2],
+        cap: StrokeCap.square,
+        smoothness: 0.5,
+      );
+
+      test('不传参: 新实例, 相等且哈希相同', () {
+        final copy = base.copyWith();
+        expect(identical(copy, base), isFalse);
+        expect(copy, base);
+        expect(copy.hashCode, base.hashCode);
+      });
+
+      test('只改传入的字段', () {
+        final fields = <String, (LineStyle, Object? Function(LineStyle))>{
+          'color': (base.copyWith(color: _blue), (s) => s.color),
+          'gradient': (base.copyWith(gradient: const LinearGradient(colors: [_blue, _blue])), (s) => s.gradient),
+          'belowColor': (base.copyWith(belowColor: _blue), (s) => s.belowColor),
+          'belowGradient': (
+            base.copyWith(belowGradient: const LinearGradient(colors: [_blue, _blue])),
+            (s) => s.belowGradient,
+          ),
+          'width': (base.copyWith(width: 3), (s) => s.width),
+          'dashes': (base.copyWith(dashes: [1, 1]), (s) => s.dashes),
+          'cap': (base.copyWith(cap: StrokeCap.round), (s) => s.cap),
+          'smoothness': (base.copyWith(smoothness: 0.2), (s) => s.smoothness),
+        };
+        for (final MapEntry(key: name, value: (copy, read)) in fields.entries) {
+          expect(read(copy), isNot(read(base)), reason: '$name 应被覆盖');
+          expect(copy, isNot(base), reason: name);
+        }
+        expect(base.copyWith(width: 3).dashes, base.dashes);
+        expect(base.copyWith(width: 3).cap, base.cap);
+      });
+
+      test('换线型时经主构造重新归一', () {
+        const solid = LineStyle.solid(color: _black, join: StrokeJoin.round);
+        expect(solid.copyWith(pattern: LinePattern.dashed), const LineStyle.dashed(color: _black));
+        expect(base.copyWith(pattern: LinePattern.solid).dashes, isNull);
+        expect(
+          solid.copyWith(pattern: LinePattern.dotted, spacing: 4),
+          const LineStyle.dotted(color: _black, spacing: 4),
+        );
+        expect(solid.copyWith(join: StrokeJoin.bevel).join, StrokeJoin.bevel);
+      });
+    });
   });
 
   group('平滑', () {

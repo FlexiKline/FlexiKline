@@ -172,6 +172,36 @@ final class LineStyle {
     spacing,
     smoothness,
   );
+
+  /// 派生变体, 经主构造按线型重新归一。参数为 null 表示沿用原值, 因此不能借此清除可空字段。
+  ///
+  /// 沿用的是已归一的值: 实线或点线换成虚线时 [dashes] 取默认值; 点线换成其他线型时 [cap] 仍是圆头,
+  /// 需要时一并传入。
+  LineStyle copyWith({
+    LinePattern? pattern,
+    Color? color,
+    Gradient? gradient,
+    Color? belowColor,
+    Gradient? belowGradient,
+    double? width,
+    List<double>? dashes,
+    double? spacing,
+    StrokeCap? cap,
+    StrokeJoin? join,
+    double? smoothness,
+  }) => LineStyle(
+    pattern: pattern ?? this.pattern,
+    color: color ?? this.color,
+    gradient: gradient ?? this.gradient,
+    belowColor: belowColor ?? this.belowColor,
+    belowGradient: belowGradient ?? this.belowGradient,
+    width: width ?? this.width,
+    dashes: dashes ?? this.dashes,
+    spacing: spacing ?? this.spacing,
+    cap: cap ?? this.cap,
+    join: join ?? this.join,
+    smoothness: smoothness ?? this.smoothness,
+  );
 }
 
 /// 画折线、平滑曲线或一组独立线段, 跨帧持有 Paint、shader、坐标缓冲与 Path, 稳态零分配;

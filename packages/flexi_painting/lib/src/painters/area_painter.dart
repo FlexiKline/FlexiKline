@@ -57,6 +57,21 @@ final class AreaStyle {
 
   @override
   int get hashCode => Object.hash(color, gradient, belowColor, belowGradient, smoothness);
+
+  /// 派生变体。参数为 null 表示沿用原值, 因此不能借此清除 [color] / [gradient] / [belowColor] / [belowGradient]。
+  AreaStyle copyWith({
+    Color? color,
+    Gradient? gradient,
+    Color? belowColor,
+    Gradient? belowGradient,
+    double? smoothness,
+  }) => AreaStyle(
+    color: color ?? this.color,
+    gradient: gradient ?? this.gradient,
+    belowColor: belowColor ?? this.belowColor,
+    belowGradient: belowGradient ?? this.belowGradient,
+    smoothness: smoothness ?? this.smoothness,
+  );
 }
 
 /// 只填充不描边, 跨帧持有 Paint、shader 与 Path。

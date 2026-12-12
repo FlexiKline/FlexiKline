@@ -16,6 +16,10 @@
 * Add `smoothness` to `LineStyle` and `AreaStyle`: above 0, lines and area edges become a curve through every point that never goes past the y range of neighboring points, with flat tangents at peaks and troughs; 0 keeps the polyline, and `paintPolygon` is not affected.
 * Add `SmoothCurve` to build, flatten and sample that curve, and to find where two curves drawn on the same x points cross.
 * Add `RawImageSpan.shape` to clip an inline image to a shape and paint its border, such as a round avatar with a ring; `CircleBorder` clips with `clipRRect` in `ImagePainter` as well.
+* Add `LabelStyle.capHeight`: with the ratio of capital letter height to `fontSize`, the text moves vertically so the capitals above the first baseline are centered in the content area, which centers a letter or digit in a round badge whatever the font's line spacing.
+* Add `LineStyle.copyWith` and `AreaStyle.copyWith`; `LineStyle.copyWith` goes through the main constructor, so fields that do not apply to the new pattern are normalized again.
+* Fix `TooltipPainter` ignoring the outsets of an `AnchoredBorder` decoration: like labels and images, the arrow now lands on the anchor and stays inside `bounds`.
+* Change `LabelPainter`, `ImagePainter` and `TooltipPainter` to paint the decoration border after their content (shadows and fill still come first), so the border covers an image's anti-aliased clip edge instead of leaving a faint seam, and covers text that overflows onto it.
 * Add `ProviderImage` to resolve any `ImageProvider` into a `ui.Image` for `ImagePainter` and `RawImageSpan`: it calls `onChange` when an image arrives asynchronously, keeps failures without retrying until `reset`, and releases the least recently used image beyond `capacity`.
 
 ## 0.2.0

@@ -23,8 +23,9 @@
 | --- | --- | --- |
 | 异形边框 | `BubbleBorder`、`GradientRoundedRectangleBorder` | 箭头可在任意一边的气泡、渐变边框的圆角矩形。二者都是 `ShapeBorder`，可用于 `ShapeDecoration`、`ClipPath`、`Material`。 |
 | 画布标签 | `LabelPainter`、`LabelStyle` | 带内边距与背景的文字。只在 key 或排版样式变化时重新排版；按锚点与对齐方式摆放，可限定在区域内；`AroundLabelPainter` 按侧取样式，放不下时翻到目标另一侧。 |
-| 行内图片 | `RawImageSpan` | 把已解码的 `ui.Image` 排进标签文字行内，按 `filterQuality` 采样（默认 `low`）。 |
-| 图片与提示框 | `ImagePainter`、`TooltipPainter` | 缓存与摆放方式同标签；tooltip 行内按 `MainAxisAlignment` 风格对齐，`spacing` 保底为两列最小间距。 |
+| 行内图片 | `RawImageSpan`、`ProviderImage` | 把已解码的 `ui.Image` 排进标签文字行内，按 `filterQuality` 采样（默认 `low`），可按 `shape` 裁切，例如带描边圈的圆形头像。`ProviderImage` 把任意 `ImageProvider` 解析成 `ui.Image`，加载完成时回调。 |
+| 图片与提示框 | `ImagePainter`、`TooltipPainter` | 缓存与摆放方式同标签；图片默认按装饰的形状裁切，边框画在内容之上。tooltip 行内按 `MainAxisAlignment` 风格对齐，`spacing` 保底为两列最小间距。 |
+| 线与面积 | `LinePainter`、`AreaPainter`、`SmoothCurve` | 实线、虚线、点线的折线与线段，以及到基线、两线之间、多边形的填充；可按一条分界线上下分色，`smoothness` 让两者都变成经过每个点的曲线。虚线和点只在可见区域内计算。 |
 | 代码绘制的图标 | `IconShape`、`ShapeIcon`、`ShapeImage`、`ShapeImageProvider` | 图形描述一次，可作矢量 Widget（与 `Icon` 一样取 `IconTheme` 默认值）、画布标签里的行内缓存位图，或用在只接受 `ImageProvider` 的地方。`TriangleShape`、`ChevronShape`、`StarShape` 等内置图形可选传圆角、线宽等细节参数。 |
 | 批量绘制 | `PointBuffer` | 攒齐同一画笔的点或线段，一次 `drawRawPoints` 画完；缓冲跨帧复用。 |
 | 资源管理 | `PaintResource`、`PaintResourceOwner` | 登记跨帧持有的对象，由持有者统一重置缓存与释放。 |

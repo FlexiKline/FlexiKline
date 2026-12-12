@@ -245,4 +245,37 @@ void main() {
       expect(const AreaStyle(color: _red, smoothness: 0.5), isNot(const AreaStyle(color: _red)));
     });
   });
+
+  group('AreaStyle.copyWith', () {
+    const base = AreaStyle(
+      color: _red,
+      gradient: LinearGradient(colors: [_red, _blue]),
+      belowColor: _blue,
+      belowGradient: LinearGradient(colors: [_blue, _red]),
+      smoothness: 0.5,
+    );
+
+    test('不传参: 新实例, 相等且哈希相同', () {
+      final copy = base.copyWith();
+      expect(identical(copy, base), isFalse);
+      expect(copy, base);
+      expect(copy.hashCode, base.hashCode);
+    });
+
+    test('只改传入的字段', () {
+      const other = LinearGradient(colors: [_blue, _blue]);
+      final fields = <String, (AreaStyle, Object? Function(AreaStyle))>{
+        'color': (base.copyWith(color: _blue), (s) => s.color),
+        'gradient': (base.copyWith(gradient: other), (s) => s.gradient),
+        'belowColor': (base.copyWith(belowColor: _red), (s) => s.belowColor),
+        'belowGradient': (base.copyWith(belowGradient: other), (s) => s.belowGradient),
+        'smoothness': (base.copyWith(smoothness: 0.2), (s) => s.smoothness),
+      };
+      for (final MapEntry(key: name, value: (copy, read)) in fields.entries) {
+        expect(read(copy), isNot(read(base)), reason: '$name 应被覆盖');
+        expect(copy, isNot(base), reason: name);
+      }
+      expect(base.copyWith(smoothness: 0.2).color, base.color);
+    });
+  });
 }

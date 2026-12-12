@@ -66,6 +66,7 @@ void main() {
   Object? argOf(Symbol member) => canvas.invocations.singleWhere((i) => i.memberName == member).positionalArguments[0];
 
   setUp(() {
+    resetBoxCounts();
     painter = ImagePainter();
     canvas = RecordingCanvas();
     image = solidImage(4, 4);
@@ -220,7 +221,7 @@ void main() {
         ),
         anchor: Offset.zero,
       );
-      expect(afterDecoration(), [#save, #clipRRect, #drawImageRect, #restore]);
+      expect(afterDecoration(), [#save, #clipRRect, #drawImageRect, #restore, #drawDRRect]);
       final expected = BorderRadius.circular(4).toRRect(body).deflate(2);
       expect(argOf(#clipRRect), expected);
       // 与 Flutter 自己的内轮廓一致。
@@ -241,7 +242,56 @@ void main() {
       );
       expect(calls(), isNot(contains(#save)));
       expect(calls(), isNot(contains(#clipRRect)));
-      expect(calls().last, #drawImageRect);
+      expect(calls(), [#drawRRect, #drawImageRect, #drawDRRect]);
+    });
+
+    test('CircleBorder 带边框: 填充 → 裁切后的图片 → 边框, 边框压住图片的裁切边', () {
+      const side = BorderSide(width: 3);
+      final body = painter.paintWith(
+        canvas,
+        image,
+        const ImageStyle(
+          size: Size(20, 20),
+          decoration: ShapeDecoration(
+            color: _red,
+            shape: CircleBorder(side: side),
+          ),
+        ),
+        anchor: Offset.zero,
+      );
+      expect(calls(), [
+        #save,
+        #translate,
+        #drawCircle,
+        #restore,
+        #save,
+        #clipRRect,
+        #drawImageRect,
+        #restore,
+        #drawCircle,
+      ]);
+      final fill = canvas.invocations.firstWhere((i) => i.memberName == #drawCircle);
+      expect((fill.positionalArguments[2] as Paint).style, PaintingStyle.fill);
+      final border = canvas.invocations.lastWhere((i) => i.memberName == #drawCircle);
+      expect(border.positionalArguments[0], body.center);
+      expect((border.positionalArguments[2] as Paint).style, PaintingStyle.stroke);
+    });
+
+    test('阴影与填充都画在图片之前, 只有边框在图片之后', () {
+      painter.paintWith(
+        canvas,
+        image,
+        ImageStyle(
+          size: const Size(20, 20),
+          decoration: ShapeDecoration(
+            color: _red,
+            shadows: const [BoxShadow(color: _red, spreadRadius: 4)],
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(width: 2)),
+          ),
+        ),
+        anchor: Offset.zero,
+      );
+      expect(calls(), [#drawRRect, #drawRRect, #save, #clipRRect, #drawImageRect, #restore, #drawDRRect]);
     });
 
     test('某一个角未被盖住时仍裁切', () {
@@ -368,19 +418,18 @@ void main() {
 
   group('BoxPainter 生命周期', () {
     test('同一 style 跨帧不重建; reset 释放后重建; dispose 释放', () {
-      final decoration = ProbeDecoration();
-      final style = ImageStyle(size: const Size(10, 10), decoration: decoration);
+      final style = ImageStyle(size: const Size(10, 10), decoration: probeDecoration());
       painter.paintWith(canvas, image, style, anchor: Offset.zero);
       painter.paintWith(canvas, image, style, anchor: const Offset(30, 40));
-      expect(decoration.counts.created, 1);
+      expect(boxCounts, (created: 1, disposed: 0));
 
       painter.reset();
-      expect(decoration.counts.disposed, 1);
+      expect(boxCounts.disposed, 1);
       painter.paintWith(canvas, image, style, anchor: Offset.zero);
-      expect(decoration.counts.created, 2);
+      expect(boxCounts.created, 2);
 
       painter.dispose();
-      expect(decoration.counts.disposed, 2);
+      expect(boxCounts.disposed, 2);
     });
   });
 

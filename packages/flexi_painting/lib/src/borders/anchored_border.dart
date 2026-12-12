@@ -16,7 +16,7 @@ import 'package:flutter/painting.dart';
 
 /// 外延在 body 之外、且依赖锚点的形状(带箭头的气泡、单侧收口的标签等)。
 ///
-/// 宿主实现它即可接入 LabelPainter 的摆放与夹取, 不需要改框架。
+/// 宿主实现它即可接入 LabelPainter、ImagePainter 与 TooltipPainter 的摆放与夹取, 不需要改框架。
 abstract class AnchoredBorder extends ShapeBorder {
   const AnchoredBorder();
 

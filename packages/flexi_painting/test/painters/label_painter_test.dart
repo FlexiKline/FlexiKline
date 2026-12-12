@@ -81,6 +81,7 @@ void main() {
   List<Symbol> calls() => canvas.invocations.map((i) => i.memberName).toList();
 
   setUp(() {
+    resetBoxCounts();
     label = LabelPainter();
     canvas = RecordingCanvas();
     builds = 0;
@@ -324,7 +325,7 @@ void main() {
 
     test('值相等的新实例替换旧实例: 不清排版缓存、不重建装饰, 之后走 identical 快路径', () {
       final compares = [0];
-      final decoration = ProbeDecoration();
+      final decoration = probeDecoration();
       LabelStyle make() =>
           LabelStyle(text: _CountingTextStyle(compares), padding: const EdgeInsets.all(4), decoration: decoration);
       final a = make();
@@ -347,8 +348,7 @@ void main() {
         anchor: Offset.zero,
       );
       expect(builds, 1);
-      expect(decoration.counts.created, 1);
-      expect(decoration.counts.disposed, 0);
+      expect(boxCounts, (created: 1, disposed: 0));
 
       // b 已成为当前实例: 继续传 b 不再深比较。
       compares[0] = 0;
@@ -363,7 +363,7 @@ void main() {
       }
       expect(compares[0], 0);
       expect(builds, 1);
-      expect(decoration.counts.created, 1);
+      expect(boxCounts.created, 1);
     });
 
     test('标签整体平移且未被夹取时 BoxPainter 复用, 不再 anchorTo, 箭头跟着平移', () {
@@ -454,7 +454,7 @@ void main() {
     });
 
     test('reset 释放 BoxPainter, 之后同 key 重新 build 并重建装饰', () {
-      final decoration = ProbeDecoration();
+      final decoration = probeDecoration();
       final probed = LabelStyle(text: const TextStyle(fontSize: 10), decoration: decoration);
       label.paintWith(
         canvas,
@@ -464,7 +464,7 @@ void main() {
         anchor: Offset.zero,
       );
       label.reset();
-      expect(decoration.counts.disposed, 1);
+      expect(boxCounts.disposed, 1);
       label.paintWith(
         canvas,
         'k',
@@ -473,12 +473,12 @@ void main() {
         anchor: Offset.zero,
       );
       expect(builds, 2);
-      expect(decoration.counts.created, 2);
+      expect(boxCounts.created, 2);
     });
 
     test('dispose 释放 TextPainter 的段落与装饰的 BoxPainter', () {
       // TextPainter 本身的释放由 TextLayoutCache 的 debugDisposed 用例覆盖; 这里经段落间接观测。
-      final decoration = ProbeDecoration();
+      final decoration = probeDecoration();
       final probed = LabelStyle(text: const TextStyle(fontSize: 10), decoration: decoration);
       final local = LabelPainter(capacity: 2);
       local.paintWith(canvas, 'a', probed, anchor: Offset.zero);
@@ -492,8 +492,62 @@ void main() {
 
       local.dispose();
       expect(paragraphs.every((p) => p.debugDisposed), isTrue);
-      expect(decoration.counts.created, 1);
-      expect(decoration.counts.disposed, 1);
+      expect(boxCounts, (created: 1, disposed: 1));
+    });
+  });
+
+  group('capHeight', () {
+    const capStyle = LabelStyle(
+      text: TextStyle(fontSize: 10),
+      padding: EdgeInsets.fromLTRB(4, 6, 4, 2),
+      capHeight: 0.7,
+    );
+
+    Offset paragraphOffset() =>
+        canvas.invocations.lastWhere((i) => i.memberName == #drawParagraph).positionalArguments[1] as Offset;
+
+    test('null 时文字画在 padding 左上角', () {
+      final body = label.paintWith(canvas, 'S', style, anchor: Offset.zero);
+      expect(paragraphOffset(), body.topLeft + const Offset(4, 4));
+    });
+
+    test('基线以上 capHeight 那一段在内容区竖直居中, body 与尺寸不变', () {
+      final body = label.paintWith(canvas, 'S', capStyle, anchor: const Offset(10, 10));
+      final reference = TextPainter(
+        text: const TextSpan(text: 'S', style: TextStyle(fontSize: 10)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final baseline = reference.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+      reference.dispose();
+
+      final offset = paragraphOffset();
+      final content = capStyle.padding.deflateRect(body);
+      expect(offset.dx, content.left);
+      // 大写字母占基线以上 0.7 * 10 = 7。
+      expect(offset.dy + baseline - 7 / 2, moreOrLessEquals(content.center.dy));
+      expect(label.measureWith('S', capStyle), body.size);
+      expect(body.size, label.measureWith('S', capStyle.copyWith(capHeight: 0.5)));
+    });
+
+    test('行内图片随文字一起平移', () {
+      final image = solidImage(4, 4);
+      RawImageSpan span() => RawImageSpan(image, const Size(10, 10));
+      final body = label.paintWith(canvas, 'img', capStyle, build: span, anchor: Offset.zero);
+      final shift = paragraphOffset().dy - (body.top + capStyle.padding.top);
+      expect(shift, isNot(0));
+
+      final plain = RecordingCanvas();
+      final other = LabelPainter();
+      other.paintWith(
+        plain,
+        'img',
+        LabelStyle(text: capStyle.text, padding: capStyle.padding),
+        build: span,
+        anchor: Offset.zero,
+      );
+      expect(canvas.imageDstRects.single, plain.imageDstRects.single.shift(Offset(0, shift)));
+      other.dispose();
+      image.dispose();
     });
   });
 
@@ -502,6 +556,26 @@ void main() {
       final body = label.paintWith(canvas, 'abc', style, anchor: Offset.zero);
       expect(calls(), [#drawRRect, #drawParagraph]);
       expect(canvas.rrectBounds.single, body);
+    });
+
+    test('带边框: 填充 → 文字 → 边框, 边框压在文字之上', () {
+      label.paintWith(
+        canvas,
+        'abc',
+        const LabelStyle(
+          text: TextStyle(fontSize: 10),
+          padding: EdgeInsets.all(4),
+          decoration: ShapeDecoration(
+            color: red,
+            shape: RoundedRectangleBorder(
+              side: BorderSide(width: 2),
+              borderRadius: BorderRadius.all(Radius.circular(4)),
+            ),
+          ),
+        ),
+        anchor: Offset.zero,
+      );
+      expect(calls(), [#drawRRect, #drawParagraph, #drawDRRect]);
     });
 
     test('无装饰: 只有 drawParagraph', () {

@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart' show immutable, listEquals, visibleForT
 import 'package:flutter/painting.dart';
 import 'package:flutter/rendering.dart' show MainAxisAlignment;
 
+import '../borders/anchored_border.dart';
 import '../foundation/paint_resource.dart';
 import '../geometry/placement.dart';
 import 'decoration_painter.dart';
@@ -48,7 +49,7 @@ final class TooltipStyle {
   /// 定宽与行内排布, 语义见 [TooltipPainter]。
   final MainAxisAlignment alignment;
 
-  /// 卡片的背景与边框; 为 null 时不画。
+  /// 卡片的背景与边框; 为 null 时不画。形状为 AnchoredBorder 时外延参与摆放。
   final ShapeDecoration? decoration;
 
   final EdgeInsets padding;
@@ -125,7 +126,8 @@ final class TooltipPainter implements PaintResource {
   LabelStyle? _valueStyle;
   LabelStyle? _valueStartStyle;
 
-  /// 用构造时的 style 画卡片, 返回卡片矩形(含 padding)与各行矩形(横向撑满卡片)。
+  /// 用构造时的 style 画卡片, 返回卡片矩形 bounds(含 padding, 不含 AnchoredBorder 的外延)与各行矩形(横向撑满卡片);
+  /// 摆放与夹取同 LabelPainter.paint。
   ///
   /// [minContentWidth] / [maxContentWidth] 指内容区宽度, 不含 padding; 超出 [maxContentWidth] 时压缩 value 列。
   /// [infos] 与样式按值与上一次相同且约束不变时, 直接复用上一次的排版。
@@ -181,9 +183,10 @@ final class TooltipPainter implements PaintResource {
     final labels = _labelRows;
     final values = _valueRows;
 
-    final card = align.place(Size(contentWidth + padding.horizontal, contentHeight + padding.vertical), anchor, bounds);
+    final size = Size(contentWidth + padding.horizontal, contentHeight + padding.vertical);
+    final card = placeBody(size, outsetsOf(decoration?.shape), anchor, align, bounds);
 
-    _decoration.paint(canvas, decoration, card, anchor);
+    _decoration.paintBackground(canvas, decoration, card, anchor);
 
     final rows = <Rect>[];
     var top = card.top + padding.top;
@@ -202,6 +205,7 @@ final class TooltipPainter implements PaintResource {
       rows.add(Rect.fromLTRB(card.left, top, card.right, top + height));
       top += height;
     }
+    _decoration.paintBorder(canvas, card);
     return (bounds: card, rows: rows);
   }
 

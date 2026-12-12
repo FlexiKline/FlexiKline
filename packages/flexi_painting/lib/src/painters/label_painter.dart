@@ -89,12 +89,22 @@ final class LabelPainter implements PaintResource {
 
     final body = placeBody(style.padding.inflateSize(painter.size), outsets, anchor, align, bounds);
     // 无条件调用: decoration 变成 null 时由它释放旧 BoxPainter。
-    _decoration.paint(canvas, decoration, body, anchor);
+    _decoration.paintBackground(canvas, decoration, body, anchor);
 
-    final origin = body.topLeft + style.padding.topLeft;
+    var origin = body.topLeft + style.padding.topLeft;
+    final capHeight = style.capHeight;
+    if (capHeight != null) origin = origin.translate(0, _capCenterShift(painter, style.text, capHeight));
     painter.paint(canvas, origin);
     _paintImages(canvas, painter, origin);
+    _decoration.paintBorder(canvas, body);
     return body;
+  }
+
+  /// 让首行基线以上 capHeight 那一段的中点落在内容区中线所需的竖直平移; 内容区高度等于排版高度。
+  static double _capCenterShift(TextPainter painter, TextStyle text, double capHeight) {
+    final baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    final cap = capHeight * (text.fontSize ?? kDefaultFontSize);
+    return painter.height / 2 - baseline + cap / 2;
   }
 
   /// 标签外框尺寸(含 padding 与 AnchoredBorder 的外延), 用于绘制前决定摆放。

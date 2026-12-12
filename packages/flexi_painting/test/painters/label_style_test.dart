@@ -26,7 +26,17 @@ void main() {
     maxWidth: 200,
     padding: EdgeInsets.all(2),
     decoration: ShapeDecoration(color: Color(0xFF111111), shape: RoundedRectangleBorder()),
+    capHeight: 0.7,
   );
+
+  group('参数校验', () {
+    test('capHeight 必须在 0 到 1 之间', () {
+      expect(() => LabelStyle(capHeight: -0.1), throwsAssertionError);
+      expect(() => LabelStyle(capHeight: double.nan), throwsAssertionError);
+      expect(() => LabelStyle(capHeight: double.infinity), throwsAssertionError);
+      expect(() => const LabelStyle(capHeight: 0), returnsNormally);
+    });
+  });
 
   group('sameLayout', () {
     final layoutVariants = <String, LabelStyle>{
@@ -57,6 +67,12 @@ void main() {
       expect(base.sameLayout(other), isTrue);
       expect(base == other, isFalse);
     });
+  });
+
+  test('对 capHeight 不敏感, 但 == 敏感', () {
+    final other = base.copyWith(capHeight: 0.72);
+    expect(base.sameLayout(other), isTrue);
+    expect(base == other, isFalse);
   });
 
   group('== / hashCode', () {
@@ -91,7 +107,8 @@ void main() {
     });
 
     test('null 表示沿用, 不能清除可空字段', () {
-      final copy = base.copyWith(decoration: null, strutStyle: null, maxLines: null);
+      final copy = base.copyWith(decoration: null, strutStyle: null, maxLines: null, capHeight: null);
+      expect(copy.capHeight, base.capHeight);
       expect(copy.decoration, base.decoration);
       expect(copy.strutStyle, base.strutStyle);
       expect(copy.maxLines, base.maxLines);

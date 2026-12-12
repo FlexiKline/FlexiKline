@@ -17,6 +17,7 @@ library;
 
 import 'dart:ui' show Paragraph;
 
+import 'package:flexi_painting/src/borders/bubble_border.dart';
 import 'package:flexi_painting/src/painters/tooltip_painter.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/rendering.dart' show MainAxisAlignment;
@@ -274,6 +275,40 @@ void main() {
     expect(card.bounds.top, bounds.top);
   });
 
+  group('AnchoredBorder 外延参与摆放', () {
+    const arrow = Size(10, 6);
+    const bubble = ShapeDecoration(
+      color: Color(0xFFF2F2F2),
+      shape: BubbleBorder(direction: AxisDirection.down, arrowSize: arrow),
+    );
+
+    test('箭头尖端落在锚点上, 卡片不含箭头', () {
+      const anchor = Offset(100, 100);
+      final card = paint(
+        RecordingCanvas(),
+        [_row('A', '1')],
+        anchor: anchor,
+        align: Alignment.bottomCenter,
+        decoration: bubble,
+      );
+      expect(card.bounds.bottom, anchor.dy - arrow.height);
+      expect(card.bounds.center.dx, anchor.dx);
+    });
+
+    test('夹取时把箭头一起留在 bounds 内', () {
+      const bounds = Rect.fromLTWH(0, 0, 300, 200);
+      final card = paint(
+        RecordingCanvas(),
+        [_row('A', '1')],
+        anchor: const Offset(100, 300),
+        align: Alignment.bottomCenter,
+        bounds: bounds,
+        decoration: bubble,
+      );
+      expect(card.bounds.bottom + arrow.height, bounds.bottom);
+    });
+  });
+
   test('minContentWidth 撑开, maxContentWidth 只压缩 value 列', () {
     final rows = [_row('A', '1')];
     final wide = paint(RecordingCanvas(), rows, minContentWidth: 200);
@@ -353,6 +388,8 @@ void main() {
     expect(canvas.rrectBounds, hasLength(2));
     expect(canvas.rrectBounds.last, card.bounds.deflate(0.5));
     expect(canvas.invocations.where((i) => i.memberName == #drawDRRect), hasLength(1));
+    // 边框最后画, 压在各行文字之上。
+    expect(canvas.invocations.last.memberName, #drawDRRect);
   });
 
   group('整卡复用', () {

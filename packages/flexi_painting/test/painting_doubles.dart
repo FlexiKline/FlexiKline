@@ -18,6 +18,7 @@ library;
 import 'dart:ui' as ui;
 
 import 'package:flexi_painting/flexi_painting.dart';
+import 'package:flexi_painting/src/painters/decoration_painter.dart';
 import 'package:flutter/painting.dart';
 
 /// 同步现画一张 [width] x [height] 的图片; 调用方负责 dispose。
@@ -63,43 +64,17 @@ final class ProbeBorder extends AnchoredBorder {
   ShapeBorder scale(double t) => _bubble.scale(t);
 }
 
-/// BoxPainter 创建与释放次数; ShapeDecoration 是 @immutable, 计数放在独立对象里。
-final class BoxCounts {
-  int created = 0;
-  int disposed = 0;
-}
+/// 圆角 4 的纯色 ShapeDecoration; 每次调用都是新实例, 值相等。
+ShapeDecoration probeDecoration({Color color = const Color(0xFFFF0000)}) => ShapeDecoration(
+  color: color,
+  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(4))),
+);
 
-/// 圆角 4 的纯色 ShapeDecoration, 记录 createBoxPainter 与 BoxPainter.dispose, 绘制委托给父类。
-class ProbeDecoration extends ShapeDecoration {
-  ProbeDecoration({Color color = const Color(0xFFFF0000)})
-    : super(
-        color: color,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(4))),
-      );
+/// [DecorationPainter] 全部实例累计创建与释放的 BoxPainter 数; 用例开头先 [resetBoxCounts]。
+({int created, int disposed}) get boxCounts =>
+    (created: DecorationPainter.debugCreated, disposed: DecorationPainter.debugDisposed);
 
-  final BoxCounts counts = BoxCounts();
-
-  @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) {
-    counts.created++;
-    return _ProbeBoxPainter(counts, super.createBoxPainter(onChanged));
-  }
-}
-
-class _ProbeBoxPainter extends BoxPainter {
-  _ProbeBoxPainter(this.counts, this.inner);
-
-  final BoxCounts counts;
-  final BoxPainter inner;
-
-  @override
-  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) =>
-      inner.paint(canvas, offset, configuration);
-
-  @override
-  void dispose() {
-    counts.disposed++;
-    inner.dispose();
-    super.dispose();
-  }
+void resetBoxCounts() {
+  DecorationPainter.debugCreated = 0;
+  DecorationPainter.debugDisposed = 0;
 }

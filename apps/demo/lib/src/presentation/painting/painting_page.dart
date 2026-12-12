@@ -13,6 +13,7 @@ import 'widgets/kline/order_mark_section.dart';
 import 'widgets/painting/area_section.dart';
 import 'widgets/painting/batch_section.dart';
 import 'widgets/painting/border_section.dart';
+import 'widgets/painting/circle_mark_section.dart';
 import 'widgets/painting/icon_outputs_section.dart';
 import 'widgets/painting/icon_shapes_section.dart';
 import 'widgets/painting/image_section.dart';
@@ -55,6 +56,7 @@ class _PaintingPageState extends State<PaintingPage> {
     WidgetBorderSection(),
     ImageSection(),
     NetworkImageSection(),
+    CircleMarkSection(),
     BatchSection(),
     LineSection(),
     SmoothCurveSection(),
