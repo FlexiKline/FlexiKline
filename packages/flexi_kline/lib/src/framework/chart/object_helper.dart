@@ -444,23 +444,9 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
 
 /// 绘制基于蜡烛数据的图表能力。
 mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
-  // 按画笔分批: 影线(含 OHLC 的开收短线)、实心实体各按涨跌一个缓冲, 空心实体各一条复用 Path。
-  late final _longWicks = own(PointBuffer());
-  late final _shortWicks = own(PointBuffer());
-  late final _longBodies = own(PointBuffer());
-  late final _shortBodies = own(PointBuffer());
-  final _longHollowBodies = Path();
-  final _shortHollowBodies = Path();
-  bool _hasLongHollow = false;
-  bool _hasShortHollow = false;
-
-  /// 影线、OHLC 短线与空心实体边框的涨跌描边画笔; 颜色与线宽每次提交前赋值, 不随主题重建。
-  final _longLinePaint = Paint()..style = PaintingStyle.stroke;
-  final _shortLinePaint = Paint()..style = PaintingStyle.stroke;
-
-  /// 实心实体的涨跌画笔: 实体是线宽为 candleWidth 的线段, 端帽保持默认的 butt, 否则两端各外延半个 candleWidth。
-  final _longBodyPaint = Paint()..style = PaintingStyle.stroke;
-  final _shortBodyPaint = Paint()..style = PaintingStyle.stroke;
+  /// 上涨与下跌蜡烛各一个批次, 各自一种颜色。
+  late final _longBars = own(_CandleBatch());
+  late final _shortBars = own(_CandleBatch());
 
   /// 绘制柱状蜡烛（实心、空心、涨跌空心与 OHLC 美国线）, 只画下标区间 [start, end) 内的蜡烛。
   ///
@@ -473,144 +459,151 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
     double lineWidth = 1,
   }) {
     if (!klineData.checkStartAndEnd(start, end)) return;
-    final barWidthHalf = style == ChartBarStyle.ohlc ? candleWidthHalf : candleWidthHalf - candleSpacing;
+    final isOhlc = style == ChartBarStyle.ohlc;
+    final hollowLong = style.isHollowUp;
+    final hollowShort = style.isHollowDown;
+    // OHLC 开收短线的长度, 或空心实体的半宽。
+    final halfWidth = isOhlc ? candleWidthHalf : candleWidthHalf - candleSpacing;
+
     for (var i = start; i < end; i++) {
-      _addBar(klineData[i], dx: indexToDx(i), barWidthHalf: barWidthHalf, chartStyle: style);
+      final m = klineData[i];
+      final isLong = m.close >= m.open;
+      final bars = isLong ? _longBars : _shortBars;
+      final dx = indexToDx(i);
+      final high = valueToDy(m.high);
+      final low = valueToDy(m.low);
+      final (open, close) = ensureMinDistance(valueToDy(m.open), valueToDy(m.close));
+
+      if (isOhlc) {
+        bars.wicks
+          ..addSegment(dx, high, dx, low)
+          ..addSegment(dx - halfWidth, open, dx, open)
+          ..addSegment(dx + halfWidth, close, dx, close);
+      } else if (isLong ? hollowLong : hollowShort) {
+        // 影线只画到实体边缘, 不穿过边框。
+        final top = math.min(open, close);
+        final bottom = math.max(open, close);
+        bars.wicks.addSegment(dx, high, dx, top);
+        if (low > bottom) bars.wicks.addSegment(dx, low, dx, bottom);
+        bars.addHollowBody(Rect.fromLTRB(dx - halfWidth, top, dx + halfWidth, bottom));
+      } else {
+        bars.wicks.addSegment(dx, high, dx, low);
+        bars.bodies.addSegment(dx, open, dx, close);
+      }
     }
-    _flushBars(canvas, lineWidth);
+
+    final long = _longBars..setPaints(longColor, lineWidth: lineWidth, bodyWidth: candleWidth);
+    final short = _shortBars..setPaints(shortColor, lineWidth: lineWidth, bodyWidth: candleWidth);
+    // 按几何分层而非按颜色: 实体盖住任何穿过它的影线(含相邻异色蜡烛的粗影线), 空心边框在最上层。
+    long.flushWicks(canvas);
+    short.flushWicks(canvas);
+    long.flushBodies(canvas);
+    short.flushBodies(canvas);
+    long.flushHollowBodies(canvas);
+    short.flushHollowBodies(canvas);
   }
 
-  /// 把蜡烛 [m] 加入本帧批次, 由 [_flushBars] 一次画完; 几何同 [paintCandleBar]。
+  /// 下标区间 [start, end) 的收盘价折线图, [line] 画在 [fill] 之上; 渐变铺在 [chartRect] 上。
   ///
-  /// [barWidthHalf] 只用于空心实体与 OHLC 的开收短线, 实心实体的宽度是画笔的 strokeWidth(candleWidth)。
-  @protected
-  void _addBar(
-    FlexiCandleModel m, {
-    required double dx,
-    required double barWidthHalf,
-    required ChartBarStyle chartStyle,
-  }) {
-    final isLong = m.close >= m.open;
-    final high = valueToDy(m.high);
-    final low = valueToDy(m.low);
-    final (open, close) = ensureMinDistance(
-      valueToDy(m.open),
-      valueToDy(m.close),
-    );
-    final wicks = isLong ? _longWicks : _shortWicks;
-    if (chartStyle == ChartBarStyle.ohlc) {
-      wicks
-        ..addSegment(dx, high, dx, low)
-        ..addSegment(dx - barWidthHalf, open, dx, open)
-        ..addSegment(dx + barWidthHalf, close, dx, close);
-      return;
-    }
-
-    if (!(isLong ? chartStyle.isHollowUp : chartStyle.isHollowDown)) {
-      wicks.addSegment(dx, high, dx, low);
-      (isLong ? _longBodies : _shortBodies).addSegment(dx, open, dx, close);
-      return;
-    }
-
-    // 空心: 影线只画到实体边缘, 不穿过描边框。
-    final top = math.min(open, close);
-    final bottom = math.max(open, close);
-    wicks.addSegment(dx, high, dx, top);
-    if (low > bottom) wicks.addSegment(dx, low, dx, bottom);
-    final body = Rect.fromLTRB(dx - barWidthHalf, top, dx + barWidthHalf, bottom);
-    if (isLong) {
-      _longHollowBodies.addRect(body);
-      _hasLongHollow = true;
-    } else {
-      _shortHollowBodies.addRect(body);
-      _hasShortHollow = true;
-    }
-  }
-
-  /// 画完 [_addBar] 攒下的批次并清空; 先影线后实体, 实体盖住穿过它的影线。
-  @protected
-  void _flushBars(Canvas canvas, double lineWidth) {
-    final longLine = _longLinePaint
-      ..color = longColor
-      ..strokeWidth = lineWidth;
-    final shortLine = _shortLinePaint
-      ..color = shortColor
-      ..strokeWidth = lineWidth;
-    _longWicks.flush(canvas, ui.PointMode.lines, longLine);
-    _shortWicks.flush(canvas, ui.PointMode.lines, shortLine);
-    _longBodies.flush(
-      canvas,
-      ui.PointMode.lines,
-      _longBodyPaint
-        ..color = longColor
-        ..strokeWidth = candleWidth,
-    );
-    _shortBodies.flush(
-      canvas,
-      ui.PointMode.lines,
-      _shortBodyPaint
-        ..color = shortColor
-        ..strokeWidth = candleWidth,
-    );
-    if (_hasLongHollow) {
-      canvas.drawPath(_longHollowBodies, longLine);
-      _longHollowBodies.reset();
-      _hasLongHollow = false;
-    }
-    if (_hasShortHollow) {
-      canvas.drawPath(_shortHollowBodies, shortLine);
-      _shortHollowBodies.reset();
-      _hasShortHollow = false;
-    }
-  }
-
-  /// 下标区间 [start, end) 内的收盘价折线; 区间无效时返回 null。
-  List<Offset>? _closePoints(int start, int end) {
-    // 区间来自调用方, 不受绘制入口担保, 故校验。
-    if (!klineData.checkStartAndEnd(start, end)) return null;
-    return List.generate(
-      end - start,
-      (k) => Offset(indexToDx(start + k), valueToDy(klineData[start + k].close)),
-      growable: false,
-    );
-  }
-
-  /// 下标区间 [start, end) 的收盘价折线图: [fill] 填充折线向下投影的区域, 底边取 chart 底边与最低点中更低的那个; [line] 画在填充之上。
-  ///
-  /// 线与填充的样式由调用方持有的 Painter 决定, 渐变铺在 [chartRect] 上。
+  /// 线与填充的样式由调用方持有的 Painter 决定; [style] 决定填充的底边与分色:
+  /// - [ChartLineStyle.normal]: 填充折线向下投影的区域, 底边取 chart 底边与最低点中更低的那个。
+  /// - [ChartLineStyle.updown]: 以最新价为分界, 上方按样式的上方着色、下方按下方着色(如 `LineStyle.belowColor`),
+  ///   填充折线与最新价水平线之间的区域。
   void paintLineChart(
     Canvas canvas, {
     required int start,
     required int end,
+    required ChartLineStyle style,
     required LinePainter line,
     AreaPainter? fill,
   }) {
-    final points = _closePoints(start, end);
-    if (points == null) return;
-    if (fill != null) {
-      var baseline = chartRect.bottom;
-      for (final point in points) {
-        baseline = math.max(baseline, point.dy);
-      }
-      fill.paintToBaseline(canvas, points, baseline, shaderRect: chartRect);
+    // 区间来自调用方, 不受绘制入口担保, 故校验。
+    if (!klineData.checkStartAndEnd(start, end)) return;
+    final points = List.generate(
+      end - start,
+      (k) => Offset(indexToDx(start + k), valueToDy(klineData[start + k].close)),
+      growable: false,
+    );
+    switch (style) {
+      case ChartLineStyle.normal:
+        if (fill != null) {
+          var baseline = chartRect.bottom;
+          for (final point in points) {
+            baseline = math.max(baseline, point.dy);
+          }
+          fill.paintToBaseline(canvas, points, baseline, shaderRect: chartRect);
+        }
+        line.paint(canvas, points, shaderRect: chartRect);
+      case ChartLineStyle.updown:
+        final latest = klineData.latest;
+        if (latest == null) return;
+        final split = valueToDy(latest.close);
+        fill?.paintToBaseline(canvas, points, split, split: split, shaderRect: chartRect);
+        line.paint(canvas, points, split: split, shaderRect: chartRect);
     }
-    line.paint(canvas, points, shaderRect: chartRect);
+  }
+}
+
+/// 同色蜡烛的一帧批次: 逐根攒几何, 每类几何一次绘制, 缓冲与画笔跨帧复用。
+final class _CandleBatch implements PaintResource {
+  /// 影线与 OHLC 开收短线。
+  final wicks = PointBuffer();
+
+  /// 实心实体: 沿中线从开盘到收盘的线段, 以实体宽度为线宽画出。
+  final bodies = PointBuffer();
+
+  /// 空心实体的边框; Path 没有廉价的判空, 用 [_hasHollow] 跳过空绘制。
+  final _hollowBodies = Path();
+  bool _hasHollow = false;
+
+  /// 影线、短线与空心边框共用。
+  final _linePaint = Paint()..style = PaintingStyle.stroke;
+
+  /// 端帽保持 butt, 否则实体两端各外延半个线宽。
+  final _bodyPaint = Paint()..style = PaintingStyle.stroke;
+
+  void addHollowBody(Rect body) {
+    _hollowBodies.addRect(body);
+    _hasHollow = true;
   }
 
-  /// 下标区间 [start, end) 的涨跌线图: 以最新价为分界, 上方按样式的上方着色、下方按下方着色(如 `LineStyle.belowColor`);
-  /// [fill] 填充折线与最新价水平线之间的区域。渐变铺在 [chartRect] 上。
-  void paintUpDownLineChart(
-    Canvas canvas, {
-    required int start,
-    required int end,
-    required LinePainter line,
-    AreaPainter? fill,
-  }) {
-    final latest = klineData.latest;
-    final points = _closePoints(start, end);
-    if (latest == null || points == null) return;
-    final split = valueToDy(latest.close);
-    fill?.paintToBaseline(canvas, points, split, split: split, shaderRect: chartRect);
-    line.paint(canvas, points, split: split, shaderRect: chartRect);
+  /// 本帧的颜色与线宽, 在各 flush 之前设置。
+  void setPaints(Color color, {required double lineWidth, required double bodyWidth}) {
+    _linePaint
+      ..color = color
+      ..strokeWidth = lineWidth;
+    _bodyPaint
+      ..color = color
+      ..strokeWidth = bodyWidth;
+  }
+
+  /// 三类几何分开提交并各自清空, 由调用方决定涨跌两批之间的层级。
+  void flushWicks(Canvas canvas) => wicks.flush(canvas, ui.PointMode.lines, _linePaint);
+
+  void flushBodies(Canvas canvas) => bodies.flush(canvas, ui.PointMode.lines, _bodyPaint);
+
+  void flushHollowBodies(Canvas canvas) {
+    if (!_hasHollow) return;
+    canvas.drawPath(_hollowBodies, _linePaint);
+    _clearHollow();
+  }
+
+  void _clearHollow() {
+    _hollowBodies.reset();
+    _hasHollow = false;
+  }
+
+  @override
+  void reset() {
+    wicks.reset();
+    bodies.reset();
+    _clearHollow();
+  }
+
+  @override
+  void dispose() {
+    wicks.dispose();
+    bodies.dispose();
+    _clearHollow();
   }
 }

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// `paintLineChart` 与 `paintUpDownLineChart` 的点列与填充区。
+/// `paintLineChart` 两种样式的点列与填充区。
 ///
 /// 折线在可见区两侧各多画一根，让线从视区外接入；填充区的底边取 chart 底边与最低点中更低的那个，
 /// 视区外那根比可见区间更低时填充不会在底边处断开。
@@ -85,6 +85,7 @@ void main() {
       canvas,
       start: object.paintStart,
       end: object.paintEnd,
+      style: ChartLineStyle.normal,
       line: lineOf(const LineStyle.solid(color: Color(0xFF000000))),
     );
 
@@ -105,6 +106,7 @@ void main() {
       canvas,
       start: object.paintStart,
       end: object.paintEnd,
+      style: ChartLineStyle.normal,
       line: lineOf(const LineStyle.solid(color: Color(0xFF000000))),
       fill: fillOf(const AreaStyle(gradient: gradient)),
     );
@@ -126,10 +128,11 @@ void main() {
     final canvas = RecordingCanvas();
     final split = object.valueToDy(data.latest!.close);
 
-    object.paintUpDownLineChart(
+    object.paintLineChart(
       canvas,
       start: object.paintStart,
       end: object.paintEnd,
+      style: ChartLineStyle.updown,
       line: lineOf(const LineStyle.solid(color: Color(0xFF00FF00), belowColor: Color(0xFFFF0000))),
       fill: fillOf(const AreaStyle(gradient: gradient, belowGradient: gradient)),
     );

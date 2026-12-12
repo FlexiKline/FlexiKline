@@ -70,6 +70,7 @@ class _Candle extends CandleIndicator {
     super.intervalChartTypes,
     super.line,
     super.barLineWidth,
+    super.showLatestPoint,
   });
 
   late CandlePaintObject object;
@@ -247,7 +248,7 @@ void main() {
       await paint(tester);
       final canvas = await paint(tester);
 
-      final size = candle.offViewPriceLabelSize;
+      final size = candle.offViewPriceLabelRect?.size;
       expect(size, isNotNull, reason: '前置条件: 右侧留白不足以放下最新价, 画的是最后价');
       // 最后价有背景色, 装饰的填充走 drawRRect, 其外接矩形即标签 body。
       final body = canvas.rrectBounds.singleWhere((r) => r.size == size);
@@ -449,7 +450,7 @@ void main() {
       );
       final candle = await mount(tester, wideCountdown, candles: live());
       final canvas = await paint(tester);
-      expect(candle.offViewPriceLabelSize, isNull, reason: '前置条件: 停在视区内分支');
+      expect(candle.offViewPriceLabelRect, isNull, reason: '前置条件: 停在视区内分支');
 
       final width = chart.latestPriceLabelWidth - candle.indicator.inViewPriceMark.spacing;
       final right = candle.chartRect.right - candle.indicator.inViewPriceMark.spacing;
@@ -495,7 +496,7 @@ void main() {
       final object = await mount(tester, candle, candles: live()) as _StyledObject;
       await paint(tester);
       final canvas = await paint(tester);
-      expect(object.offViewPriceLabelSize, isNull, reason: '前置条件: 停在视区内分支');
+      expect(object.offViewPriceLabelRect, isNull, reason: '前置条件: 停在视区内分支');
 
       final fills = {
         for (final i in canvas.invocations)
@@ -556,6 +557,9 @@ void main() {
 
       final calls = rawPoints(canvas);
       expect(calls, hasLength(4));
+      final widths = [for (final c in calls) (c.positionalArguments[2] as Paint).strokeWidth];
+      final line = CandleIndicator().barLineWidth;
+      expect(widths, [line, line, chart.candleWidth, chart.candleWidth], reason: '先画两色影线, 再画两色实体');
       final bodyLines = canvas.invocations.where(
         (i) => i.memberName == #drawLine && (i.positionalArguments[2] as Paint).strokeWidth == chart.candleWidth,
       );
@@ -564,7 +568,8 @@ void main() {
         expect(call.positionalArguments[0], PointMode.lines);
       }
       final drawn = candle.paintEnd - candle.paintStart;
-      final bodies = calls.sublist(2);
+      final bodies = calls.where((c) => (c.positionalArguments[2] as Paint).strokeWidth == chart.candleWidth).toList();
+      expect(bodies, hasLength(2), reason: '涨跌实体各一批');
       final bodySegments = bodies.fold<int>(0, (n, c) => n + (c.positionalArguments[1] as Float32List).length ~/ 4);
       expect(bodySegments, drawn, reason: '绘制区间内每根蜡烛一段实体');
       for (final body in bodies) {
@@ -596,7 +601,8 @@ void main() {
       await mount(tester, _Candle(chartType: FlexiChartType.barHollow));
       final canvas = await paint(tester);
 
-      expect(rawPoints(canvas), hasLength(2), reason: '只有涨跌两批影线');
+      final wicks = rawPoints(canvas);
+      expect(wicks, hasLength(2), reason: '只有涨跌两批影线');
       // 只认画笔: Path 跨帧复用, 画完即 reset, 录制下来的实例此时已经清空。
       final hollow = canvas.invocations
           .where((i) => i.memberName == #drawPath)
@@ -605,6 +611,12 @@ void main() {
           )
           .toList();
       expect(hollow, hasLength(2));
+      final calls = canvas.invocations;
+      expect(
+        calls.indexOf(hollow.first),
+        greaterThan(calls.indexOf(wicks.last)),
+        reason: '空心边框画在两色影线之上',
+      );
       final colors = {for (final i in hollow) (i.positionalArguments[1] as Paint).color.toARGB32()};
       expect(colors, {chart.theme.longColor.toARGB32(), chart.theme.shortColor.toARGB32()});
     });
@@ -673,7 +685,7 @@ void main() {
 
       final first = await shadersOf(tester, chart.mainRect);
       final second = await shadersOf(tester, chart.canvasRect);
-      expect(candle.offViewPriceLabelSize, isNull, reason: '前置: 停在视区内分支');
+      expect(candle.offViewPriceLabelRect, isNull, reason: '前置: 停在视区内分支');
       expect(first, isNotEmpty, reason: '前置: 最新蜡烛在视区内, 画了最新价线');
       expect(first.every((s) => s != null), isTrue);
       expect(second.toSet(), {first.first}, reason: '参照矩形不随裁剪区变化, shader 不重建');
@@ -800,6 +812,62 @@ void main() {
       expect(restored.smoothness, 0.5);
       expect(restored.paint.strokeWidth, width);
       expect(restored.paint.color, color);
+    });
+  });
+
+  group('线图最新点(paintLatestPoint)', () {
+    /// 直接调用 [CandlePaintObject.paintLatestPoint], 返回画出的圆心; 不走整帧绘制, 最新蜡烛停在视区内。
+    Future<({CandlePaintObject object, List<Offset> drawn})> centers(
+      WidgetTester tester, {
+      bool show = true,
+      int? end,
+    }) async {
+      final object = await mount(tester, _Candle(chartType: FlexiChartType.lineNormal, showLatestPoint: show));
+      expect(object.isLatestCandleInView, isTrue, reason: '前置: 最新蜡烛在视区内');
+      final canvas = RecordingCanvas();
+      object.paintLatestPoint(canvas, start: 0, end: end ?? object.klineData.length);
+      final drawn = [
+        for (final i in canvas.invocations)
+          if (i.memberName == #drawCircle) i.positionalArguments[0] as Offset,
+      ];
+      return (object: object, drawn: drawn);
+    }
+
+    testWidgets('画在最新收盘价处', (tester) async {
+      final (:object, :drawn) = await centers(tester);
+      final dy = object.clampDyInChart(object.valueToDy(object.klineData.latest!.close, correct: true));
+      expect(drawn, isNotEmpty);
+      expect(drawn, everyElement(Offset(object.latestCandleDx, dy)));
+    });
+
+    testWidgets('showLatestPoint 关闭时不画', (tester) async {
+      expect((await centers(tester, show: false)).drawn, isEmpty);
+    });
+
+    testWidgets('整帧绘制: 线图经 paint 画出最新点, 蜡烛图不画', (tester) async {
+      // 缩小最新价字号, 让右侧留白放得下它, 最新蜡烛停在视区内。
+      final mark = CandleIndicator().inViewPriceMark;
+      final small = mark.copyWith(text: mark.text.copyWith(style: const TextStyle(fontSize: 6, height: 1)));
+      List<Offset> circles(RecordingCanvas canvas) => [
+        for (final i in canvas.invocations)
+          if (i.memberName == #drawCircle) i.positionalArguments[0] as Offset,
+      ];
+
+      final object = await mount(tester, _Candle(chartType: FlexiChartType.lineNormal, inViewPriceMark: small));
+      await paint(tester);
+      final drawn = circles(await paint(tester));
+      expect(object.isLatestCandleInView, isTrue, reason: '前置: 最新蜡烛在视区内');
+      final dy = object.clampDyInChart(object.valueToDy(object.klineData.latest!.close, correct: true));
+      expect(drawn, isNotEmpty);
+      expect(drawn, everyElement(Offset(object.latestCandleDx, dy)));
+
+      await mount(tester, _Candle(inViewPriceMark: small));
+      await paint(tester);
+      expect(circles(await paint(tester)), isEmpty);
+    });
+
+    testWidgets('最新蜡烛不在 [start, end) 内时不画', (tester) async {
+      expect((await centers(tester, end: chart.klineData.length - 1)).drawn, isEmpty, reason: '展开中尚未画到最新蜡烛');
     });
   });
 
