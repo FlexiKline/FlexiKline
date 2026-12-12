@@ -643,7 +643,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
       controller.onDrawMoveEnd();
     } else if (controller.isStartDragGrid) {
       controller.onGridResizeEnd();
-    } else {
+    } else if (!gestureConfig.keepCrossAfterLongPress) {
       // 长按结束, 尝试取消Cross事件.
       controller.requestCancelCross();
     }

@@ -1,4 +1,5 @@
 ## 2.9.0
+* Add `GestureConfig.keepCrossAfterLongPress` (default false) to keep the crosshair after a long press ends; it then follows drags and closes on the next tap.
 * Add `resetPaintResources()` to the controller: it resets the cached resources and styles of the controller, all `PaintObject`s (including detached keepAlive ones) and all `DrawObject`s, then repaints; theme changes and `syncFlexiKlineConfig` call it, and hosts call it when an outside style source changes, such as `DrawToolsConfig.configure`.
 * Reset paint resources when `settingConfig`, `gridConfig`, `crossConfig` or `drawConfig` is replaced at runtime, and reset a `DrawObject`'s resources when `setDrawLineConfig` changes its line config.
 * Add the protected `CandlePaintObject.inViewPriceStyle` and `countdownStyle` so subclasses can restyle the latest price and countdown labels.

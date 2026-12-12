@@ -9,6 +9,8 @@ part of 'gesture_config.dart';
 abstract class _$GestureConfigCWProxy {
   GestureConfig enableLongPress(bool enableLongPress);
 
+  GestureConfig keepCrossAfterLongPress(bool keepCrossAfterLongPress);
+
   GestureConfig enableInertialPan(bool enableInertialPan);
 
   GestureConfig tolerance(ToleranceConfig? tolerance);
@@ -54,6 +56,7 @@ abstract class _$GestureConfigCWProxy {
   /// ```
   GestureConfig call({
     bool enableLongPress,
+    bool keepCrossAfterLongPress,
     bool enableInertialPan,
     ToleranceConfig? tolerance,
     double? loadMoreWhenNoEnoughDistance,
@@ -84,6 +87,10 @@ class _$GestureConfigCWProxyImpl implements _$GestureConfigCWProxy {
   @override
   GestureConfig enableLongPress(bool enableLongPress) =>
       call(enableLongPress: enableLongPress);
+
+  @override
+  GestureConfig keepCrossAfterLongPress(bool keepCrossAfterLongPress) =>
+      call(keepCrossAfterLongPress: keepCrossAfterLongPress);
 
   @override
   GestureConfig enableInertialPan(bool enableInertialPan) =>
@@ -161,6 +168,7 @@ class _$GestureConfigCWProxyImpl implements _$GestureConfigCWProxy {
   @override
   GestureConfig call({
     Object? enableLongPress = const $CopyWithPlaceholder(),
+    Object? keepCrossAfterLongPress = const $CopyWithPlaceholder(),
     Object? enableInertialPan = const $CopyWithPlaceholder(),
     Object? tolerance = const $CopyWithPlaceholder(),
     Object? loadMoreWhenNoEnoughDistance = const $CopyWithPlaceholder(),
@@ -186,6 +194,12 @@ class _$GestureConfigCWProxyImpl implements _$GestureConfigCWProxy {
           ? _value.enableLongPress
           // ignore: cast_nullable_to_non_nullable
           : enableLongPress as bool,
+      keepCrossAfterLongPress:
+          keepCrossAfterLongPress == const $CopyWithPlaceholder() ||
+              keepCrossAfterLongPress == null
+          ? _value.keepCrossAfterLongPress
+          // ignore: cast_nullable_to_non_nullable
+          : keepCrossAfterLongPress as bool,
       enableInertialPan:
           enableInertialPan == const $CopyWithPlaceholder() ||
               enableInertialPan == null
@@ -299,6 +313,7 @@ GestureConfig _$GestureConfigFromJson(
   Map<String, dynamic> json,
 ) => GestureConfig(
   enableLongPress: json['enableLongPress'] as bool? ?? true,
+  keepCrossAfterLongPress: json['keepCrossAfterLongPress'] as bool? ?? false,
   enableInertialPan: json['enableInertialPan'] as bool? ?? true,
   tolerance: json['tolerance'] == null
       ? null
@@ -333,6 +348,7 @@ GestureConfig _$GestureConfigFromJson(
 Map<String, dynamic> _$GestureConfigToJson(GestureConfig instance) =>
     <String, dynamic>{
       'enableLongPress': instance.enableLongPress,
+      'keepCrossAfterLongPress': instance.keepCrossAfterLongPress,
       'enableInertialPan': instance.enableInertialPan,
       'tolerance': instance.tolerance.toJson(),
       'loadMoreWhenNoEnoughDistance': ?instance.loadMoreWhenNoEnoughDistance,

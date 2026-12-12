@@ -33,6 +33,7 @@ part 'gesture_config.g.dart';
 class GestureConfig {
   factory GestureConfig({
     bool enableLongPress = true,
+    bool keepCrossAfterLongPress = false,
     bool enableInertialPan = true,
     ToleranceConfig? tolerance,
     double? loadMoreWhenNoEnoughDistance,
@@ -53,6 +54,7 @@ class GestureConfig {
   }) {
     return GestureConfig._(
       enableLongPress: enableLongPress,
+      keepCrossAfterLongPress: keepCrossAfterLongPress,
       enableInertialPan: enableInertialPan,
       tolerance: tolerance ?? ToleranceConfig(),
       loadMoreWhenNoEnoughDistance: loadMoreWhenNoEnoughDistance,
@@ -75,6 +77,7 @@ class GestureConfig {
 
   const GestureConfig._({
     this.enableLongPress = true,
+    this.keepCrossAfterLongPress = false,
     this.enableInertialPan = true,
     required this.tolerance,
     this.loadMoreWhenNoEnoughDistance,
@@ -96,6 +99,11 @@ class GestureConfig {
 
   /// 是否启用长按操作
   final bool enableLongPress;
+
+  /// 长按松手后是否保留十字线。
+  ///
+  /// 开启后与点击开启的十字线一致：拖动跟随，再次点击退出。
+  final bool keepCrossAfterLongPress;
 
   /// 是否进行惯性平移
   final bool enableInertialPan;
