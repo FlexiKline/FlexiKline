@@ -26,9 +26,6 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
   void initState() {
     super.initState();
     logd('initState chart');
-    if (settingConfig.autoStartLastPriceCountDownTimer) {
-      startLastPriceCountDownTimer();
-    }
   }
 
   @override
@@ -39,8 +36,6 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
     _repaintChart.dispose();
     _isChartStartZoom.dispose();
     _chartZoomSlideBarRect.dispose();
-    _lastPriceCountDownTimer?.cancel();
-    _lastPriceCountDownTimer = null;
   }
 
   @override
@@ -103,9 +98,6 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
   @override
   double get latestPriceLabelWidth => candlePaintObject.latestPriceLabelWidth;
 
-  /// Latest Price ///
-  Timer? _lastPriceCountDownTimer;
-
   /// 下一帧待失效的绘制几何(各 pane 的 Rect); 几何失效蕴含区间失效.
   bool _geometryDirty = false;
 
@@ -126,17 +118,6 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
 
   @override
   void requestRepaint() => markRepaintChart();
-
-  void startLastPriceCountDownTimer() {
-    _lastPriceCountDownTimer?.cancel();
-    _markRepaintChart();
-    _lastPriceCountDownTimer = Timer.periodic(
-      const Duration(seconds: 1),
-      (timer) {
-        _markRepaintChart();
-      },
-    );
-  }
 
   void paintChart(Canvas canvas, Size size) {
     if (!isMounted) return;

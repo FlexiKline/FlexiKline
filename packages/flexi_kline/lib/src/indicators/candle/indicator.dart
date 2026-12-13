@@ -266,6 +266,9 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
   int? _dateMarkTs;
   Timer? _dateMarkTimer;
 
+  /// [CandleIndicator.showCountdown] 开启期间常驻的单次 Timer, 每次触发后重排到下一个整秒。
+  Timer? _countdownTimer;
+
   @override
   double get latestPriceLabelWidth => _latestPriceLabelWidth;
 
@@ -400,15 +403,46 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
 
   @mustCallSuper
   @override
+  void initState() {
+    super.initState();
+    scheduleCountdown();
+  }
+
+  @mustCallSuper
+  @override
   void didUpdateIndicator(covariant T oldIndicator) {
     super.didUpdateIndicator(oldIndicator);
     if (!indicator.showDateMark) _hideDateMark();
+    if (indicator.showCountdown != oldIndicator.showCountdown) scheduleCountdown();
   }
 
   @override
   void dispose() {
     _dateMarkTimer?.cancel();
+    _countdownTimer?.cancel();
     super.dispose();
+  }
+
+  /// [CandleIndicator.showCountdown] 开启时排下一次倒计时刷新, 关闭时停止。
+  ///
+  /// 蜡烛的下次更新时刻落在整秒上, 剩余整秒数在 [PaintContext.now] 跨过整秒时才变, 所以对齐到它的下一个整秒。
+  /// 触发时只在倒计时可能画出(最新蜡烛在视区内、周期大于 1 秒、TickerMode 开启)时重画, 不满足就只续排。
+  /// 框架在 [initState] 与 [CandleIndicator.showCountdown] 变化时调用; 子类改变计时依据(如换了时钟)后可调用它重排。
+  @protected
+  void scheduleCountdown() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    if (!indicator.showCountdown) return;
+    const second = Duration.microsecondsPerSecond;
+    final delay = second - context.now().microsecondsSinceEpoch % second;
+    _countdownTimer = Timer(Duration(microseconds: delay), () {
+      if (isLatestCandleInView &&
+          klineData.interval.milliseconds > Duration.millisecondsPerSecond &&
+          context.tickerModeListenable.value.enabled) {
+        context.requestRepaint();
+      }
+      scheduleCountdown();
+    });
   }
 
   @override

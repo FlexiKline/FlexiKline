@@ -139,7 +139,6 @@ class FakeFlexiKlineConfiguration with FlexiKlineConfigurationMixin {
   SettingConfig genSettingConfig([SettingConfig? setting]) {
     final base = setting ?? const SettingConfig();
     return base.copyWith(
-      autoStartLastPriceCountDownTimer: false,
       autoLoadMoreData: false,
     );
   }

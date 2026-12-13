@@ -550,6 +550,88 @@ void main() {
     });
   });
 
+  group('倒计时定时器', () {
+    /// 缩小最新价字号, 让最新价停在视区内分支。
+    MarkConfig smallMark() {
+      final mark = CandleIndicator().inViewPriceMark;
+      return mark.copyWith(text: mark.text.copyWith(style: const TextStyle(fontSize: 6, height: 1)));
+    }
+
+    /// 之后 [Listenable] 每次通知计一次重画。
+    int Function() countRepaints() {
+      var count = 0;
+      void listener() => count++;
+      chart.repaintChart.addListener(listener);
+      addTearDown(() => chart.repaintChart.removeListener(listener));
+      return () => count;
+    }
+
+    testWidgets('最新蜡烛在视区内: 按 clock 对齐到下一个整秒重画', (tester) async {
+      // clock 停在某秒的 250ms 处, 每次都应在 750ms 后触发。
+      final candle = await mount(
+        tester,
+        _Candle(showCountdown: true, inViewPriceMark: smallMark()),
+        clock: () => DateTime.fromMillisecondsSinceEpoch(1000000250),
+      );
+      await paint(tester);
+      expect(candle.isLatestCandleInView, isTrue, reason: '前置条件: 最新蜡烛在视区内');
+      final repaints = countRepaints();
+
+      await tester.pump(const Duration(milliseconds: 740));
+      expect(repaints(), 0);
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(repaints(), 1);
+      await tester.pump(const Duration(milliseconds: 750));
+      expect(repaints(), 2);
+    });
+
+    testWidgets('最新蜡烛在视区外: 不重画', (tester) async {
+      final candle = await mount(tester, _Candle(showCountdown: true));
+      // 首帧标签区宽度为 0, 判定为视区内; 量出最新价宽度后切到最后价。
+      await paint(tester);
+      await paint(tester);
+      expect(candle.isLatestCandleInView, isFalse, reason: '前置条件: 最新蜡烛在视区外');
+      final repaints = countRepaints();
+
+      await tester.pump(const Duration(seconds: 3));
+      expect(repaints(), 0);
+    });
+
+    testWidgets('showCountdown 关闭时不计时, 开启后每秒重画, 再关闭后停止', (tester) async {
+      final off = _Candle(inViewPriceMark: smallMark());
+      // clock 停在整秒上, 每次都在 1 秒后触发。
+      final candle = await mount(tester, off, clock: () => DateTime.fromMillisecondsSinceEpoch(1000000000));
+      await paint(tester);
+      expect(candle.isLatestCandleInView, isTrue, reason: '前置条件: 最新蜡烛在视区内');
+      final repaints = countRepaints();
+
+      await tester.pump(const Duration(seconds: 3));
+      expect(repaints(), 0);
+
+      void update(_Candle oldCandle, _Candle newCandle) => chart.updateIndicators(
+        oldCandle: oldCandle,
+        newCandle: newCandle,
+        oldTime: time,
+        newTime: time,
+        oldMainIndicators: const [],
+        newMainIndicators: const [],
+        oldSubIndicators: const [],
+        newSubIndicators: const [],
+      );
+
+      final on = _Candle(showCountdown: true, inViewPriceMark: smallMark());
+      update(off, on);
+      final afterOn = repaints();
+      await tester.pump(const Duration(seconds: 3));
+      expect(repaints() - afterOn, 3);
+
+      update(on, _Candle(inViewPriceMark: smallMark()));
+      final afterOff = repaints();
+      await tester.pump(const Duration(seconds: 3));
+      expect(repaints(), afterOff);
+    });
+  });
+
   group('最新价标签区宽度(PaintContext.latestPriceLabelWidth)', () {
     testWidgets('主区与副区指标读到蜡烛最近一次绘制的宽度', (tester) async {
       final main = _Probe(const DirectIndicatorKey('probe-main'));

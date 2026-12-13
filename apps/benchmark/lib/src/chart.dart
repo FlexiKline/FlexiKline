@@ -72,7 +72,8 @@ class BenchChartState extends State<BenchChart> {
   Widget build(BuildContext context) {
     return FlexiKlineWidget(
       controller: controller,
-      candle: CandleIndicator(),
+      // 倒计时每秒重绘一次, 会给静止场景混入与被测操作无关的帧。
+      candle: CandleIndicator(showCountdown: false),
       time: TimeIndicator(),
       mainIndicators: _main,
       subIndicators: _sub,

@@ -33,10 +33,6 @@ abstract class _$SettingConfigCWProxy {
 
   SettingConfig showYAxisTick(bool showYAxisTick);
 
-  SettingConfig autoStartLastPriceCountDownTimer(
-    bool autoStartLastPriceCountDownTimer,
-  );
-
   SettingConfig autoLoadMoreData(bool autoLoadMoreData);
 
   SettingConfig expandRatiosOfSameMinmax(List<double> expandRatiosOfSameMinmax);
@@ -67,7 +63,6 @@ abstract class _$SettingConfigCWProxy {
     double latestCandleInitOffset,
     bool allowOverlayOutsideMainRect,
     bool showYAxisTick,
-    bool autoStartLastPriceCountDownTimer,
     bool autoLoadMoreData,
     List<double> expandRatiosOfSameMinmax,
     double minZoomSpanRatio,
@@ -135,11 +130,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
       call(showYAxisTick: showYAxisTick);
 
   @override
-  SettingConfig autoStartLastPriceCountDownTimer(
-    bool autoStartLastPriceCountDownTimer,
-  ) => call(autoStartLastPriceCountDownTimer: autoStartLastPriceCountDownTimer);
-
-  @override
   SettingConfig autoLoadMoreData(bool autoLoadMoreData) =>
       call(autoLoadMoreData: autoLoadMoreData);
 
@@ -181,7 +171,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
     Object? latestCandleInitOffset = const $CopyWithPlaceholder(),
     Object? allowOverlayOutsideMainRect = const $CopyWithPlaceholder(),
     Object? showYAxisTick = const $CopyWithPlaceholder(),
-    Object? autoStartLastPriceCountDownTimer = const $CopyWithPlaceholder(),
     Object? autoLoadMoreData = const $CopyWithPlaceholder(),
     Object? expandRatiosOfSameMinmax = const $CopyWithPlaceholder(),
     Object? minZoomSpanRatio = const $CopyWithPlaceholder(),
@@ -256,12 +245,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
           ? _value.showYAxisTick
           // ignore: cast_nullable_to_non_nullable
           : showYAxisTick as bool,
-      autoStartLastPriceCountDownTimer:
-          autoStartLastPriceCountDownTimer == const $CopyWithPlaceholder() ||
-              autoStartLastPriceCountDownTimer == null
-          ? _value.autoStartLastPriceCountDownTimer
-          // ignore: cast_nullable_to_non_nullable
-          : autoStartLastPriceCountDownTimer as bool,
       autoLoadMoreData:
           autoLoadMoreData == const $CopyWithPlaceholder() ||
               autoLoadMoreData == null
@@ -326,8 +309,6 @@ SettingConfig _$SettingConfigFromJson(Map<String, dynamic> json) =>
       allowOverlayOutsideMainRect:
           json['allowOverlayOutsideMainRect'] as bool? ?? true,
       showYAxisTick: json['showYAxisTick'] as bool? ?? true,
-      autoStartLastPriceCountDownTimer:
-          json['autoStartLastPriceCountDownTimer'] as bool? ?? true,
       autoLoadMoreData: json['autoLoadMoreData'] as bool? ?? true,
       expandRatiosOfSameMinmax:
           (json['expandRatiosOfSameMinmax'] as List<dynamic>?)
@@ -341,26 +322,24 @@ SettingConfig _$SettingConfigFromJson(Map<String, dynamic> json) =>
           : RevealConfig.fromJson(json['reveal'] as Map<String, dynamic>),
     );
 
-Map<String, dynamic> _$SettingConfigToJson(
-  SettingConfig instance,
-) => <String, dynamic>{
-  'mainMinSize': const SizeConverter().toJson(instance.mainMinSize),
-  'subMinHeight': instance.subMinHeight,
-  'minPaintBlankRate': instance.minPaintBlankRate,
-  'alwaysCalculateScreenOfCandlesIfEnough':
-      instance.alwaysCalculateScreenOfCandlesIfEnough,
-  'candleMinWidth': instance.candleMinWidth,
-  'candleMaxWidth': instance.candleMaxWidth,
-  'candleWidth': instance.candleWidth,
-  'candleFixedSpacing': ?instance.candleFixedSpacing,
-  'candleSpacingParts': instance.candleSpacingParts,
-  'latestCandleInitOffset': instance.latestCandleInitOffset,
-  'allowOverlayOutsideMainRect': instance.allowOverlayOutsideMainRect,
-  'showYAxisTick': instance.showYAxisTick,
-  'autoStartLastPriceCountDownTimer': instance.autoStartLastPriceCountDownTimer,
-  'autoLoadMoreData': instance.autoLoadMoreData,
-  'expandRatiosOfSameMinmax': instance.expandRatiosOfSameMinmax,
-  'minZoomSpanRatio': instance.minZoomSpanRatio,
-  'maxZoomSpanRatio': instance.maxZoomSpanRatio,
-  'reveal': instance.reveal.toJson(),
-};
+Map<String, dynamic> _$SettingConfigToJson(SettingConfig instance) =>
+    <String, dynamic>{
+      'mainMinSize': const SizeConverter().toJson(instance.mainMinSize),
+      'subMinHeight': instance.subMinHeight,
+      'minPaintBlankRate': instance.minPaintBlankRate,
+      'alwaysCalculateScreenOfCandlesIfEnough':
+          instance.alwaysCalculateScreenOfCandlesIfEnough,
+      'candleMinWidth': instance.candleMinWidth,
+      'candleMaxWidth': instance.candleMaxWidth,
+      'candleWidth': instance.candleWidth,
+      'candleFixedSpacing': ?instance.candleFixedSpacing,
+      'candleSpacingParts': instance.candleSpacingParts,
+      'latestCandleInitOffset': instance.latestCandleInitOffset,
+      'allowOverlayOutsideMainRect': instance.allowOverlayOutsideMainRect,
+      'showYAxisTick': instance.showYAxisTick,
+      'autoLoadMoreData': instance.autoLoadMoreData,
+      'expandRatiosOfSameMinmax': instance.expandRatiosOfSameMinmax,
+      'minZoomSpanRatio': instance.minZoomSpanRatio,
+      'maxZoomSpanRatio': instance.maxZoomSpanRatio,
+      'reveal': instance.reveal.toJson(),
+    };
