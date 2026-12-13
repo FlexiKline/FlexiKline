@@ -99,7 +99,7 @@ class _StyledObject extends CandlePaintObject {
   );
 
   @override
-  LabelStyle inViewPriceStyle(LabelStyle markStyle, {required bool withCountdown, required bool candleColor}) {
+  LabelStyle inViewPriceLabelStyle(LabelStyle markStyle, {required bool withCountdown, required bool candleColor}) {
     latestCalls++;
     return _filled(markStyle, latestBg);
   }
@@ -156,6 +156,27 @@ class _CustomSpanObject extends CandlePaintObject {
   }
 }
 
+/// 经 createOffViewPriceLabelPainter 换最后价标签的背景色。
+class _CustomLabelCandle extends _Candle {
+  @override
+  CandlePaintObject createPaintObject() => object = _CustomLabelObject();
+}
+
+class _CustomLabelObject extends CandlePaintObject {
+  static const background = Color(0xFFABCDEF);
+
+  LabelPainter? created;
+
+  @override
+  LabelPainter createOffViewPriceLabelPainter() {
+    return created = LabelPainter(
+      style: () => const LabelStyle(
+        decoration: ShapeDecoration(color: background, shape: RoundedRectangleBorder()),
+      ),
+    );
+  }
+}
+
 /// 只换箭头图形, 内容仍走默认的 buildOffViewPriceSpan。
 class _CustomArrowCandle extends _Candle {
   @override
@@ -171,7 +192,7 @@ final class _SquareShape extends IconShape {
 
 class _CustomArrowObject extends CandlePaintObject {
   @override
-  ShapeImage createOffViewPriceArrow() => ShapeImage(const _SquareShape(), const Size(4, 4));
+  ShapeImage createOffViewPriceArrowImage() => ShapeImage(const _SquareShape(), const Size(4, 4));
 }
 
 /// 最后价文字色可在测试中途改变的主题, 模拟主题切换。
@@ -392,7 +413,7 @@ void main() {
       expect(image.debugDisposed, isTrue);
     });
 
-    testWidgets('子类覆写 createOffViewPriceArrow 换箭头图形, 并随 PaintObject 释放', (tester) async {
+    testWidgets('子类覆写 createOffViewPriceArrowImage 换箭头图形, 并随 PaintObject 释放', (tester) async {
       final candle = await mount(tester, _CustomArrowCandle());
       await paint(tester);
       final canvas = await paint(tester);
@@ -401,6 +422,21 @@ void main() {
       final image = _arrowOf(canvas);
       candle.dispose();
       expect(image.debugDisposed, isTrue, reason: '覆写的资源也经 own() 登记');
+    });
+
+    testWidgets('子类覆写 createOffViewPriceLabelPainter 换最后价标签样式, 基类绘制入口用它', (tester) async {
+      final candle = await mount(tester, _CustomLabelCandle());
+      await paint(tester);
+      final canvas = await paint(tester);
+
+      expect(candle.offViewPriceLabelRect, isNotNull, reason: '前置条件: 画的是最后价');
+      expect(identical(candle.offViewPriceLabelPainter, (candle as _CustomLabelObject).created), isTrue);
+      final fills = {
+        for (final i in canvas.invocations)
+          for (final arg in i.positionalArguments)
+            if (arg is Paint) arg.color.toARGB32(),
+      };
+      expect(fills, contains(_CustomLabelObject.background.toARGB32()));
     });
 
     testWidgets('子类覆写 buildOffViewPriceSpan 替换最后价内容', (tester) async {
@@ -517,7 +553,7 @@ void main() {
       expect(strokes, hasLength(1), reason: '只有倒计时配了边框渐变');
     });
 
-    testWidgets('子类复写 inViewPriceStyle 与 countdownStyle: 用复写的样式, 跨帧只取值一次', (tester) async {
+    testWidgets('子类复写 inViewPriceLabelStyle 与 countdownStyle: 用复写的样式, 跨帧只取值一次', (tester) async {
       final base = smallLatest();
       final candle = _StyledCandle(showCountdown: true, inViewPriceMark: base.inViewPriceMark);
       final object = await mount(tester, candle, candles: live()) as _StyledObject;
@@ -1006,6 +1042,15 @@ void main() {
       ]);
     });
 
+    testWidgets('visibleHigh 与 visibleLow 是可见区的最高、最低价', (tester) async {
+      final candle = _MarkCandle();
+      final object = await mount(tester, candle, candles: bars([110, 120, 115], [90, 80, 85])) as _MarkObject;
+      await paint(tester);
+
+      expect(object.high, 120);
+      expect(object.low, 80);
+    });
+
     testWidgets('不足一屏: 极值落在最左一根时也画标记', (tester) async {
       final candle = _MarkCandle();
       await mount(tester, candle, candles: bars([130, 120, 110], [70, 80, 90]));
@@ -1060,6 +1105,9 @@ class _MarkObject extends CandlePaintObject {
   _MarkObject(this.marks);
 
   final List<({double dx, double value})> marks;
+
+  double? get high => visibleHigh;
+  double? get low => visibleLow;
 
   @override
   void paintPriceMark(Canvas canvas, Offset offset, double val, MarkConfig markConfig) {

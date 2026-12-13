@@ -344,9 +344,9 @@ final class HexagonShape extends IconShape {
   }
 }
 
-// Replace the last-price arrow: override CandlePaintObject.createOffViewPriceArrow.
+// Replace the last-price arrow: override CandlePaintObject.createOffViewPriceArrowImage.
 @override
-ShapeImage createOffViewPriceArrow() => ShapeImage(const ChevronShape(), const Size(5, 6));
+ShapeImage createOffViewPriceArrowImage() => ShapeImage(const ChevronShape(), const Size(5, 6));
 ```
 
 ### Interaction entry points

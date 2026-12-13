@@ -18,6 +18,7 @@ import 'dart:math' as math;
 
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:flexi_painting/flexi_painting.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:json_annotation/json_annotation.dart';
 

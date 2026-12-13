@@ -344,9 +344,9 @@ final class HexagonShape extends IconShape {
   }
 }
 
-// 替换最后价箭头: 覆写 CandlePaintObject.createOffViewPriceArrow。
+// 替换最后价箭头: 覆写 CandlePaintObject.createOffViewPriceArrowImage。
 @override
-ShapeImage createOffViewPriceArrow() => ShapeImage(const ChevronShape(), const Size(5, 6));
+ShapeImage createOffViewPriceArrowImage() => ShapeImage(const ChevronShape(), const Size(5, 6));
 ```
 
 ### 交互入口
