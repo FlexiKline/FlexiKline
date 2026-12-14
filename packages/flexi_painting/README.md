@@ -94,11 +94,35 @@ class Bars with PaintResourceOwner {
 }
 ```
 
+Labels whose number changes with the data, such as one label per order line, go in a `PaintResourceList`. Each index keeps its own text cache. A label whose text stays the same keeps hitting the cache across frames, and only a row whose text changes after a shift misses once.
+
+```dart
+final orderLabels = PaintResourceList((_) => LabelPainter(style: () => orderLabelStyle));
+
+for (var i = 0; i < orders.length; i++) {
+  orderLabels[i].paint(
+    canvas,
+    orders[i].price,
+    build: () => orders[i].price.toStringAsFixed(2),
+    anchor: orders[i].anchor,
+    bounds: Offset.zero & size,
+  );
+}
+```
+
 A runnable app is in [example/main.dart](https://github.com/FlexiKline/FlexiKline/blob/main/packages/flexi_painting/example/main.dart).
 
 ## Versioning
 
 The API may still change between `0.x` minor versions; breaking changes are marked in the [CHANGELOG](CHANGELOG.md).
+
+## AI skills
+
+This package ships [Agent Skills](https://dart.dev/ai/package-skills) for AI coding assistants: `flexi-painting-guide` (the painters, shapes and resource management). Add the package as a direct dependency, then install them into your project:
+
+```bash
+dart run skills@ get
+```
 
 ## License
 

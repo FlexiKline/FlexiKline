@@ -7,3 +7,4 @@ First release to pub.dev, built in the FlexiKline monorepo; the version is align
 * Add the main-pane `MAIndicator` with periods 5, 10, 30 and 60.
 * Add the sub-pane `VolMaIndicator`: volume bars with moving averages of the volume (periods 5 and 10).
 * Add the sub-pane `MACDIndicator` (12, 26, 9), seeded with the first close as in TradingView, with hollow bars when the histogram rises.
+* Add the `flexi-kline-indicators-guide` skill under `skills/`, installed in an app with `dart run skills@ get`.

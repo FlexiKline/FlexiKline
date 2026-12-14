@@ -94,11 +94,35 @@ class Bars with PaintResourceOwner {
 }
 ```
 
+数量随数据变化的标签（如每条订单线一个标签）放进 `PaintResourceList`。每个下标持有自己的文本缓存：文本不变的标签跨帧命中缓存；数据增删导致下标错位时，只有文本变化的那一帧未命中。
+
+```dart
+final orderLabels = PaintResourceList((_) => LabelPainter(style: () => orderLabelStyle));
+
+for (var i = 0; i < orders.length; i++) {
+  orderLabels[i].paint(
+    canvas,
+    orders[i].price,
+    build: () => orders[i].price.toStringAsFixed(2),
+    anchor: orders[i].anchor,
+    bounds: Offset.zero & size,
+  );
+}
+```
+
 可运行的示例见 [example/main.dart](https://github.com/FlexiKline/FlexiKline/blob/main/packages/flexi_painting/example/main.dart)。
 
 ## 版本
 
 `0.x` 期间 minor 版本之间 API 仍可能变化，破坏性变更在 [CHANGELOG](CHANGELOG.md) 中标注。
+
+## AI skills
+
+本包随发布附带供 AI 编程助手使用的 [Agent Skills](https://dart.dev/ai/package-skills)：`flexi-painting-guide`（Painter、形状与资源管理）。把本包加为直接依赖后，在项目里安装：
+
+```bash
+dart run skills@ get
+```
 
 ## 许可证
 

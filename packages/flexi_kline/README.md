@@ -505,6 +505,14 @@ class RayLineDrawObject extends DrawObject {
 
 Drawings are stored per symbol under their own storage key and **persisted by the framework**: finishing, confirming a point, ending a move, changing style, locking and reordering all write immediately; no `storeFlexiKlineConfig()` call is needed. `syncFlexiKlineConfig()` also syncs them across Controllers.
 
+## AI skills
+
+This package ships [Agent Skills](https://dart.dev/ai/package-skills) for AI coding assistants: `flexi-kline-integration` (setup, data, configuration, custom indicators) and `flexi-kline-migration` (upgrading between versions). Add the package as a direct dependency, then install them into your project:
+
+```bash
+dart run skills@ get
+```
+
 ## License
 
 [Apache License 2.0](./LICENSE)

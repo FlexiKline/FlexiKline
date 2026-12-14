@@ -3,6 +3,7 @@
 * Draw the lines and fills of every draw tool with cached `LinePainter`s and `AreaPainter`s; fibonacci levels get one painter each, created as the level count grows.
 * Read `DrawToolsConfig` styles on the first paint and again after the controller's `resetPaintResources()`: call it after `DrawToolsConfig.configure` at runtime.
 * Draw the dotted variant of these lines with dots spaced by `LineStyle` (3x the line width); `PaintConfig.blendMode` and `isAntiAlias` no longer apply to them.
+* Add the `flexi-kline-draw-tools-guide` skill under `skills/`, installed in an app with `dart run skills@ get`.
 
 ## 2.6.0
 * Raise minimum SDK to Dart 3.11 / Flutter 3.41 to match `flexi_kline` 2.6.0 (Breaking Changes).

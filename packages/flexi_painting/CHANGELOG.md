@@ -21,6 +21,7 @@
 * Fix `TooltipPainter` ignoring the outsets of an `AnchoredBorder` decoration: like labels and images, the arrow now lands on the anchor and stays inside `bounds`.
 * Change `LabelPainter`, `ImagePainter` and `TooltipPainter` to paint the decoration border after their content (shadows and fill still come first), so the border covers an image's anti-aliased clip edge instead of leaving a faint seam, and covers text that overflows onto it.
 * Add `ProviderImage` to resolve any `ImageProvider` into a `ui.Image` for `ImagePainter` and `RawImageSpan`: it calls `onChange` when an image arrives asynchronously, keeps failures without retrying until `reset`, and releases the least recently used image beyond `capacity`.
+* Add the `flexi-painting-guide` skill under `skills/`, installed in an app with `dart run skills@ get`.
 
 ## 0.2.0
 * Change `TooltipPainter.paint` under `alignment: MainAxisAlignment.spaceEvenly` to size the card like `spaceAround` and align labels right and values left toward the gap, splitting any extra width between both sides; it used to fall back to `spaceBetween` (Breaking Changes).

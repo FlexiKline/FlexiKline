@@ -87,6 +87,14 @@ DrawToolsConfig.configure(
 > 线色、线宽、虚线样式由核心包的 `Overlay.line` 控制，不在此配置。
 > `priceText` 和 `angleText` 默认为 `null`，回退到核心包 `DrawConfig.ticksText` 的主题色。
 
+## AI skills
+
+本包随发布附带供 AI 编程助手使用的 [Agent Skills](https://dart.dev/ai/package-skills)：`flexi-kline-draw-tools-guide`（启用、定制样式与自定义画线工具）。把本包加为直接依赖后，在项目里安装：
+
+```bash
+dart run skills@ get
+```
+
 ## License
 
 [Apache License 2.0](./LICENSE)

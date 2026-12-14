@@ -97,6 +97,14 @@ Computed indicators (MA, VOLMA, MACD) write their results into the candle slots 
 
 MACD seeds the EMAs with the first close, as TradingView and Tongdaxin do, so every candle has a value from the oldest one on.
 
+## AI skills
+
+This package ships [Agent Skills](https://dart.dev/ai/package-skills) for AI coding assistants: `flexi-kline-indicators-guide` (the built-in indicators and their parameters). Add the package as a direct dependency, then install them into your project:
+
+```bash
+dart run skills@ get
+```
+
 ## License
 
 [Apache License 2.0](./LICENSE)

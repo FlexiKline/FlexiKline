@@ -505,6 +505,14 @@ class RayLineDrawObject extends DrawObject {
 
 绘制实例按 symbol 存在独立存储键下，**由框架自动落盘**：绘制完成、点位确认、移动结束、改样式、锁定、改层级都会立即写入，业务侧无需调用 `storeFlexiKlineConfig()`。跨 Controller 同步由 `syncFlexiKlineConfig()` 顺带完成。
 
+## AI skills
+
+本包随发布附带供 AI 编程助手使用的 [Agent Skills](https://dart.dev/ai/package-skills)：`flexi-kline-integration`（接入、数据、配置、自定义指标）和 `flexi-kline-migration`（版本升级迁移）。把本包加为直接依赖后，在项目里安装：
+
+```bash
+dart run skills@ get
+```
+
 ## License
 
 [Apache License 2.0](./LICENSE)

@@ -97,6 +97,14 @@ MACDIndicator(
 
 MACD 以第一根收盘价作为 EMA 的起始值（与 TradingView、通达信一致），从最旧一根起每根都有值。
 
+## AI skills
+
+本包随发布附带供 AI 编程助手使用的 [Agent Skills](https://dart.dev/ai/package-skills)：`flexi-kline-indicators-guide`（内置指标及其参数）。把本包加为直接依赖后，在项目里安装：
+
+```bash
+dart run skills@ get
+```
+
 ## License
 
 [Apache License 2.0](./LICENSE)
