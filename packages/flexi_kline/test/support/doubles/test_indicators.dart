@@ -450,6 +450,12 @@ class TestAnimatedPaintObject extends ExternalPaintObject<TestAnimatedIndicator>
   /// 生命周期回调序列，用于断言 mixin 覆写没有吞掉 super。
   final List<String> lifecycleCalls = [];
 
+  /// 覆写 [tickerFrameInterval] 的值，用于限帧用例。
+  Duration frameInterval = Duration.zero;
+
+  @override
+  Duration get tickerFrameInterval => frameInterval;
+
   void _record(String call) {
     paintCalls.add(call);
     indicator.sink?.add('${indicator.name}.$call');

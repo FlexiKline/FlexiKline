@@ -305,4 +305,64 @@ void main() {
       expect(animation.isCompleted, isTrue);
     });
   });
+
+  group('限帧 tickerFrameInterval', () {
+    testWidgets('每个间隔区间只回调首帧，重绘与回调一一对应', (tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      final (object: object, context: context) = attachedObject();
+      object.frameInterval = const Duration(milliseconds: 50);
+
+      final elapsedList = <Duration>[];
+      final ticker = object.createTicker(elapsedList.add)..start();
+      for (var i = 0; i < 31; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+
+      // 0～300ms 共 7 个 50ms 区间，各回调一次。
+      expect(elapsedList.map((e) => e.inMilliseconds ~/ 50), [0, 1, 2, 3, 4, 5, 6]);
+      expect(context.repaintCount, elapsedList.length);
+
+      ticker.stop(canceled: true);
+      ticker.dispose();
+    });
+
+    testWidgets('重新 start 后首帧总会回调', (tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      final (object: object, context: _) = attachedObject();
+      object.frameInterval = const Duration(milliseconds: 50);
+
+      final elapsedList = <Duration>[];
+      final ticker = object.createTicker(elapsedList.add)..start();
+      await tester.pump();
+      expect(elapsedList, [Duration.zero]);
+
+      ticker
+        ..stop()
+        ..start();
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(elapsedList, [Duration.zero, Duration.zero]);
+
+      ticker.stop(canceled: true);
+      ticker.dispose();
+    });
+
+    testWidgets('AnimationController 限帧后仍按时到达终点', (tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      final (object: object, context: _) = attachedObject();
+      object.frameInterval = const Duration(milliseconds: 50);
+
+      final animation = AnimationController(vsync: object, duration: const Duration(milliseconds: 120));
+      addTearDown(animation.dispose);
+      animation.forward();
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(animation.value, 0, reason: '与首帧同一区间, 不推进');
+
+      for (var i = 0; i < 18; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(animation.isCompleted, isTrue);
+    });
+  });
 }

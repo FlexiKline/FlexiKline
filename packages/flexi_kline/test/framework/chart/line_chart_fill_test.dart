@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// `paintLineChart` 两种样式的点列与填充区。
+/// `paintLineChart` 两种样式的点列与填充区, 以及 `paintBarChart` / `paintLineChart` 的 `latest` 参数。
 ///
 /// 折线在可见区两侧各多画一根，让线从视区外接入；填充区的底边取 chart 底边与最低点中更低的那个，
 /// 视区外那根比可见区间更低时填充不会在底边处断开。
@@ -145,5 +145,55 @@ void main() {
     for (final call in paths) {
       expect((call.positionalArguments[1] as Paint).shader, isNotNull, reason: '分色经 shader 一次提交');
     }
+  });
+
+  group('latest 代替最新一根', () {
+    /// 比全部蜡烛都高的最新一根, 其最高价与收盘价是绘制结果的最上沿。
+    FlexiCandleModel raisedLatest(FlexiKlineController chart) {
+      final latest = chart.klineData.latest!;
+      return latest.copyWith(high: latest.high + 100, close: latest.high + 100);
+    }
+
+    testWidgets('折线末点取 latest 的收盘价', (tester) async {
+      final (:chart, :object) = await arrange(tester);
+      final data = chart.klineData;
+      final latest = raisedLatest(chart);
+      final canvas = RecordingCanvas();
+
+      object.paintLineChart(
+        canvas,
+        start: data.length - 3,
+        end: data.length,
+        style: ChartLineStyle.normal,
+        line: lineOf(const LineStyle.solid(color: Color(0xFF000000))),
+        latest: latest,
+      );
+
+      expect(canvas.pathBounds.single.top, closeTo(object.valueToDy(latest.close), 1e-3));
+    });
+
+    testWidgets('柱状蜡烛按 latest 画最新一根', (tester) async {
+      final (:chart, :object) = await arrange(tester);
+      final data = chart.klineData;
+      final latest = raisedLatest(chart);
+      final canvas = RecordingCanvas();
+
+      object.paintBarChart(
+        canvas,
+        start: data.length - 1,
+        end: data.length,
+        style: ChartBarStyle.allSolid,
+        latest: latest,
+      );
+
+      final ys = [
+        for (final i in canvas.invocations)
+          if (i.memberName == #drawRawPoints)
+            for (final (k, v) in (i.positionalArguments[1] as List<double>).indexed)
+              if (k.isOdd) v,
+      ];
+      expect(ys, isNotEmpty);
+      expect(ys.reduce((a, b) => a < b ? a : b), closeTo(object.valueToDy(latest.high), 1e-3));
+    });
   });
 }

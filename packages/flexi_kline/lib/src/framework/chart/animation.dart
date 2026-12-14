@@ -71,14 +71,27 @@ mixin TickerProviderPaintObjectMixin<T extends Indicator<IIndicatorKey>> on Pain
   /// Widget 不可见或本对象不在绘制树内时冻结; `forceFrames` 是独立的一维, 不参与本值。
   bool get _effectiveMuted => !_tickerMode.enabled || !_attached;
 
+  /// 限帧: elapsed 按该时长分段, 每段只回调并重绘首帧; [Duration.zero] 不限帧。
+  ///
+  /// 按段而非按距上一帧的间隔判断, 平均帧率不随 vsync 抖动下降; 每次 start 的首帧总会回调。
+  @protected
+  Duration get tickerFrameInterval => Duration.zero;
+
   @override
   Ticker createTicker(TickerCallback onTick) {
     assert(!isDisposed, '$runtimeType.createTicker() 在 dispose 之后被调用。');
     // 懒订阅: 不用动画的对象零成本, 且 Ticker 在任何生命周期阶段创建都能读到此刻的策略。
     _tickerModeNotifier ??= context.tickerModeListenable..addListener(_updateTickers);
 
+    var frame = -1;
     final ticker = _PaintObjectTicker(
       (elapsed) {
+        final interval = tickerFrameInterval.inMicroseconds;
+        if (interval > 0) {
+          final current = elapsed.inMicroseconds ~/ interval;
+          if (current == frame && elapsed > Duration.zero) return;
+          frame = current;
+        }
         onTick(elapsed);
         context.requestRepaint();
       },

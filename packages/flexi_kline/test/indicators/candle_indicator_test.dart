@@ -1166,6 +1166,72 @@ void main() {
       expect(candle.marks, [(dx: left, value: 110.0), (dx: left, value: 90.0)]);
     });
   });
+
+  group('displayLatestCandle', () {
+    Future<_DisplayObject> mountDisplay(WidgetTester tester, FlexiChartType chartType) async {
+      final candle = _DisplayCandle(chartType: chartType);
+      await mount(tester, candle);
+      final object = candle.object as _DisplayObject;
+      expect(object.isLatestCandleInView, isTrue, reason: '前置: 最新蜡烛在视区内');
+      object.display = object.klineData.latest!.copyWith(close: 95);
+      return object;
+    }
+
+    testWidgets('最新价标记按显示值的价格与位置绘制', (tester) async {
+      final object = await mountDisplay(tester, FlexiChartType.barSolid);
+      await paint(tester);
+
+      final (:model, :dy) = object.inViewMarks.last;
+      expect(model.close, 95);
+      expect(dy, object.clampDyInChart(object.valueToDy(95, correct: true)));
+    });
+
+    testWidgets('线图最新点画在显示值处', (tester) async {
+      final object = await mountDisplay(tester, FlexiChartType.lineNormal);
+      await paint(tester);
+      // 线图的区间只含收盘价, 显示值取区间正中, 不被夹到边缘。
+      final mid = (object.visibleHigh! + object.visibleLow!) / 2;
+      expect(mid, isNot(object.klineData.latest!.close), reason: '前置: 显示值不同于真实收盘价');
+      object.display = object.klineData.latest!.copyWith(close: mid);
+      final canvas = RecordingCanvas();
+      object.paintLatestPoint(
+        canvas,
+        start: 0,
+        end: object.klineData.length,
+        latest: object.displayLatestCandle(),
+      );
+
+      final dy = object.clampDyInChart(object.valueToDy(mid, correct: true));
+      final centers = [
+        for (final i in canvas.invocations)
+          if (i.memberName == #drawCircle) i.positionalArguments[0] as Offset,
+      ];
+      expect(centers, isNotEmpty);
+      expect(centers, everyElement(Offset(object.latestCandleDx, dy)));
+    });
+  });
+}
+
+/// 覆写 [CandlePaintObject.displayLatestCandle], 并记下最新价标记收到的数据与位置。
+class _DisplayCandle extends _Candle {
+  _DisplayCandle({super.chartType}) : super(showLatestPoint: true);
+
+  @override
+  _DisplayObject createPaintObject() => object = _DisplayObject();
+}
+
+class _DisplayObject extends CandlePaintObject {
+  FlexiCandleModel? display;
+  final inViewMarks = <({FlexiCandleModel model, double dy})>[];
+
+  @override
+  FlexiCandleModel? displayLatestCandle() => display;
+
+  @override
+  double paintInViewPriceMark(Canvas canvas, Size size, {required FlexiCandleModel model, required double dy}) {
+    inViewMarks.add((model: model, dy: dy));
+    return super.paintInViewPriceMark(canvas, size, model: model, dy: dy);
+  }
 }
 
 /// 记下每次绘制所用 Paint 的线宽与 shader; 裁剪区可改, 模拟平滑期间 chart 层放宽裁剪。

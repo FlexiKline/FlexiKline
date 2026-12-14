@@ -451,12 +451,14 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
   /// 绘制柱状蜡烛（实心、空心、涨跌空心与 OHLC 美国线）, 只画下标区间 [start, end) 内的蜡烛。
   ///
   /// [lineWidth] 是影线、OHLC 开收短线与空心实体边框的线宽; 实心实体的宽度是 candleWidth。
+  /// [latest] 非空时代替最新一根蜡烛的数据绘制, 如过渡动画的中间值。
   void paintBarChart(
     Canvas canvas, {
     required int start,
     required int end,
     required ChartBarStyle style,
     double lineWidth = 1,
+    FlexiCandleModel? latest,
   }) {
     if (!klineData.checkStartAndEnd(start, end)) return;
     final isOhlc = style == ChartBarStyle.ohlc;
@@ -465,8 +467,9 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
     // OHLC 开收短线的长度, 或空心实体的半宽。
     final halfWidth = isOhlc ? candleWidthHalf : candleWidthHalf - candleSpacing;
 
+    final last = klineData.length - 1;
     for (var i = start; i < end; i++) {
-      final m = klineData[i];
+      final m = latest != null && i == last ? latest : klineData[i];
       final isLong = m.close >= m.open;
       final bars = isLong ? _longBars : _shortBars;
       final dx = indexToDx(i);
@@ -509,6 +512,8 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
   /// - [ChartLineStyle.normal]: 填充折线向下投影的区域, 底边取 chart 底边与最低点中更低的那个。
   /// - [ChartLineStyle.updown]: 以最新价为分界, 上方按样式的上方着色、下方按下方着色(如 `LineStyle.belowColor`),
   ///   填充折线与最新价水平线之间的区域。
+  ///
+  /// [latest] 同 [paintBarChart], 涨跌线图的分界也取它的收盘价。
   void paintLineChart(
     Canvas canvas, {
     required int start,
@@ -516,14 +521,16 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
     required ChartLineStyle style,
     required LinePainter line,
     AreaPainter? fill,
+    FlexiCandleModel? latest,
   }) {
     // 区间来自调用方, 不受绘制入口担保, 故校验。
     if (!klineData.checkStartAndEnd(start, end)) return;
-    final points = List.generate(
-      end - start,
-      (k) => Offset(indexToDx(start + k), valueToDy(klineData[start + k].close)),
-      growable: false,
-    );
+    final last = klineData.length - 1;
+    final latestClose = (latest ?? klineData[last]).close;
+    final points = List.generate(end - start, (k) {
+      final i = start + k;
+      return Offset(indexToDx(i), valueToDy(i == last ? latestClose : klineData[i].close));
+    }, growable: false);
     switch (style) {
       case ChartLineStyle.normal:
         if (fill != null) {
@@ -535,9 +542,7 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
         }
         line.paint(canvas, points, shaderRect: chartRect);
       case ChartLineStyle.updown:
-        final latest = klineData.latest;
-        if (latest == null) return;
-        final split = valueToDy(latest.close);
+        final split = valueToDy(latestClose);
         fill?.paintToBaseline(canvas, points, split, split: split, shaderRect: chartRect);
         line.paint(canvas, points, split: split, shaderRect: chartRect);
     }

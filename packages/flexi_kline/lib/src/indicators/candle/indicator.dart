@@ -580,6 +580,12 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     return minmax;
   }
 
+  /// 非空时代替真实数据绘制最新一根蜡烛、线图最新点与最新价/最后价标记, 默认 null。
+  ///
+  /// 子类可返回显示值(如更新过渡的中间值), 每次绘制都会重新调用; Y 轴区间、十字线与指标计算仍读真实数据。
+  @protected
+  FlexiCandleModel? displayLatestCandle() => null;
+
   @override
   void paint(Canvas canvas, Size size, {required int start, required int end}) {
     switch (resolveChartType()) {
@@ -590,10 +596,12 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
           end: end,
           style: style,
           lineWidth: indicator.barLineWidth,
+          latest: displayLatestCandle(),
         );
         paintExtremeMarks(canvas, start: start, end: end);
       case FlexiLineChartType(:final style):
         final isUpdown = style == ChartLineStyle.updown;
+        final latest = displayLatestCandle();
         paintLineChart(
           canvas,
           start: start,
@@ -601,8 +609,9 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
           style: style,
           line: isUpdown ? updownLinePainter : linePainter,
           fill: isUpdown ? updownFillPainter : lineFillPainter,
+          latest: latest,
         );
-        paintLatestPoint(canvas, start: start, end: end);
+        paintLatestPoint(canvas, start: start, end: end, latest: latest);
     }
   }
 
@@ -716,15 +725,16 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
   ///
   /// [CandleIndicator.showLatestPoint] 打开、最新蜡烛的下标落在 [start, end) 内(展开中可能尚未画到)
   /// 且在视区内([isLatestCandleInView])时才画; 子类覆写时应保留这两条位置判断。
+  /// [latest] 非空时代替真实的最新蜡烛, 与线图折线末点取同一份。
   @protected
-  void paintLatestPoint(Canvas canvas, {required int start, required int end}) {
+  void paintLatestPoint(Canvas canvas, {required int start, required int end, FlexiCandleModel? latest}) {
     final point = indicator.latestPoint;
     if (!indicator.showLatestPoint || point == null) return;
     final latestIndex = klineData.length - 1;
     if (latestIndex < start || latestIndex >= end || !isLatestCandleInView) return;
 
     // 下标落在 [start, end) 内, 数据必不为空。
-    final close = klineData.latest!.close;
+    final close = (latest ?? klineData.latest!).close;
     canvas.drawCirclePoint(
       Offset(latestCandleDx, clampDyInChart(valueToDy(close, correct: true))),
       point,
@@ -741,7 +751,7 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
   /// [latestPriceLabelWidth] 与最后价的命中区分别取自二者的返回值。
   @protected
   void paintLatestPriceMarkers(Canvas canvas, Size size) {
-    final model = klineData.latest;
+    final model = displayLatestCandle() ?? klineData.latest;
     if (model == null) {
       logd('paintLatestPriceMarkers > no data!');
       return;
