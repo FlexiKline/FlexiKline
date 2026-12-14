@@ -39,6 +39,8 @@ abstract class _$CandleIndicatorCWProxy {
 
   CandleIndicator countdown(TextAreaConfig countdown);
 
+  CandleIndicator countdownHoldDuration(int countdownHoldDuration);
+
   CandleIndicator showDateMark(bool showDateMark);
 
   CandleIndicator dateMark(BubbleConfig dateMark);
@@ -94,6 +96,7 @@ abstract class _$CandleIndicatorCWProxy {
     bool useCandleColorForLatestPriceBackground,
     bool showCountdown,
     TextAreaConfig countdown,
+    int countdownHoldDuration,
     bool showDateMark,
     BubbleConfig dateMark,
     int dateMarkDuration,
@@ -178,6 +181,10 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
       call(countdown: countdown);
 
   @override
+  CandleIndicator countdownHoldDuration(int countdownHoldDuration) =>
+      call(countdownHoldDuration: countdownHoldDuration);
+
+  @override
   CandleIndicator showDateMark(bool showDateMark) =>
       call(showDateMark: showDateMark);
 
@@ -258,6 +265,7 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
         const $CopyWithPlaceholder(),
     Object? showCountdown = const $CopyWithPlaceholder(),
     Object? countdown = const $CopyWithPlaceholder(),
+    Object? countdownHoldDuration = const $CopyWithPlaceholder(),
     Object? showDateMark = const $CopyWithPlaceholder(),
     Object? dateMark = const $CopyWithPlaceholder(),
     Object? dateMarkDuration = const $CopyWithPlaceholder(),
@@ -347,6 +355,12 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
           ? _value.countdown
           // ignore: cast_nullable_to_non_nullable
           : countdown as TextAreaConfig,
+      countdownHoldDuration:
+          countdownHoldDuration == const $CopyWithPlaceholder() ||
+              countdownHoldDuration == null
+          ? _value.countdownHoldDuration
+          // ignore: cast_nullable_to_non_nullable
+          : countdownHoldDuration as int,
       showDateMark:
           showDateMark == const $CopyWithPlaceholder() || showDateMark == null
           ? _value.showDateMark
@@ -546,6 +560,8 @@ CandleIndicator _$CandleIndicatorFromJson(
           borderRadius: BorderRadius.all(Radius.circular(2)),
         )
       : TextAreaConfig.fromJson(json['countdown'] as Map<String, dynamic>),
+  countdownHoldDuration:
+      (json['countdownHoldDuration'] as num?)?.toInt() ?? 10000,
   showDateMark: json['showDateMark'] as bool? ?? true,
   dateMark: json['dateMark'] == null
       ? const BubbleConfig()
@@ -612,6 +628,7 @@ Map<String, dynamic> _$CandleIndicatorToJson(CandleIndicator instance) =>
           instance.useCandleColorForLatestPriceBackground,
       'showCountdown': instance.showCountdown,
       'countdown': instance.countdown.toJson(),
+      'countdownHoldDuration': instance.countdownHoldDuration,
       'showDateMark': instance.showDateMark,
       'dateMark': instance.dateMark.toJson(),
       'dateMarkDuration': instance.dateMarkDuration,

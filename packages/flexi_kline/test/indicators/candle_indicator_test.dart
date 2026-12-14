@@ -67,6 +67,7 @@ class _Candle extends CandleIndicator {
     super.offViewPriceMark,
     super.showCountdown = false,
     super.countdown,
+    super.countdownHoldDuration,
     super.intervalChartTypes,
     super.line,
     super.barLineWidth,
@@ -77,6 +78,18 @@ class _Candle extends CandleIndicator {
 
   @override
   CandlePaintObject createPaintObject() => object = CandlePaintObject();
+}
+
+/// 子类自绘倒计时时经 [CandlePaintObject.resolveCountdown] 取值。
+class _CountdownCandle extends _Candle {
+  _CountdownCandle({super.showCountdown, super.inViewPriceMark});
+
+  @override
+  _CountdownObject createPaintObject() => object = _CountdownObject();
+}
+
+class _CountdownObject extends CandlePaintObject {
+  ({DateTime end, DateTime now})? latestCountdown() => resolveCountdown(klineData.latest!);
 }
 
 /// 复写最新价与倒计时的样式 hook, 换成可辨认的背景色并记下调用次数。
@@ -478,6 +491,72 @@ void main() {
       return _alternating(latestTimestamp: now - now % 60000);
     }
 
+    group('到期后(countdownHoldDuration)', () {
+      /// 最新蜡烛(1m)下次更新之后 [elapsed] 的可推进时钟。
+      late DateTime clockNow;
+      DateTime Function() afterExpiry(Duration elapsed) {
+        final latestTs = _alternating().map((c) => c.ts).reduce(math.max);
+        clockNow = DateTime.fromMillisecondsSinceEpoch(latestTs + 60000 + elapsed.inMilliseconds);
+        return () => clockNow;
+      }
+
+      /// 贴右缘的标签填充块: 最新价一块, 有倒计时再加一块。
+      int labelCount(CandlePaintObject candle, RecordingCanvas canvas) {
+        final right = candle.chartRect.right - candle.indicator.inViewPriceMark.spacing;
+        return canvas.rrectBounds.where((r) => (r.right - right).abs() < 0.01).length;
+      }
+
+      testWidgets('保留期内倒计时停在 00:00, 跨秒复用同一段文本', (tester) async {
+        final candle = await mount(tester, smallLatest(), clock: afterExpiry(const Duration(seconds: 2)));
+        final first = await paint(tester);
+        expect(candle.offViewPriceLabelRect, isNull, reason: '前置条件: 停在视区内分支');
+        expect(labelCount(candle, first), 2);
+
+        clockNow = clockNow.add(const Duration(seconds: 3));
+        final second = await paint(tester);
+        expect(labelCount(candle, second), 2);
+        expect(_paragraphs(second), orderedEquals(_paragraphs(first)), reason: '剩余整秒数一直是 0');
+      });
+
+      testWidgets('超过保留期仍无新蜡烛: 倒计时隐藏', (tester) async {
+        final candle = await mount(tester, smallLatest(), clock: afterExpiry(const Duration(seconds: 10)));
+        final canvas = await paint(tester);
+        expect(candle.offViewPriceLabelRect, isNull, reason: '前置条件: 停在视区内分支');
+        expect(labelCount(candle, canvas), 1);
+      });
+
+      testWidgets('子类用 resolveCountdown 取值: 到期前为当前时间, 保留期内固定为终点, 之后为 null', (tester) async {
+        final base = smallLatest();
+        final object =
+            await mount(
+                  tester,
+                  _CountdownCandle(showCountdown: true, inViewPriceMark: base.inViewPriceMark),
+                  clock: afterExpiry(const Duration(seconds: -5)),
+                )
+                as _CountdownObject;
+        final end = clockNow.add(const Duration(seconds: 5));
+        expect(object.latestCountdown(), (end: end, now: clockNow));
+
+        clockNow = end.add(const Duration(seconds: 3));
+        expect(object.latestCountdown(), (end: end, now: end));
+
+        clockNow = end.add(const Duration(seconds: 10));
+        expect(object.latestCountdown(), isNull);
+      });
+
+      testWidgets('countdownHoldDuration 为 0: 到期即隐藏', (tester) async {
+        final base = smallLatest();
+        final candle = await mount(
+          tester,
+          _Candle(showCountdown: true, inViewPriceMark: base.inViewPriceMark, countdownHoldDuration: 0),
+          clock: afterExpiry(Duration.zero),
+        );
+        final canvas = await paint(tester);
+        expect(candle.offViewPriceLabelRect, isNull, reason: '前置条件: 停在视区内分支');
+        expect(labelCount(candle, canvas), 1);
+      });
+    });
+
     testWidgets('倒计时贴在最新价正下方, 两者同宽且取较宽者, 倒计时不截断', (tester) async {
       final base = smallLatest();
       final wideCountdown = _Candle(
@@ -619,6 +698,19 @@ void main() {
       expect(repaints(), 1);
       await tester.pump(const Duration(milliseconds: 750));
       expect(repaints(), 2);
+    });
+
+    testWidgets('不画最新价标签(倒计时随之不画): 不重画', (tester) async {
+      final candle = await mount(
+        tester,
+        _Candle(showCountdown: true, inViewPriceMark: smallMark().copyWith(show: false)),
+      );
+      await paint(tester);
+      expect(candle.isLatestCandleInView, isTrue, reason: '前置条件: 最新蜡烛在视区内');
+      final repaints = countRepaints();
+
+      await tester.pump(const Duration(seconds: 3));
+      expect(repaints(), 0);
     });
 
     testWidgets('最新蜡烛在视区外: 不重画', (tester) async {

@@ -145,6 +145,7 @@ class CandleIndicator extends CandleBaseIndicator {
       padding: EdgeInsets.all(2),
       borderRadius: BorderRadius.all(Radius.circular(2)),
     ),
+    this.countdownHoldDuration = 10000,
 
     /// 日期气泡, moveToDateTime 完成后指向目标蜡烛
     this.showDateMark = true,
@@ -187,6 +188,9 @@ class CandleIndicator extends CandleBaseIndicator {
   /// 倒计时, 在latest最新价之下展示
   final bool showCountdown;
   final TextAreaConfig countdown;
+
+  /// 倒计时到期后保留 `00:00` 等待下一根蜡烛的时长(ms); 0 表示到期即隐藏。
+  final int countdownHoldDuration;
 
   /// 日期气泡, `moveToDateTime` 完成后指向目标蜡烛, 见 [CandlePaintObject.didMoveToDate];
   /// 关闭后框架不画, 接入方可依据 `moveToDateTime` 的返回值自行实现(不随滚动联动)。
@@ -547,7 +551,7 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
   /// [CandleIndicator.showCountdown] 开启时排下一次倒计时刷新, 关闭时停止; 子类换了计时依据(如时钟)后可调用它重排。
   ///
   /// 对齐到 [PaintContext.now] 的下一个整秒: 下次更新时刻落在整秒上, 剩余整秒数只在那时变化。
-  /// 只在倒计时可能画出(最新蜡烛在视区内、周期大于 1 秒、TickerMode 开启)时重画, 否则只续排。
+  /// 只在倒计时可能画出(最新蜡烛在视区内且画最新价、周期大于 1 秒、TickerMode 开启)时重画, 否则只续排。
   @protected
   void scheduleCountdown() {
     _countdownTimer?.cancel();
@@ -557,6 +561,7 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     final delay = second - context.now().microsecondsSinceEpoch % second;
     _countdownTimer = Timer(Duration(microseconds: delay), () {
       if (isLatestCandleInView &&
+          indicator.inViewPriceMark.show &&
           klineData.interval.milliseconds > Duration.millisecondsPerSecond &&
           context.tickerModeListenable.value.enabled) {
         context.requestRepaint();
@@ -755,6 +760,20 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
     }
   }
 
+  /// [model] 的倒计时终点与计算用的当前时间, 文本为 `end.diffAsCountdown(now)`; 不显示时为 null, 供子类自绘倒计时复用。
+  ///
+  /// 周期大于 1 秒且开启倒计时时显示; 到期后 `now` 固定为 `end`(显示 00:00), 超过 [CandleIndicator.countdownHoldDuration] 后不显示。
+  @protected
+  ({DateTime end, DateTime now})? resolveCountdown(FlexiCandleModel model) {
+    final interval = klineData.interval;
+    if (!indicator.showCountdown || interval.milliseconds <= Duration.millisecondsPerSecond) return null;
+    final end = model.nextUpdateDateTime(interval);
+    if (end == null) return null;
+    final now = context.now();
+    if (!now.isBefore(end.add(Duration(milliseconds: indicator.countdownHoldDuration)))) return null;
+    return (end: end, now: now.isAfter(end) ? end : now);
+  }
+
   /// 绘制最新价: 刻度线从最新蜡烛连到右缘, 价格标签贴右, 有倒计时时贴在价格正下方, 两者同宽且取较宽者。
   ///
   /// [dy] 是已夹进 chartRect 的最新价 Y 坐标。返回标签区宽度(含与右缘的间距), 作为 [latestPriceLabelWidth]。
@@ -773,22 +792,18 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
       inViewPriceLinePainter.paintWith(canvas, points, lineStyle, shaderRect: drawableRect);
     }
 
-    // 倒计时: 时间周期 > 1 秒且下次更新在未来时显示; 文本由剩余整秒数唯一决定, 以它作 key。
-    final now = context.now();
-    final next = indicator.showCountdown && klineData.interval.milliseconds > Duration.millisecondsPerSecond
-        ? model.nextUpdateDateTime(klineData.interval)
-        : null;
-    final countdownEnd = next != null && next.isAfter(now) ? next : null;
-    final countdownKey = countdownEnd?.difference(now).inSeconds;
-    String buildCountdown() => countdownEnd!.diffAsCountdown(now);
+    // 倒计时文本由剩余整秒数唯一决定, 以它作 key。
+    final countdown = resolveCountdown(model);
+    final countdownKey = countdown?.end.difference(countdown.now).inSeconds;
+    String buildCountdown() => countdown!.end.diffAsCountdown(countdown.now);
 
     // 先量倒计时, 以它的宽度撑开最新价; 倒计时再按最新价的宽度画, 两者同宽。
-    final countdownWidth = countdownEnd == null
+    final countdownWidth = countdown == null
         ? 0.0
         : countdownLabelPainter.measure(countdownKey!, build: buildCountdown, bounds: drawableRect).width;
 
     // 样式记忆: 配置样式、倒计时与涨跌色参数都与上一帧相同(配置样式按 identical)时复用上一次的结果。
-    final withCountdown = countdownEnd != null;
+    final withCountdown = countdown != null;
     final markStyle = mark.text.toLabelStyle(
       textColor: useCandleColor ? white : theme.textColor,
       backgroundColor: useCandleColor ? updownColor : theme.latestPriceBg,
@@ -823,7 +838,7 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
       minWidth: countdownWidth,
     );
 
-    if (countdownEnd != null) {
+    if (countdown != null) {
       // 纵向不夹取: 最新价贴底时倒计时溢出到时间轴上。
       countdownLabelPainter.paint(
         canvas,
