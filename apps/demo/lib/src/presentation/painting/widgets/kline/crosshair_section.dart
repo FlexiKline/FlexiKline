@@ -28,38 +28,7 @@ class CrosshairSection extends StatelessWidget {
 class _CrosshairPainter extends KlineSectionPainter {
   _CrosshairPainter(super.configuration, super.indicatorConfig);
 
-  late final _cross = flexiKlineConfig.cross;
-
-  /// 按主题套用的 Tooltip 样式; 主题不变时复用同一实例, 卡片装饰走记忆。
-  TooltipConfig? _tooltipConfig;
-  IFlexiKlineTheme? _tooltipTheme;
-  TooltipConfig get tooltipConfig {
-    if (!identical(theme, _tooltipTheme)) {
-      _tooltipTheme = theme;
-      _tooltipConfig = AppKlineConfig.styleTooltip(_cross.tooltipConfig);
-    }
-    return _tooltipConfig!;
-  }
-
-  late final _ticks = own(LabelPainter(capacity: 2, style: _tickStyle));
-  late final _crosshair = own(
-    LinePainter(style: () => _cross.crosshair.toLineStyle(themeColor: theme.crosshairColor)),
-  );
-  late final _tooltip = own(TooltipPainter(style: _tooltipStyle));
-
-  // 与 cross 刻度同一配置、同一主题兜底, 见 PaintGridTicksMixin.paintYAxisTicksOnCross。
-  LabelStyle _tickStyle() =>
-      _cross.ticksText.toLabelStyle(textColor: theme.crossTextColor, backgroundColor: theme.crossTextBg);
-
-  TooltipStyle _tooltipStyle() {
-    final config = tooltipConfig;
-    return TooltipStyle(
-      text: config.style.ensure(theme.tooltipTextColor),
-      spacing: config.spacing,
-      decoration: config.toDecoration(backgroundColor: theme.tooltipBg),
-      padding: config.padding,
-    );
-  }
+  // ─── 状态 ───────────────────────────────────────────
 
   Offset? _point;
 
@@ -78,11 +47,48 @@ class _CrosshairPainter extends KlineSectionPainter {
     markNeedsPaint();
   }
 
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _cross = flexiKlineConfig.cross;
+
+  /// 按主题套用的 Tooltip 样式; 主题不变时复用同一实例, 卡片装饰走记忆。
+  TooltipConfig? _tooltipConfig;
+  IFlexiKlineTheme? _tooltipTheme;
+  TooltipConfig get tooltipConfig {
+    if (!identical(theme, _tooltipTheme)) {
+      _tooltipTheme = theme;
+      _tooltipConfig = AppKlineConfig.styleTooltip(_cross.tooltipConfig);
+    }
+    return _tooltipConfig!;
+  }
+
+  late final _tickLabelPainter = own(LabelPainter(capacity: 2, style: _tickStyle));
+  late final _crosshairLinePainter = own(
+    LinePainter(style: () => _cross.crosshair.toLineStyle(themeColor: theme.crosshairColor)),
+  );
+  late final _tooltipPainter = own(TooltipPainter(style: _tooltipStyle));
+
+  // 与 cross 刻度同一配置、同一主题兜底, 见 PaintGridTicksMixin.paintYAxisTicksOnCross。
+  LabelStyle _tickStyle() =>
+      _cross.ticksText.toLabelStyle(textColor: theme.crossTextColor, backgroundColor: theme.crossTextBg);
+
+  TooltipStyle _tooltipStyle() {
+    final config = tooltipConfig;
+    return TooltipStyle(
+      text: config.style.ensure(theme.tooltipTextColor),
+      spacing: config.spacing,
+      decoration: config.toDecoration(backgroundColor: theme.tooltipBg),
+      padding: config.padding,
+    );
+  }
+
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
     final point = _point ?? Offset(size.width * 0.7, size.height * 0.55);
-    _crosshair.paintSegments(canvas, [
+    _crosshairLinePainter.paintSegments(canvas, [
       Offset(0, point.dy),
       Offset(size.width, point.dy),
       Offset(point.dx, 0),
@@ -90,7 +96,7 @@ class _CrosshairPainter extends KlineSectionPainter {
     ]);
 
     final price = 1300 - point.dy / size.height * 100;
-    _ticks.paint(
+    _tickLabelPainter.paint(
       canvas,
       ('y', price),
       build: () => price.toStringAsFixed(2),
@@ -99,7 +105,7 @@ class _CrosshairPainter extends KlineSectionPainter {
       bounds: bounds,
     );
     final minute = (point.dx / size.width * 60).floor();
-    _ticks.paint(
+    _tickLabelPainter.paint(
       canvas,
       ('x', minute),
       build: () => '10-09 18:${minute.toString().padLeft(2, '0')}',
@@ -111,7 +117,7 @@ class _CrosshairPainter extends KlineSectionPainter {
     final config = tooltipConfig;
     final up = config.style.ensure(theme.longColor);
     final onLeft = point.dx > size.width / 2;
-    final card = _tooltip.paint(
+    final card = _tooltipPainter.paint(
       canvas,
       [
         (label: 'Time', labelStyle: null, value: '2026-10-09 18:00', valueStyle: null),

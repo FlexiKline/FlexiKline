@@ -58,9 +58,13 @@ class MAIndicator extends ComputedIndicator with PeriodListRecompute {
 }
 
 class MAPaintObject<T extends MAIndicator> extends ComputedPaintObject<T> with PaintTipsMixin {
-  late final _lines = own(
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _linePainters = own(
     PaintResourceList((i) => LinePainter(style: () => indicator.calcParam[i].toLineStyle(width: indicator.lineWidth))),
   );
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   MinMax? computeVisibleMinMax(int start, int end) {
@@ -93,7 +97,7 @@ class MAPaintObject<T extends MAIndicator> extends ComputedPaintObject<T> with P
         points.add(Offset(indexToDx(i), valueToDy(val)));
       }
 
-      _lines[j].paint(canvas, points);
+      _linePainters[j].paint(canvas, points);
     }
   }
 

@@ -20,12 +20,14 @@ class BatchSection extends StatelessWidget {
 }
 
 class _BatchPainter extends SectionPainter {
+  static const _count = 40;
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
   /// 一支画笔一个缓冲: 涨柱、跌柱、折线点。
   late final _long = own(PointBuffer());
   late final _short = own(PointBuffer());
   late final _dots = own(PointBuffer());
-
-  static const _count = 40;
 
   /// 画笔跨帧复用, 每帧只按配色换色。
   final _longPaint = Paint()
@@ -37,6 +39,8 @@ class _BatchPainter extends SectionPainter {
   final _dotPaint = Paint()
     ..strokeWidth = 3
     ..strokeCap = StrokeCap.round;
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   void paint(Canvas canvas, Size size) {

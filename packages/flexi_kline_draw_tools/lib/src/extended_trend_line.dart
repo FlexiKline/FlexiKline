@@ -19,7 +19,11 @@ import 'package:flexi_kline/flexi_kline.dart';
 class ExtendedTrendLineDrawObject extends DrawObject {
   ExtendedTrendLineDrawObject(super.overlay, super.config);
 
-  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _linePainter = own(LinePainter(style: () => line.toLineStyle()));
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
@@ -49,6 +53,6 @@ class ExtendedTrendLineDrawObject extends DrawObject {
     final segment = clipLineToRect(first, second, context.mainRect);
     if (segment.isEmpty) return;
 
-    _line.paint(canvas, segment);
+    _linePainter.paint(canvas, segment);
   }
 }

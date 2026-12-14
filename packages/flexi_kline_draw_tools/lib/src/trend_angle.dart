@@ -23,15 +23,19 @@ import 'draw_tools_config.dart';
 class TrendAngleDrawObject extends DrawObject {
   TrendAngleDrawObject(super.overlay, super.config);
 
-  late final _line = own(LinePainter(style: () => line.toLineStyle()));
-
-  /// 基线固定为虚线。
-  late final _baseLine = own(LinePainter(style: () => line.copyWith(type: LineType.dashed).toLineStyle()));
-
   /// 趋势角度绘制参数。通过 [DrawToolsConfig.configure] 定制。
   static TrendAngleDrawParam get drawParam => DrawToolsConfig.instance.trendAngle;
 
-  late final _label = own(LabelPainter(style: () => (drawParam.angleText ?? ticksTextConfig).toLabelStyle()));
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _linePainter = own(LinePainter(style: () => line.toLineStyle()));
+
+  /// 基线固定为虚线。
+  late final _baseLinePainter = own(LinePainter(style: () => line.copyWith(type: LineType.dashed).toLineStyle()));
+
+  late final _labelPainter = own(LabelPainter(style: () => (drawParam.angleText ?? ticksTextConfig).toLabelStyle()));
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
@@ -80,7 +84,7 @@ class TrendAngleDrawObject extends DrawObject {
     }
 
     // 画TrendLine
-    _line.paint(canvas, [first, second]);
+    _linePainter.paint(canvas, [first, second]);
 
     // 画基线与弧度
     _drawAngleLineAndRadVal(context, canvas, first, second);
@@ -101,7 +105,7 @@ class TrendAngleDrawObject extends DrawObject {
     final vAH = H - A;
 
     // 画基线
-    _baseLine.paint(canvas, [A, H]);
+    _baseLinePainter.paint(canvas, [A, H]);
 
     // 弧度
     final radians = vAH.angleToSigned(vAB);
@@ -123,7 +127,7 @@ class TrendAngleDrawObject extends DrawObject {
     );
 
     // 画弧度值
-    _label.paint(
+    _labelPainter.paint(
       canvas,
       '${(radians * -180 / math.pi).toStringAsFixed(2)}°',
       anchor: Offset(A.dx + drawParam.angleBaseLineMinLen, A.dy),

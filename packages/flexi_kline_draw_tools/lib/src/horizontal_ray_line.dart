@@ -19,7 +19,11 @@ import 'package:flexi_kline/flexi_kline.dart';
 class HorizontalRayLineDrawObject extends DrawObject {
   HorizontalRayLineDrawObject(super.overlay, super.config);
 
-  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _linePainter = own(LinePainter(style: () => line.toLineStyle()));
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
@@ -63,6 +67,6 @@ class HorizontalRayLineDrawObject extends DrawObject {
     final mainRect = context.mainRect;
     final list = reflectPointsOnRect(first, second, mainRect);
 
-    _line.paint(canvas, list);
+    _linePainter.paint(canvas, list);
   }
 }

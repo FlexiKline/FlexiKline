@@ -22,8 +22,12 @@ import 'draw_tools_config.dart';
 class RectangleDrawObject extends DrawObject {
   RectangleDrawObject(super.overlay, super.config);
 
-  late final _line = own(LinePainter(style: () => line.toLineStyle()));
-  late final _fill = own(
+  static RectangleDrawParam get drawParam => DrawToolsConfig.instance.rectangle;
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _linePainter = own(LinePainter(style: () => line.toLineStyle()));
+  late final _fillPainter = own(
     AreaPainter(
       style: () {
         final color = line.paint.color;
@@ -34,7 +38,7 @@ class RectangleDrawObject extends DrawObject {
     ),
   );
 
-  static RectangleDrawParam get drawParam => DrawToolsConfig.instance.rectangle;
+  // ─── 绘制编排 ───────────────────────────────────────
 
   Rect? getRectangleRect() {
     final points = allPoints;
@@ -85,9 +89,9 @@ class RectangleDrawObject extends DrawObject {
   ) {
     /// 画填充背景
     final corners = [rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft];
-    _fill.paintPolygon(canvas, corners);
+    _fillPainter.paintPolygon(canvas, corners);
 
     /// 画矩形四条边线
-    _line.paint(canvas, corners, close: true);
+    _linePainter.paint(canvas, corners, close: true);
   }
 }

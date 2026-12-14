@@ -45,7 +45,7 @@ mixin FibPaintersMixin on DrawObject {
 
   /// 第 i 档的线: 线型与线宽取 [line], 颜色取 [fibColorAt]。
   @protected
-  late final fibLines = own(
+  late final fibLinePainters = own(
     PaintResourceList(
       (i) => LinePainter(
         style: () => line.copyWith(paint: line.paint.copyWith(color: fibColorAt(i))).toLineStyle(),
@@ -55,7 +55,7 @@ mixin FibPaintersMixin on DrawObject {
 
   /// 第 i 档与上一档之间的填充。
   @protected
-  late final fibFills = own(
+  late final fibFillPainters = own(
     PaintResourceList(
       (i) => AreaPainter(
         style: () {
@@ -69,7 +69,7 @@ mixin FibPaintersMixin on DrawObject {
 
   /// 绘制点之间的虚线连接线。
   @protected
-  late final fibConnectingLine = own(
+  late final fibConnectingLinePainter = own(
     LinePainter(style: () => line.copyWith(type: LineType.dashed).toLineStyle()),
   );
 }

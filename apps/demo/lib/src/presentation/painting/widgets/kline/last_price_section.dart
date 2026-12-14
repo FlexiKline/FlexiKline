@@ -34,22 +34,24 @@ typedef _LastStyle = ({
 class _LastPricePainter extends KlineSectionPainter {
   _LastPricePainter(super.configuration, super.indicatorConfig);
 
-  late final _labels = [for (final _ in _styles) own(LabelPainter())];
+  static const _price = '1234.56';
+  static const _nameConfig = TextAreaConfig(style: TextStyle(fontSize: 10));
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _labelPainters = [for (final _ in _styles) own(LabelPainter())];
 
   /// 每种样式的刻度线配置不同, 各持一个 Painter; 线条在标签处断开, 用线段组一次提交。
-  late final _lines = [
+  late final _linePainters = [
     for (final style in _styles)
       own(LinePainter(style: () => style.mark.line.toLineStyle(themeColor: theme.markLineColor))),
   ];
-  late final _names = own(
+  late final _nameLabelPainter = own(
     LabelPainter(capacity: 3, style: () => _nameConfig.toLabelStyle(textColor: theme.ticksTextColor)),
   );
 
   /// 箭头与文字同色; 各样式颜色不同, 各持一份(ShapeImage 只缓存一种颜色)。
-  late final _arrows = [for (final _ in _styles) own(ShapeImage(const TriangleShape(), const Size(5, 6)))];
-
-  static const _price = '1234.56';
-  static const _nameConfig = TextAreaConfig(style: TextStyle(fontSize: 10));
+  late final _arrowImages = [for (final _ in _styles) own(ShapeImage(const TriangleShape(), const Size(5, 6)))];
 
   late final _mark = indicatorConfig.candle.offViewPriceMark;
 
@@ -82,20 +84,22 @@ class _LastPricePainter extends KlineSectionPainter {
     ),
   ];
 
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     final rowHeight = size.height / _styles.length;
     for (final (i, style) in _styles.indexed) {
       final y = rowHeight * (i + 0.5);
       final labelStyle = style.resolve(theme, theme.longColor);
-      final label = _labels[i].paintWith(
+      final label = _labelPainters[i].paintWith(
         canvas,
         _price,
         labelStyle,
         build: () => TextSpan(
           children: [
             const TextSpan(text: '$_price '),
-            _arrows[i].span(labelStyle.text.color!),
+            _arrowImages[i].span(labelStyle.text.color!),
           ],
         ),
         anchor: Offset(size.width * 0.7, y),
@@ -103,14 +107,14 @@ class _LastPricePainter extends KlineSectionPainter {
       );
 
       final gap = style.mark.spacing;
-      _lines[i].paintSegments(canvas, [
+      _linePainters[i].paintSegments(canvas, [
         Offset(0, y),
         Offset(label.left - gap, y),
         Offset(label.right + gap, y),
         Offset(size.width, y),
       ]);
 
-      _names.paint(canvas, style.name, anchor: Offset(0, y - 2), align: Alignment.bottomLeft);
+      _nameLabelPainter.paint(canvas, style.name, anchor: Offset(0, y - 2), align: Alignment.bottomLeft);
     }
   }
 }

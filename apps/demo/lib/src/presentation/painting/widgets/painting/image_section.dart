@@ -18,10 +18,6 @@ class ImageSection extends StatelessWidget {
 }
 
 class _ImagePainter extends SectionPainter {
-  /// 每个 ImagePainter 只缓存一个装饰, 三种形状各用一个。
-  late final _painters = [for (final _ in _styles) own(ImagePainter())];
-  final _image = checkerImage();
-
   static const _side = BorderSide(color: Colors.black26);
 
   static final _styles = [
@@ -42,18 +38,28 @@ class _ImagePainter extends SectionPainter {
     ),
   ];
 
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  /// 每个 ImagePainter 只缓存一个装饰, 三种形状各用一个。
+  late final _imagePainters = [for (final _ in _styles) own(ImagePainter())];
+  final _image = checkerImage();
+
+  // ─── 配置与生命周期 ─────────────────────────────────
+
   @override
   void dispose() {
     _image.dispose();
     super.dispose();
   }
 
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     final step = size.width / _styles.length;
     for (final (i, style) in _styles.indexed) {
       final anchor = Offset(step * (i + 0.5), size.height - 10);
-      _painters[i].paintWith(canvas, _image, style, anchor: anchor, align: Alignment.bottomCenter);
+      _imagePainters[i].paintWith(canvas, _image, style, anchor: anchor, align: Alignment.bottomCenter);
       paintAnchor(canvas, anchor);
     }
   }

@@ -20,9 +20,11 @@ class RichTextSection extends StatelessWidget {
 }
 
 class _RichTextPainter extends SectionPainter {
-  late final _styled = own(LabelPainter(style: () => _plainStyle));
-  late final _order = own(LabelPainter(style: () => _orderStyle));
-  late final _dot = own(ShapeImage(const CircleShape(), const Size(8, 8)));
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _styledLabelPainter = own(LabelPainter(style: () => _plainStyle));
+  late final _orderLabelPainter = own(LabelPainter(style: () => _orderStyle));
+  late final _dotImage = own(ShapeImage(const CircleShape(), const Size(8, 8)));
   final ui.Image _image = checkerImage();
 
   LabelStyle get _plainStyle => byColors(#plain, (c) => LabelStyle(text: TextStyle(fontSize: 12, color: c.onSurface)));
@@ -39,17 +41,21 @@ class _RichTextPainter extends SectionPainter {
     ),
   );
 
+  // ─── 配置与生命周期 ─────────────────────────────────
+
   @override
   void dispose() {
     _image.dispose();
     super.dispose();
   }
 
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     final c = colors;
     // 文字颜色取自配色, 以配色作 key: 切换明暗时才重新排版。
-    _styled.paint(
+    _styledLabelPainter.paint(
       canvas,
       c,
       build: () => TextSpan(
@@ -73,12 +79,12 @@ class _RichTextPainter extends SectionPainter {
       anchor: Offset.zero,
     );
 
-    _order.paint(
+    _orderLabelPainter.paint(
       canvas,
       ('buy', 0.5),
       build: () => TextSpan(
         children: [
-          _dot.span(c.onPrimary),
+          _dotImage.span(c.onPrimary),
           const TextSpan(text: ' Buy 0.5 BTC'),
         ],
       ),

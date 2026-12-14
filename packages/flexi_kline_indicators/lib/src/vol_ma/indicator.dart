@@ -73,7 +73,9 @@ class VolMaIndicator extends ComputedIndicator with PeriodListRecompute {
 
 class VolMaPaintObject<T extends VolMaIndicator> extends ComputedPaintObject<T>
     with PaintGridTicksMixin, PaintTipsMixin, PaintVolumeBarsMixin<T> {
-  late final _lines = own(
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _linePainters = own(
     PaintResourceList(
       (i) => LinePainter(
         style: () => LineStyle.solid(
@@ -83,6 +85,8 @@ class VolMaPaintObject<T extends VolMaIndicator> extends ComputedPaintObject<T>
       ),
     ),
   );
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   MinMax? computeVisibleMinMax(int start, int end) {
@@ -138,7 +142,7 @@ class VolMaPaintObject<T extends VolMaIndicator> extends ComputedPaintObject<T>
         );
       }
 
-      _lines[j].paint(canvas, points);
+      _linePainters[j].paint(canvas, points);
     }
   }
 

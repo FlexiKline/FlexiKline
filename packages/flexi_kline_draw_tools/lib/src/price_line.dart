@@ -21,11 +21,15 @@ import 'draw_tools_config.dart';
 class PriceLineDrawObject extends DrawObject {
   PriceLineDrawObject(super.overlay, super.config);
 
-  late final _line = own(LinePainter(style: () => line.toLineStyle()));
-
   static PriceLineDrawParam get drawParam => DrawToolsConfig.instance.priceLine;
 
-  late final _label = own(LabelPainter(style: () => (drawParam.priceText ?? ticksTextConfig).toLabelStyle()));
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _linePainter = own(LinePainter(style: () => line.toLineStyle()));
+
+  late final _labelPainter = own(LabelPainter(style: () => (drawParam.priceText ?? ticksTextConfig).toLabelStyle()));
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
@@ -57,14 +61,14 @@ class PriceLineDrawObject extends DrawObject {
     }
 
     // 画线
-    _line.paint(canvas, [first, Offset(mainRect.right, first.dy)]);
+    _linePainter.paint(canvas, [first, Offset(mainRect.right, first.dy)]);
 
     // 画价值文本区域
     final value = context.dyToValue(first.dy);
     if (value != null) {
       final precision = context.klineData.precision;
       final margin = drawParam.priceTextMargin;
-      _label.paint(
+      _labelPainter.paint(
         canvas,
         (value, precision),
         build: () => formatValueTicksText(value, precision: precision),

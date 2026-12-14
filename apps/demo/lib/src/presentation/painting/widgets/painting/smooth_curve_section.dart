@@ -41,6 +41,8 @@ class _SmoothCurvePainter extends SectionPainter {
   /// 下方三行把上方 A 线按此比例压扁后画出。
   static const _patternScale = 0.3;
 
+  // ─── 状态 ───────────────────────────────────────────
+
   double _smoothness = 0.35;
   double get smoothness => _smoothness;
 
@@ -51,23 +53,30 @@ class _SmoothCurvePainter extends SectionPainter {
     markNeedsPaint();
   }
 
-  late final _lineA = own(
+  double _width = -1;
+  List<Offset> _a = const [], _b = const [], _pattern = const [];
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _lineAPainter = own(
     LinePainter(
       style: () => LineStyle.solid(color: colors.primary, width: 2, smoothness: _smoothness),
     ),
   );
-  late final _lineB = own(
+  late final _lineBPainter = own(
     LinePainter(
       style: () => LineStyle.solid(color: colors.tertiary, width: 2, smoothness: _smoothness),
     ),
   );
 
   /// 同一组点的折线, 对照平滑的效果; 颜色在取样式时读, 切换主题后跟着变。
-  late final _polylineA = own(LinePainter(style: () => LineStyle.solid(color: colors.primary.withValues(alpha: 0.35))));
-  late final _polylineB = own(
+  late final _polylineAPainter = own(
+    LinePainter(style: () => LineStyle.solid(color: colors.primary.withValues(alpha: 0.35))),
+  );
+  late final _polylineBPainter = own(
     LinePainter(style: () => LineStyle.solid(color: colors.tertiary.withValues(alpha: 0.35))),
   );
-  late final _fill = own(
+  late final _fillPainter = own(
     AreaPainter(
       style: () => AreaStyle(
         gradient: LinearGradient(
@@ -79,24 +88,23 @@ class _SmoothCurvePainter extends SectionPainter {
       ),
     ),
   );
-  late final _solid = own(
+  late final _solidLinePainter = own(
     LinePainter(
       style: () => LineStyle.solid(color: colors.secondary, width: 2, smoothness: _smoothness),
     ),
   );
-  late final _dashed = own(
+  late final _dashedLinePainter = own(
     LinePainter(
       style: () => LineStyle.dashed(color: colors.secondary, width: 2, smoothness: _smoothness),
     ),
   );
-  late final _dotted = own(
+  late final _dottedLinePainter = own(
     LinePainter(
       style: () => LineStyle.dotted(color: colors.secondary, width: 2, smoothness: _smoothness),
     ),
   );
 
-  double _width = -1;
-  List<Offset> _a = const [], _b = const [], _pattern = const [];
+  // ─── 绘制编排 ───────────────────────────────────────
 
   void _layout(double width) {
     if (width == _width) return;
@@ -114,17 +122,17 @@ class _SmoothCurvePainter extends SectionPainter {
   void paint(Canvas canvas, Size size) {
     _layout(size.width);
     final plot = Rect.fromLTWH(0, 0, size.width, _chartHeight);
-    _fill.paintToBaseline(canvas, _a, _chartHeight, shaderRect: plot);
-    _polylineA.paint(canvas, _a);
-    _polylineB.paint(canvas, _b);
-    _lineB.paint(canvas, _b);
-    _lineA.paint(canvas, _a);
+    _fillPainter.paintToBaseline(canvas, _a, _chartHeight, shaderRect: plot);
+    _polylineAPainter.paint(canvas, _a);
+    _polylineBPainter.paint(canvas, _b);
+    _lineBPainter.paint(canvas, _b);
+    _lineAPainter.paint(canvas, _a);
     _paintCrossings(canvas);
 
     canvas
       ..save()
       ..translate(0, _chartHeight + 12);
-    for (final painter in [_solid, _dashed, _dotted]) {
+    for (final painter in [_solidLinePainter, _dashedLinePainter, _dottedLinePainter]) {
       painter.paint(canvas, _pattern);
       canvas.translate(0, _chartHeight * _patternScale + 8);
     }

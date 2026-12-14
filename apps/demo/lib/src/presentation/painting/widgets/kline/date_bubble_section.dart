@@ -27,13 +27,6 @@ class DateBubbleSection extends StatelessWidget {
 class _DateBubblePainter extends KlineSectionPainter {
   _DateBubblePainter(super.configuration, super.indicatorConfig);
 
-  /// 每个方向一个 painter: 各自持有排版与装饰缓存。
-  late final _labels = {
-    for (final side in AxisDirection.values)
-      side: own(AroundLabelPainter(styleOf: (placed) => _bubbleOf(placed).toLabelStyle(placed))),
-  };
-  late final _icon = own(ShapeImage(const StarShape(), const Size(12, 12)));
-
   /// 上下: 胶囊形, 箭头在上下直边上; 边框从两端到中点渐变, mirror 镜像出右半段: 两端浅、中间亮。
   /// 背景渐变用 clamp, 让 body 之外的箭头取两端色, 默认的 decal 会让它透明。
   static const _vertical = BubbleConfig(
@@ -70,6 +63,17 @@ class _DateBubblePainter extends KlineSectionPainter {
   static BubbleConfig _bubbleOf(AxisDirection side) =>
       side == AxisDirection.up || side == AxisDirection.down ? _vertical : _horizontal;
 
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  /// 每个方向一个 painter: 各自持有排版与装饰缓存。
+  late final _labelPainters = {
+    for (final side in AxisDirection.values)
+      side: own(AroundLabelPainter(styleOf: (placed) => _bubbleOf(placed).toLabelStyle(placed))),
+  };
+  late final _iconImage = own(ShapeImage(const StarShape(), const Size(12, 12)));
+
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
@@ -77,12 +81,12 @@ class _DateBubblePainter extends KlineSectionPainter {
     canvas.drawRect(target, Paint()..color = Colors.grey);
     for (final side in AxisDirection.values) {
       final bubble = _bubbleOf(side);
-      _labels[side]!.paint(
+      _labelPainters[side]!.paint(
         canvas,
         side,
         build: () => TextSpan(
           children: [
-            _icon.span(_vertical.text.style.color!),
+            _iconImage.span(_vertical.text.style.color!),
             const TextSpan(text: ' 11-03 17:20'),
           ],
         ),

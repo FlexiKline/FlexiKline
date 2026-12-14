@@ -65,14 +65,16 @@ class _CircleMarkPainter extends SectionPainter {
     ),
   );
 
-  late final _blueBadge = own(LabelPainter(style: () => _badgeStyle(_blue)));
-  late final _whiteBadge = own(LabelPainter(style: () => _badgeStyle(_white)));
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _blueBadgeLabelPainter = own(LabelPainter(style: () => _badgeStyle(_blue)));
+  late final _whiteBadgeLabelPainter = own(LabelPainter(style: () => _badgeStyle(_white)));
   // 小写字母和中文的 capHeight 独立设置，用于观察不同字形的居中效果。
-  late final _lowerBadge = own(LabelPainter(style: () => _badgeStyle(_blue, capHeight: 0.5)));
-  late final _cjkBadge = own(LabelPainter(style: () => _badgeStyle(_white)));
-  late final _photo = own(ImagePainter(style: () => _photoStyle));
-  late final _icon = own(ImagePainter(style: () => _iconStyle));
-  late final _star = own(ShapeImage(const StarShape(), _avatarSize));
+  late final _lowerBadgeLabelPainter = own(LabelPainter(style: () => _badgeStyle(_blue, capHeight: 0.5)));
+  late final _cjkBadgeLabelPainter = own(LabelPainter(style: () => _badgeStyle(_white)));
+  late final _photoPainter = own(ImagePainter(style: () => _photoStyle));
+  late final _iconPainter = own(ImagePainter(style: () => _iconStyle));
+  late final _starImage = own(ShapeImage(const StarShape(), _avatarSize));
   final _checker = checkerImage();
 
   final _line = Paint()
@@ -80,11 +82,15 @@ class _CircleMarkPainter extends SectionPainter {
     ..strokeWidth = 4
     ..strokeCap = StrokeCap.round;
 
+  // ─── 配置与生命周期 ─────────────────────────────────
+
   @override
   void dispose() {
     _checker.dispose();
     super.dispose();
   }
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -121,11 +127,11 @@ class _CircleMarkPainter extends SectionPainter {
         _line..color = _blue,
       );
 
-    _blueBadge.paint(canvas, 'S', anchor: badgeAt, align: Alignment.center);
-    _whiteBadge.paint(canvas, 'B', anchor: whiteBadgeAt, align: Alignment.center);
-    _lowerBadge.paint(canvas, 'a', anchor: lowerBadgeAt, align: Alignment.center);
-    _cjkBadge.paint(canvas, '中', anchor: cjkBadgeAt, align: Alignment.center);
-    _photo.paint(canvas, _checker, anchor: photoAt, align: Alignment.center);
-    _icon.paint(canvas, _star.of(Colors.amber), anchor: iconAt, align: Alignment.center);
+    _blueBadgeLabelPainter.paint(canvas, 'S', anchor: badgeAt, align: Alignment.center);
+    _whiteBadgeLabelPainter.paint(canvas, 'B', anchor: whiteBadgeAt, align: Alignment.center);
+    _lowerBadgeLabelPainter.paint(canvas, 'a', anchor: lowerBadgeAt, align: Alignment.center);
+    _cjkBadgeLabelPainter.paint(canvas, '中', anchor: cjkBadgeAt, align: Alignment.center);
+    _photoPainter.paint(canvas, _checker, anchor: photoAt, align: Alignment.center);
+    _iconPainter.paint(canvas, _starImage.of(Colors.amber), anchor: iconAt, align: Alignment.center);
   }
 }

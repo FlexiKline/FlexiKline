@@ -73,8 +73,6 @@ class _AlignmentPickerState extends State<_AlignmentPicker> {
 }
 
 class _TooltipPainter extends SectionPainter {
-  late final _tooltip = own(TooltipPainter());
-
   static const alignmentOptions = [
     MainAxisAlignment.start,
     MainAxisAlignment.center,
@@ -85,6 +83,8 @@ class _TooltipPainter extends SectionPainter {
   ];
 
   static const _limitedWidth = 140.0;
+
+  // ─── 状态 ───────────────────────────────────────────
 
   MainAxisAlignment _alignment = MainAxisAlignment.spaceBetween;
 
@@ -117,11 +117,17 @@ class _TooltipPainter extends SectionPainter {
     markNeedsPaint();
   }
 
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _tooltipPainter = own(TooltipPainter());
+
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     final c = colors;
     final up = TextStyle(fontSize: 11, color: c.primary);
-    final card = _tooltip.paintWith(
+    final card = _tooltipPainter.paintWith(
       canvas,
       [
         (label: 'Time', labelStyle: null, value: '2026-10-09 14:30', valueStyle: null),

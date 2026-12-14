@@ -30,9 +30,18 @@ class _NetworkImagePainter extends SectionPainter {
     width: 96,
   );
 
+  // ─── 状态 ───────────────────────────────────────────
+
+  void reload() {
+    _images.reset();
+    markNeedsPaint();
+  }
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
   late final _images = own(ProviderImage(onChange: markNeedsPaint));
 
-  late final _avatar = own(
+  late final _avatarPainter = own(
     ImagePainter(
       style: () => ImageStyle(
         size: _avatarSize,
@@ -45,7 +54,7 @@ class _NetworkImagePainter extends SectionPainter {
     ),
   );
 
-  late final _label = own(
+  late final _labelPainter = own(
     LabelPainter(
       style: () => LabelStyle(
         text: TextStyle(fontSize: 13, color: colors.onInverseSurface),
@@ -55,12 +64,9 @@ class _NetworkImagePainter extends SectionPainter {
     ),
   );
 
-  late final _placeholder = own(ShapeImage(const CircleShape(), _inlineSize));
+  late final _placeholderImage = own(ShapeImage(const CircleShape(), _inlineSize));
 
-  void reload() {
-    _images.reset();
-    markNeedsPaint();
-  }
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -68,14 +74,14 @@ class _NetworkImagePainter extends SectionPainter {
     final image = _images.of(_provider);
     final center = Offset(_avatarSize.width / 2 + 8, size.height / 2);
     if (image != null) {
-      _avatar.paint(canvas, image, anchor: center, align: Alignment.center);
+      _avatarPainter.paint(canvas, image, anchor: center, align: Alignment.center);
     } else {
       // 未就绪时画出装饰(底色与描边圈), 图片区留空。
       canvas.drawCircle(center, _avatarSize.width / 2, Paint()..color = c.surfaceContainerHighest);
     }
 
     // key 带上图片实例: 就绪前后排版不同, 否则会命中占位时的排版。
-    _label.paint(
+    _labelPainter.paint(
       canvas,
       (#open, image),
       build: () => TextSpan(
@@ -88,7 +94,7 @@ class _NetworkImagePainter extends SectionPainter {
               filterQuality: FilterQuality.medium,
             )
           else
-            _placeholder.span(c.outline),
+            _placeholderImage.span(c.outline),
           TextSpan(
             text: ' 开仓 ',
             style: TextStyle(color: c.inversePrimary),

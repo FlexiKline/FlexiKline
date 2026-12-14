@@ -62,11 +62,14 @@ class _IconOutputsPainter extends SectionPainter {
   /// 行内尺寸下的圆角半径; 上排放大 6 倍, 半径同比放大。
   static const _radii = [0.0, 0.5, 1.0];
 
-  late final _large = [for (final r in _radii) own(ShapeImage(TriangleShape(radius: r * 6), const Size(30, 36)))];
-  late final _inline = [for (final r in _radii) own(ShapeImage(TriangleShape(radius: r), const Size(5, 6)))];
-
   static const _directions = [AxisDirection.up, AxisDirection.down, AxisDirection.left, AxisDirection.right];
-  late final _arrows = [
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _largeImages = [for (final r in _radii) own(ShapeImage(TriangleShape(radius: r * 6), const Size(30, 36)))];
+  late final _inlineImages = [for (final r in _radii) own(ShapeImage(TriangleShape(radius: r), const Size(5, 6)))];
+
+  late final _arrowImages = [
     for (final d in _directions)
       own(
         ShapeImage(
@@ -75,12 +78,12 @@ class _IconOutputsPainter extends SectionPainter {
         ),
       ),
   ];
-  late final _hexagon = own(ShapeImage(const _HexagonShape(), const Size(8, 8)));
+  late final _hexagonImage = own(ShapeImage(const _HexagonShape(), const Size(8, 8)));
 
-  late final _labels = [for (final _ in _radii) own(LabelPainter())];
-  late final _arrowLabels = [for (final _ in _directions) own(LabelPainter())];
-  late final _hexagonLabel = own(LabelPainter());
-  late final _names = own(LabelPainter(capacity: _radii.length, style: () => _nameStyle));
+  late final _labelPainters = [for (final _ in _radii) own(LabelPainter())];
+  late final _arrowLabelPainters = [for (final _ in _directions) own(LabelPainter())];
+  late final _hexagonLabelPainter = own(LabelPainter());
+  late final _nameLabelPainter = own(LabelPainter(capacity: _radii.length, style: () => _nameStyle));
 
   final _imagePaint = Paint()..filterQuality = FilterQuality.medium;
 
@@ -99,6 +102,8 @@ class _IconOutputsPainter extends SectionPainter {
     ),
   );
 
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     final labelStyle = _labelStyle;
@@ -107,7 +112,7 @@ class _IconOutputsPainter extends SectionPainter {
     final step = size.width / _radii.length;
     for (final (i, radius) in _radii.indexed) {
       final center = Offset(step * (i + 0.5), 30);
-      final large = _large[i];
+      final large = _largeImages[i];
       final image = large.of(colors.onSurface);
       canvas.drawImageRect(
         image,
@@ -115,15 +120,15 @@ class _IconOutputsPainter extends SectionPainter {
         Rect.fromCenter(center: center, width: large.size.width, height: large.size.height),
         _imagePaint,
       );
-      _names.paint(canvas, 'radius $radius', anchor: center.translate(0, 22), align: Alignment.topCenter);
-      _labels[i].paintWith(
+      _nameLabelPainter.paint(canvas, 'radius $radius', anchor: center.translate(0, 22), align: Alignment.topCenter);
+      _labelPainters[i].paintWith(
         canvas,
         radius,
         labelStyle,
         build: () => TextSpan(
           children: [
             const TextSpan(text: '1234.56 '),
-            _inline[i].span(ink),
+            _inlineImages[i].span(ink),
           ],
         ),
         anchor: Offset(step * (i + 0.5), 100),
@@ -133,14 +138,14 @@ class _IconOutputsPainter extends SectionPainter {
 
     final arrowStep = size.width / _directions.length;
     for (final (i, direction) in _directions.indexed) {
-      _arrowLabels[i].paintWith(
+      _arrowLabelPainters[i].paintWith(
         canvas,
         direction,
         labelStyle,
         build: () => TextSpan(
           children: [
             TextSpan(text: '${direction.name} '),
-            _arrows[i].span(ink),
+            _arrowImages[i].span(ink),
           ],
         ),
         anchor: Offset(arrowStep * (i + 0.5), 140),
@@ -148,13 +153,13 @@ class _IconOutputsPainter extends SectionPainter {
       );
     }
 
-    _hexagonLabel.paintWith(
+    _hexagonLabelPainter.paintWith(
       canvas,
       'hexagon',
       labelStyle,
       build: () => TextSpan(
         children: [
-          _hexagon.span(ink),
+          _hexagonImage.span(ink),
           const TextSpan(text: ' custom IconShape'),
         ],
       ),

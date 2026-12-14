@@ -38,21 +38,29 @@ class _LineChartPainter extends KlineSectionPainter {
   static const _labelHeight = 14.0;
   static const _lineWidth = 1.5;
 
+  // ─── 状态 ───────────────────────────────────────────
+
+  double _width = -1;
+  List<Offset> _wave = const [];
+  List<Offset> _sparse = const [];
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
   late final _candle = indicatorConfig.candle;
 
-  late final _labels = own(
+  late final _labelPainter = own(
     LabelPainter(
       capacity: 4,
       style: () => LabelStyle(text: TextStyle(fontSize: 10, color: theme.ticksTextColor)),
     ),
   );
 
-  late final _line = own(
+  late final _linePainter = own(
     LinePainter(
       style: () => LineStyle.solid(color: theme.lineChartColor, width: _lineWidth),
     ),
   );
-  late final _lineFill = own(
+  late final _lineFillPainter = own(
     AreaPainter(
       style: () {
         final gradient = _candle.lineFill?.createGradient(baseColor: theme.lineChartColor);
@@ -61,12 +69,12 @@ class _LineChartPainter extends KlineSectionPainter {
     ),
   );
 
-  late final _updownLine = own(
+  late final _updownLinePainter = own(
     LinePainter(
       style: () => LineStyle.solid(color: theme.longColor, belowColor: theme.shortColor, width: _lineWidth),
     ),
   );
-  late final _updownFill = own(
+  late final _updownFillPainter = own(
     AreaPainter(
       style: () {
         final long = _candle.longFill?.createGradient(baseColor: theme.longColor);
@@ -83,13 +91,13 @@ class _LineChartPainter extends KlineSectionPainter {
   );
 
   /// 同一份 LineConfig 换线型, 各持一个 Painter。
-  late final _configured = [
+  late final _configuredLinePainters = [
     for (final type in LineType.values) own(LinePainter(style: () => _gradientLine(type).toLineStyle())),
   ];
 
   /// 同一份 LineConfig 只换 smoothness, 对照折线与平滑曲线。
-  late final _polyline = own(LinePainter(style: () => _smoothLine(0).toLineStyle()));
-  late final _smooth = own(LinePainter(style: () => _smoothLine(0.5).toLineStyle()));
+  late final _polylinePainter = own(LinePainter(style: () => _smoothLine(0).toLineStyle()));
+  late final _smoothLinePainter = own(LinePainter(style: () => _smoothLine(0.5).toLineStyle()));
 
   LineConfig _smoothLine(double smoothness) => LineConfig(
     paint: PaintConfig(
@@ -111,9 +119,7 @@ class _LineChartPainter extends KlineSectionPainter {
     ),
   );
 
-  double _width = -1;
-  List<Offset> _wave = const [];
-  List<Offset> _sparse = const [];
+  // ─── 绘制编排 ───────────────────────────────────────
 
   /// 一屏收盘价折线, 原点在绘图区左上角; 宽度不变时跨帧复用。
   List<Offset> _points(double width) {
@@ -144,25 +150,25 @@ class _LineChartPainter extends KlineSectionPainter {
 
     for (var row = 0; row < 2; row++) {
       final top = row * _chartHeight;
-      _labels.paint(canvas, row, build: () => _titles[row], anchor: Offset(0, top));
+      _labelPainter.paint(canvas, row, build: () => _titles[row], anchor: Offset(0, top));
       canvas
         ..save()
         ..translate(0, top + _labelHeight);
       if (row == 0) {
-        _lineFill.paintToBaseline(canvas, points, plot.bottom, shaderRect: plot);
-        _line.paint(canvas, points, shaderRect: plot);
+        _lineFillPainter.paintToBaseline(canvas, points, plot.bottom, shaderRect: plot);
+        _linePainter.paint(canvas, points, shaderRect: plot);
       } else {
-        _updownFill.paintToBaseline(canvas, points, latest, split: latest, shaderRect: plot);
-        _updownLine.paint(canvas, points, split: latest, shaderRect: plot);
+        _updownFillPainter.paintToBaseline(canvas, points, latest, split: latest, shaderRect: plot);
+        _updownLinePainter.paint(canvas, points, split: latest, shaderRect: plot);
       }
       canvas.restore();
     }
 
     const top = 2 * _chartHeight;
-    _labels.paint(canvas, 2, build: () => _titles[2], anchor: const Offset(0, top));
+    _labelPainter.paint(canvas, 2, build: () => _titles[2], anchor: const Offset(0, top));
     final rect = Rect.fromLTWH(0, 0, size.width, 6);
     final segment = [const Offset(0, 3), Offset(size.width, 3)];
-    for (final (i, painter) in _configured.indexed) {
+    for (final (i, painter) in _configuredLinePainters.indexed) {
       canvas
         ..save()
         ..translate(0, top + _labelHeight + 8 + i * 12);
@@ -171,12 +177,12 @@ class _LineChartPainter extends KlineSectionPainter {
     }
 
     const smoothTop = 3 * _chartHeight;
-    _labels.paint(canvas, 3, build: () => _titles[3], anchor: const Offset(0, smoothTop));
+    _labelPainter.paint(canvas, 3, build: () => _titles[3], anchor: const Offset(0, smoothTop));
     canvas
       ..save()
       ..translate(0, smoothTop + _labelHeight);
-    _polyline.paint(canvas, _sparse);
-    _smooth.paint(canvas, _sparse);
+    _polylinePainter.paint(canvas, _sparse);
+    _smoothLinePainter.paint(canvas, _sparse);
     canvas.restore();
   }
 }

@@ -26,14 +26,20 @@ class FibRetracementDrawObject extends DrawObject with FibPaintersMixin {
   /// 斐波那契扩展绘制参数。通过 [DrawToolsConfig.configure] 定制。
   static FibonacciDrawParam get drawParam => DrawToolsConfig.instance.fibRetracement;
 
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
   /// 默认 11 个比率, 留余量给自定义比率。
-  late final _labels = own(LabelPainter(capacity: 16, style: () => drawParam.fibText.toLabelStyle()));
+  late final _labelPainter = own(LabelPainter(capacity: 16, style: () => drawParam.fibText.toLabelStyle()));
+
+  // ─── 配置 ───────────────────────────────────────────
 
   @override
   List<Color> get fibColors => drawParam.fibColors;
 
   @override
   double get fibBgOpacity => drawParam.fibBgOpacity;
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   bool hitTest(DrawContext context, Offset position, {bool isMove = false}) {
@@ -64,7 +70,7 @@ class FibRetracementDrawObject extends DrawObject with FibPaintersMixin {
     final second = points.secondOrNull?.offset;
     if (first == null || second == null) return;
 
-    fibConnectingLine.paint(canvas, [first, second]);
+    fibConnectingLinePainter.paint(canvas, [first, second]);
     _drawFibonacciLevel(context, canvas, first, second);
   }
 
@@ -95,19 +101,19 @@ class FibRetracementDrawObject extends DrawObject with FibPaintersMixin {
 
       /// 填充与上一档之间的背景
       if (prevStart != null) {
-        fibFills[i].paintPolygon(canvas, [prevStart, prevEnd!, end, start]);
+        fibFillPainters[i].paintPolygon(canvas, [prevStart, prevEnd!, end, start]);
       }
       prevStart = start;
       prevEnd = end;
 
       /// 画比率线
-      fibLines[i].paint(canvas, [start, end]);
+      fibLinePainters[i].paint(canvas, [start, end]);
 
       /// 画比率值
       final value = context.dyToValue(start.dy);
       if (value != null) {
         final textColor = fibTextColor ?? fibColorAt(i) ?? transparent;
-        _labels.paint(
+        _labelPainter.paint(
           canvas,
           (rate, value, precision, textColor),
           build: () => TextSpan(

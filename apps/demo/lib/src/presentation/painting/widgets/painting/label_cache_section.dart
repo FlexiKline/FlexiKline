@@ -26,14 +26,12 @@ class LabelCacheSection extends StatelessWidget {
 }
 
 class _LabelCachePainter extends SectionPainter {
-  late final _price = own(LabelPainter(style: () => _priceStyle));
-  late final _clipped = own(LabelPainter(style: () => _clippedStyle));
-  late final _counter = own(LabelPainter(style: () => _plainStyle));
-
-  /// 底部一行的词各占一个排版槽, 容量覆盖同帧的全部词。
-  late final _words = own(TextLayoutCache(capacity: _wordList.length));
-
   static const _wordList = ['Open', 'High', 'Low', 'Close'];
+
+  static const _padding = EdgeInsets.symmetric(horizontal: 6, vertical: 3);
+  static const _shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(3)));
+
+  // ─── 状态 ───────────────────────────────────────────
 
   double _value = 1234.5;
   int _builds = 0;
@@ -43,8 +41,14 @@ class _LabelCachePainter extends SectionPainter {
     markNeedsPaint();
   }
 
-  static const _padding = EdgeInsets.symmetric(horizontal: 6, vertical: 3);
-  static const _shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(3)));
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _priceLabelPainter = own(LabelPainter(style: () => _priceStyle));
+  late final _clippedLabelPainter = own(LabelPainter(style: () => _clippedStyle));
+  late final _counterLabelPainter = own(LabelPainter(style: () => _plainStyle));
+
+  /// 底部一行的词各占一个排版槽, 容量覆盖同帧的全部词。
+  late final _words = own(TextLayoutCache(capacity: _wordList.length));
 
   /// minWidth: 价格位数变化时标签宽度不跳。
   LabelStyle get _priceStyle => byColors(
@@ -73,10 +77,12 @@ class _LabelCachePainter extends SectionPainter {
   LabelStyle get _plainStyle =>
       byColors(#plain, (c) => LabelStyle(text: TextStyle(fontSize: 11, color: c.onSurfaceVariant)));
 
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     final value = _value;
-    _price.paint(
+    _priceLabelPainter.paint(
       canvas,
       value,
       build: () {
@@ -86,7 +92,7 @@ class _LabelCachePainter extends SectionPainter {
       anchor: const Offset(0, 36),
       align: Alignment.centerLeft,
     );
-    _clipped.paint(
+    _clippedLabelPainter.paint(
       canvas,
       'a long label limited by maxWidth',
       anchor: Offset(size.width, 36),
@@ -94,7 +100,7 @@ class _LabelCachePainter extends SectionPainter {
     );
     // 计数在 paint 期才变, 画在画布上才能与本帧一致。
     final builds = _builds;
-    _counter.paint(canvas, builds, build: () => 'build 调用 $builds 次', anchor: Offset.zero);
+    _counterLabelPainter.paint(canvas, builds, build: () => 'build 调用 $builds 次', anchor: Offset.zero);
 
     _words.configure(_plainStyle);
     var x = 0.0;

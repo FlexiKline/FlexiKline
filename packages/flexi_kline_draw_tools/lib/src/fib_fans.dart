@@ -25,12 +25,14 @@ class FibFansDrawObject extends DrawObject with FibPaintersMixin {
   /// 斐波那契扇形绘制参数。通过 [DrawToolsConfig.configure] 定制。
   static FibFansDrawParam get drawParam => DrawToolsConfig.instance.fibFans;
 
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
   /// 横、纵两排各一个: 默认 7 个比率, 留余量给自定义比率。
-  late final _horiLabels = own(LabelPainter(capacity: 8, style: () => drawParam.fibText.toLabelStyle()));
-  late final _vertLabels = own(LabelPainter(capacity: 8, style: () => drawParam.fibText.toLabelStyle()));
+  late final _horiLabelPainter = own(LabelPainter(capacity: 8, style: () => drawParam.fibText.toLabelStyle()));
+  late final _vertLabelPainter = own(LabelPainter(capacity: 8, style: () => drawParam.fibText.toLabelStyle()));
 
   /// 扇形网格线: 线型与线宽取 [line], 颜色取 fibFansGridColor, 未设置或全透明时不画。
-  late final _gridLines = own(
+  late final _gridLinePainter = own(
     LinePainter(
       style: () {
         final color = drawParam.fibFansGridColor;
@@ -40,12 +42,16 @@ class FibFansDrawObject extends DrawObject with FibPaintersMixin {
     ),
   );
 
+  // ─── 配置 ───────────────────────────────────────────
+
   @override
   List<Color> get fibColors => drawParam.fibFansColors;
 
   /// 扇形不填充。
   @override
   double get fibBgOpacity => 0;
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   Rect? getRectangleRect() {
     final points = allPoints;
@@ -123,10 +129,10 @@ class FibFansDrawObject extends DrawObject with FibPaintersMixin {
       fans2 = Offset(dx, B.dy);
 
       /// 画扇形网格线
-      _gridLines.paintSegments(canvas, [vert, fans1, hori, fans2]);
+      _gridLinePainter.paintSegments(canvas, [vert, fans1, hori, fans2]);
 
       /// 画扇形线
-      final fan = fibLines[i];
+      final fan = fibLinePainters[i];
       fan.paint(canvas, reflectPointsOnRect(A, fans1, mainRect));
       fan.paint(canvas, reflectPointsOnRect(A, fans2, mainRect));
 
@@ -136,8 +142,8 @@ class FibFansDrawObject extends DrawObject with FibPaintersMixin {
         text: rate.toString(),
         style: TextStyle(color: textColor),
       );
-      _horiLabels.paint(canvas, (rate, textColor), build: build, anchor: hori, align: horiAlign);
-      _vertLabels.paint(canvas, (rate, textColor), build: build, anchor: vert, align: vertAlign);
+      _horiLabelPainter.paint(canvas, (rate, textColor), build: build, anchor: hori, align: horiAlign);
+      _vertLabelPainter.paint(canvas, (rate, textColor), build: build, anchor: vert, align: vertAlign);
     }
   }
 }

@@ -26,8 +26,12 @@ import 'draw_tools_config.dart';
 class ParallelogramDrawObject extends DrawObject {
   ParallelogramDrawObject(super.overlay, super.config);
 
-  late final _line = own(LinePainter(style: () => line.toLineStyle()));
-  late final _fill = own(
+  static ParallelogramDrawParam get drawParam => DrawToolsConfig.instance.parallelogram;
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _linePainter = own(LinePainter(style: () => line.toLineStyle()));
+  late final _fillPainter = own(
     AreaPainter(
       style: () {
         final color = line.paint.color;
@@ -38,7 +42,7 @@ class ParallelogramDrawObject extends DrawObject {
     ),
   );
 
-  static ParallelogramDrawParam get drawParam => DrawToolsConfig.instance.parallelogram;
+  // ─── 绘制编排 ───────────────────────────────────────
 
   /// 从三个锚点推算四个顶点 [A, B, C, D]。
   List<Offset>? getVertices() {
@@ -90,9 +94,9 @@ class ParallelogramDrawObject extends DrawObject {
 
   void _drawParallelogram(Canvas canvas, List<Offset> verts) {
     // 填充背景
-    _fill.paintPolygon(canvas, verts);
+    _fillPainter.paintPolygon(canvas, verts);
 
     // 画四条边
-    _line.paint(canvas, verts, close: true);
+    _linePainter.paint(canvas, verts, close: true);
   }
 }

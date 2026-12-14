@@ -19,12 +19,6 @@ class BorderSection extends StatelessWidget {
 }
 
 class _BorderPainter extends SectionPainter {
-  late final _bubbles = own(LabelPainter(capacity: 4));
-  late final _rounded = own(LabelPainter(style: () => _roundedStyle));
-  late final _tag = own(LabelPainter(style: () => _tagStyle));
-  late final _gradient = own(LabelPainter(style: () => _gradientStyle));
-  late final _gradientBorder = own(LabelPainter(style: () => _gradientBorderStyle));
-
   static const _padding = EdgeInsets.symmetric(horizontal: 6, vertical: 3);
   static const _radius = BorderRadius.all(Radius.circular(4));
   static const _gradientColors = [Colors.indigo, Colors.pink];
@@ -35,6 +29,25 @@ class _BorderPainter extends SectionPainter {
     AxisDirection.right: Alignment.centerRight,
     AxisDirection.left: Alignment.centerLeft,
   };
+
+  /// 渐变与阴影不随配色变化, 建一次复用。
+  static const _gradientStyle = LabelStyle(
+    text: TextStyle(fontSize: 12, color: Colors.white),
+    padding: _padding,
+    decoration: ShapeDecoration(
+      gradient: LinearGradient(colors: _gradientColors),
+      shadows: [BoxShadow(color: Colors.black38, blurRadius: 6, spreadRadius: 1, offset: Offset(0, 2))],
+      shape: RoundedRectangleBorder(borderRadius: _radius),
+    ),
+  );
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _bubbleLabelPainter = own(LabelPainter(capacity: 4));
+  late final _roundedLabelPainter = own(LabelPainter(style: () => _roundedStyle));
+  late final _tagLabelPainter = own(LabelPainter(style: () => _tagStyle));
+  late final _gradientLabelPainter = own(LabelPainter(style: () => _gradientStyle));
+  late final _gradientBorderLabelPainter = own(LabelPainter(style: () => _gradientBorderStyle));
 
   TextStyle _text(ColorScheme c) => TextStyle(fontSize: 12, color: c.onPrimary);
 
@@ -77,17 +90,6 @@ class _BorderPainter extends SectionPainter {
     ),
   );
 
-  /// 渐变与阴影不随配色变化, 建一次复用。
-  static const _gradientStyle = LabelStyle(
-    text: TextStyle(fontSize: 12, color: Colors.white),
-    padding: _padding,
-    decoration: ShapeDecoration(
-      gradient: LinearGradient(colors: _gradientColors),
-      shadows: [BoxShadow(color: Colors.black38, blurRadius: 6, spreadRadius: 1, offset: Offset(0, 2))],
-      shape: RoundedRectangleBorder(borderRadius: _radius),
-    ),
-  );
-
   LabelStyle get _gradientBorderStyle => byColors(
     #gradientBorder,
     (c) => LabelStyle(
@@ -103,24 +105,26 @@ class _BorderPainter extends SectionPainter {
     ),
   );
 
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     final step = size.width / 4;
     for (final (i, MapEntry(key: direction, value: align)) in _bubbleAligns.entries.indexed) {
       final anchor = Offset(step * (i + 0.5), 40);
-      _bubbles.paintWith(canvas, direction.name, _bubble(direction), anchor: anchor, align: align);
+      _bubbleLabelPainter.paintWith(canvas, direction.name, _bubble(direction), anchor: anchor, align: align);
       paintAnchor(canvas, anchor);
     }
 
     final y = size.height - 30;
-    _rounded.paint(canvas, 'rounded', anchor: Offset(step * 0.5, y), align: Alignment.center);
+    _roundedLabelPainter.paint(canvas, 'rounded', anchor: Offset(step * 0.5, y), align: Alignment.center);
 
     final tagAnchor = Offset(step * 1.5 - 20, y);
-    _tag.paint(canvas, '1234.5', anchor: tagAnchor, align: Alignment.centerLeft);
+    _tagLabelPainter.paint(canvas, '1234.5', anchor: tagAnchor, align: Alignment.centerLeft);
     paintAnchor(canvas, tagAnchor);
 
-    _gradient.paint(canvas, 'gradient', anchor: Offset(step * 2.5, y), align: Alignment.center);
-    _gradientBorder.paint(canvas, 'border', anchor: Offset(step * 3.5, y), align: Alignment.center);
+    _gradientLabelPainter.paint(canvas, 'gradient', anchor: Offset(step * 2.5, y), align: Alignment.center);
+    _gradientBorderLabelPainter.paint(canvas, 'border', anchor: Offset(step * 3.5, y), align: Alignment.center);
   }
 }
 

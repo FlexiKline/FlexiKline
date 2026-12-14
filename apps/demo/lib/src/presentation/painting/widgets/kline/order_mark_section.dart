@@ -60,18 +60,20 @@ class _OrderMarkPainter extends KlineSectionPainter {
     ),
   ];
 
-  late final _cells = [
+  static const _text = TextStyle(fontSize: 10, height: 1, color: Colors.white, fontWeight: FontWeight.bold);
+  static const _nameConfig = TextAreaConfig(style: TextStyle(fontSize: 10));
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _cellLabelPainters = [
     for (final _ in _shapes) [for (final _ in _letters) own(LabelPainter())],
   ];
-  late final _names = own(
+  late final _nameLabelPainter = own(
     LabelPainter(
       capacity: _shapes.length,
       style: () => _nameConfig.toLabelStyle(textColor: theme.ticksTextColor),
     ),
   );
-
-  static const _text = TextStyle(fontSize: 10, height: 1, color: Colors.white, fontWeight: FontWeight.bold);
-  static const _nameConfig = TextAreaConfig(style: TextStyle(fontSize: 10));
 
   /// 样式按 (外形, 颜色) 缓存一份: 每帧新建 ShapeDecoration 会让 DecorationPainter 重建 BoxPainter。
   final _styles = <(int, Color), LabelStyle>{};
@@ -87,6 +89,8 @@ class _OrderMarkPainter extends KlineSectionPainter {
     ),
   );
 
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     // 主题未定义 W / L 色, 这里写死示意。
@@ -97,14 +101,14 @@ class _OrderMarkPainter extends KlineSectionPainter {
 
     for (final (row, shape) in _shapes.indexed) {
       final centerY = rowHeight * (row + 0.5);
-      _names.paint(canvas, shape.name, anchor: Offset(8, centerY), align: Alignment.centerLeft);
+      _nameLabelPainter.paint(canvas, shape.name, anchor: Offset(8, centerY), align: Alignment.centerLeft);
 
       // 带尖角的形状以尖端定位, 尖端放在行中线下方, 标记整体仍大致居中。
       final pointed = shape.border is AnchoredBorder;
       for (final (col, letter) in _letters.indexed) {
         final x = nameWidth + step * (col + 0.5);
         final anchor = Offset(x, pointed ? centerY + 10 : centerY);
-        _cells[row][col].paintWith(
+        _cellLabelPainters[row][col].paintWith(
           canvas,
           letter,
           _style(row, colors[col]),

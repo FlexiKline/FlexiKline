@@ -121,6 +121,8 @@ class MACDIndicator extends ComputedIndicator {
 }
 
 class MACDPaintObject<T extends MACDIndicator> extends ComputedPaintObject<T> with PaintGridTicksMixin, PaintTipsMixin {
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
   /// 实心柱与空心柱共用的画笔。颜色与线宽在每次提交前重新赋值，主题切换后不用另外清理。
   /// 端帽保持默认的 butt: 实心柱是线宽为柱宽的线段, 其他端帽会让两端各外延半个柱宽。
   final Paint _barPaint = Paint()..style = PaintingStyle.stroke;
@@ -133,22 +135,26 @@ class MACDPaintObject<T extends MACDIndicator> extends ComputedPaintObject<T> wi
   bool _hasLongHollow = false;
   bool _hasShortHollow = false;
 
+  late final _difLinePainter = own(
+    LinePainter(
+      style: () => indicator.difTips.toLineStyle(themeColor: theme.lineChartColor, width: indicator.lineWidth),
+    ),
+  );
+  late final _deaLinePainter = own(
+    LinePainter(
+      style: () => indicator.deaTips.toLineStyle(themeColor: theme.lineChartColor, width: indicator.lineWidth),
+    ),
+  );
+
+  // ─── 配置 ───────────────────────────────────────────
+
   /// MACD 柱/DIF/DEA 是否展示. paint/paintTips/computeVisibleMinMax 统一按它们判断,
   /// 避免隐藏的线仍撑大 Y 轴; 只影响展示, 不触发重算.
   bool get _showMacd => indicator.macdTips.isShow;
   bool get _showDif => indicator.difTips.isShow;
   bool get _showDea => indicator.deaTips.isShow;
 
-  late final _difLine = own(
-    LinePainter(
-      style: () => indicator.difTips.toLineStyle(themeColor: theme.lineChartColor, width: indicator.lineWidth),
-    ),
-  );
-  late final _deaLine = own(
-    LinePainter(
-      style: () => indicator.deaTips.toLineStyle(themeColor: theme.lineChartColor, width: indicator.lineWidth),
-    ),
-  );
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   MinMax? computeVisibleMinMax(int start, int end) {
@@ -228,8 +234,8 @@ class MACDPaintObject<T extends MACDIndicator> extends ComputedPaintObject<T> wi
       _hasShortHollow = false;
     }
 
-    _difLine.paint(canvas, difPoints);
-    _deaLine.paint(canvas, deaPoints);
+    _difLinePainter.paint(canvas, difPoints);
+    _deaLinePainter.paint(canvas, deaPoints);
   }
 
   @override

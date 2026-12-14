@@ -22,7 +22,11 @@ import 'draw_tools_config.dart';
 class ParallelChannelDrawObject extends DrawObject {
   ParallelChannelDrawObject(super.overlay, super.config);
 
-  late final _fill = own(
+  static ParallelChannelDrawParam get drawParam => DrawToolsConfig.instance.parallelChannel;
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _fillPainter = own(
     AreaPainter(
       style: () {
         final color = line.paint.color;
@@ -34,12 +38,12 @@ class ParallelChannelDrawObject extends DrawObject {
   );
 
   /// 中线固定为虚线。
-  late final _middleLine = own(LinePainter(style: () => line.copyWith(type: LineType.dashed).toLineStyle()));
-  late final _connectingLine = own(LinePainter(style: () => crosshairConfig.toLineStyle()));
+  late final _middleLinePainter = own(LinePainter(style: () => line.copyWith(type: LineType.dashed).toLineStyle()));
+  late final _connectingLinePainter = own(LinePainter(style: () => crosshairConfig.toLineStyle()));
 
-  late final _line = own(LinePainter(style: () => line.toLineStyle()));
+  late final _linePainter = own(LinePainter(style: () => line.toLineStyle()));
 
-  static ParallelChannelDrawParam get drawParam => DrawToolsConfig.instance.parallelChannel;
+  // ─── 绘制编排 ───────────────────────────────────────
 
   Parallelogram? getParallelChannel() {
     final points = allPoints;
@@ -101,16 +105,16 @@ class ParallelChannelDrawObject extends DrawObject {
     Parallelogram channel,
   ) {
     /// 填充通道
-    _fill.paintPolygon(canvas, channel.points);
+    _fillPainter.paintPolygon(canvas, channel.points);
 
     // 画中线
-    _middleLine.paint(canvas, channel.middleLine);
+    _middleLinePainter.paint(canvas, channel.middleLine);
 
     // 画基线AB
-    _line.paint(canvas, [channel.A, channel.B]);
+    _linePainter.paint(canvas, [channel.A, channel.B]);
 
     /// 画平行线CD
-    _line.paint(canvas, [channel.C, channel.D]);
+    _linePainter.paint(canvas, [channel.C, channel.D]);
   }
 
   /// 绘制第三点到平行线CD的连接线.
@@ -132,6 +136,6 @@ class ParallelChannelDrawObject extends DrawObject {
       return; // 已落在CD横向范围内, 无需连接线.
     }
 
-    _connectingLine.paint(canvas, [third, end]);
+    _connectingLinePainter.paint(canvas, [third, end]);
   }
 }

@@ -44,21 +44,25 @@ class _LatestPricePainter extends KlineSectionPainter {
     });
   }
 
-  late final _latest = [for (final _ in _styles) own(LabelPainter())];
-  late final _countdown = [for (final _ in _styles) own(LabelPainter())];
+  static const _nameConfig = TextAreaConfig(style: TextStyle(fontSize: 10));
 
-  /// 刻度线颜色随涨跌与样式变化, 每行一个 Painter, 样式逐帧传入。
-  late final _lines = [for (final _ in _styles) own(LinePainter())];
-  late final _names = own(
-    LabelPainter(capacity: 3, style: () => _nameConfig.toLabelStyle(textColor: theme.ticksTextColor)),
-  );
+  // ─── 状态 ───────────────────────────────────────────
 
   final _random = math.Random(7);
   late final Timer _timer;
   double _price = 1234.5;
   double _change = 0;
 
-  static const _nameConfig = TextAreaConfig(style: TextStyle(fontSize: 10));
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _latestLabelPainters = [for (final _ in _styles) own(LabelPainter())];
+  late final _countdownLabelPainters = [for (final _ in _styles) own(LabelPainter())];
+
+  /// 刻度线颜色随涨跌与样式变化, 每行一个 Painter, 样式逐帧传入。
+  late final _linePainters = [for (final _ in _styles) own(LinePainter())];
+  late final _nameLabelPainter = own(
+    LabelPainter(capacity: 3, style: () => _nameConfig.toLabelStyle(textColor: theme.ticksTextColor)),
+  );
 
   late final _candle = indicatorConfig.candle;
   late final _mark = _candle.inViewPriceMark;
@@ -128,11 +132,15 @@ class _LatestPricePainter extends KlineSectionPainter {
     ),
   ];
 
+  // ─── 配置与生命周期 ─────────────────────────────────
+
   @override
   void dispose() {
     _timer.cancel();
     super.dispose();
   }
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -146,9 +154,9 @@ class _LatestPricePainter extends KlineSectionPainter {
       final y = rowHeight * i + 12;
       final resolved = style.resolve(theme, candle);
       final lineStyle = _mark.line.toLineStyle(themeColor: resolved.line);
-      if (lineStyle != null) _lines[i].paintWith(canvas, [Offset(0, y), Offset(size.width, y)], lineStyle);
+      if (lineStyle != null) _linePainters[i].paintWith(canvas, [Offset(0, y), Offset(size.width, y)], lineStyle);
 
-      final latest = _latest[i].paintWith(
+      final latest = _latestLabelPainters[i].paintWith(
         canvas,
         price,
         resolved.latest,
@@ -156,7 +164,7 @@ class _LatestPricePainter extends KlineSectionPainter {
         anchor: Offset(size.width - _mark.spacing, y),
         align: Alignment.centerRight,
       );
-      final countdown = _countdown[i].paintWith(
+      final countdown = _countdownLabelPainters[i].paintWith(
         canvas,
         next.difference(now).inSeconds,
         resolved.countdown,
@@ -168,7 +176,7 @@ class _LatestPricePainter extends KlineSectionPainter {
       );
       resolved.frame?.paint(canvas, latest.expandToInclude(countdown));
 
-      _names.paint(canvas, style.name, anchor: Offset(0, y - 2), align: Alignment.bottomLeft);
+      _nameLabelPainter.paint(canvas, style.name, anchor: Offset(0, y - 2), align: Alignment.bottomLeft);
     }
   }
 }

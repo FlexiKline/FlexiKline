@@ -25,8 +25,6 @@ class IndicatorTipsSection extends StatelessWidget {
 class _IndicatorTipsPainter extends KlineSectionPainter {
   _IndicatorTipsPainter(super.configuration, super.indicatorConfig);
 
-  late final _tips = own(LabelPainter(style: () => const TextAreaConfig().toLabelStyle(textColor: theme.textColor)));
-
   static const _tipsConfig = [
     TipsConfig(
       label: 'MA7: ',
@@ -42,10 +40,18 @@ class _IndicatorTipsPainter extends KlineSectionPainter {
     ),
   ];
 
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
+  late final _tipsLabelPainter = own(
+    LabelPainter(style: () => const TextAreaConfig().toLabelStyle(textColor: theme.textColor)),
+  );
+
+  // ─── 绘制编排 ───────────────────────────────────────
+
   @override
   void paint(Canvas canvas, Size size) {
     const values = [101.25, 98.6, 95.12];
-    _tips.paint(
+    _tipsLabelPainter.paint(
       canvas,
       values,
       build: () => TextSpan(

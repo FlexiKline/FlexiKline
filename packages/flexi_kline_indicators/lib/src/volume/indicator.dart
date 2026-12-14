@@ -67,12 +67,16 @@ class VolumeIndicator extends DirectIndicator {
 
 class VolumePaintObject<T extends VolumeIndicator> extends DirectPaintObject<T>
     with PaintTipsMixin, PaintVolumeBarsMixin<T> {
+  // ─── 配置 ───────────────────────────────────────────
+
   /// 主区内按 [VolumeIndicator.heightRatio] 取主区高度的比例; [PaintMode.alone] 的 chartRect 以它为高、贴底排布。
   @override
   double get height {
     if (!drawInMain) return super.height;
     return (drawableRect.height - padding.vertical) * indicator.heightRatio.clamp(0.0, 1.0);
   }
+
+  // ─── 绘制编排 ───────────────────────────────────────
 
   @override
   MinMax? computeVisibleMinMax(int start, int end) {

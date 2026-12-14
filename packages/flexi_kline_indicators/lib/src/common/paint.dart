@@ -21,7 +21,7 @@ import 'package:flutter/painting.dart';
 /// 指标 tips: 富文本左上角锚定 tipsRect, 超宽时在 tipsRect 宽度内换行。
 mixin PaintTipsMixin<T extends Indicator> on PaintObject<T> {
   /// 同屏只画一份 tips(常态画最新一根, cross 时画当前一根), 容量 1。
-  late final _tips = own(LabelPainter());
+  late final _tipsLabelPainter = own(LabelPainter());
   LabelStyle _tipsStyle = const LabelStyle();
 
   /// 画 tips, 返回占用的尺寸(含 [padding]), 供编排层累计 tips 区高度。
@@ -39,7 +39,9 @@ mixin PaintTipsMixin<T extends Indicator> on PaintObject<T> {
     // 根样式不带 overflow: TextLayoutCache 见到 ellipsis 会截断首行, tips 要的是换行。
     if (_tipsStyle.padding != padding) _tipsStyle = LabelStyle(padding: padding);
     // padding 随调用传入, 样式走 paintWith; 同一实例跨帧传入时走 identical 快路径。
-    return _tips.paintWith(canvas, key, _tipsStyle, build: build, anchor: tipsRect.topLeft, bounds: tipsRect).size;
+    return _tipsLabelPainter
+        .paintWith(canvas, key, _tipsStyle, build: build, anchor: tipsRect.topLeft, bounds: tipsRect)
+        .size;
   }
 }
 

@@ -24,10 +24,21 @@ class _LinePainter extends SectionPainter {
   static const _rowHeight = 31.0;
   static const _amplitude = 5.0;
 
+  // ─── 状态 ───────────────────────────────────────────
+
+  double _width = -1;
+  List<Offset> _wave = const [];
+
+  // ─── 绘制资源与样式 ─────────────────────────────────
+
   /// 每种线型各持一个 Painter: 样式不同, 共用会让 Paint 与 shader 反复重建。
-  late final _plain = [for (final p in _patterns) own(LinePainter(style: () => _style(p, gradient: false)))];
-  late final _gradient = [for (final p in _patterns) own(LinePainter(style: () => _style(p, gradient: true)))];
-  late final _labels = own(
+  late final _plainLinePainters = [
+    for (final p in _patterns) own(LinePainter(style: () => _style(p, gradient: false))),
+  ];
+  late final _gradientLinePainters = [
+    for (final p in _patterns) own(LinePainter(style: () => _style(p, gradient: true))),
+  ];
+  late final _labelPainter = own(
     LabelPainter(
       capacity: 6,
       style: () => LabelStyle(text: TextStyle(fontSize: 10, color: colors.onSurfaceVariant)),
@@ -45,8 +56,7 @@ class _LinePainter extends SectionPainter {
     );
   }
 
-  double _width = -1;
-  List<Offset> _wave = const [];
+  // ─── 绘制编排 ───────────────────────────────────────
 
   /// 以原点为中线的折线, 宽度不变时跨帧复用。
   List<Offset> _points(double width) {
@@ -67,12 +77,12 @@ class _LinePainter extends SectionPainter {
       final index = row % _patterns.length;
       final top = _rowHeight * row;
       final name = row < _patterns.length ? _names[index] : '${_names[index]} + 渐变';
-      _labels.paint(canvas, name, anchor: Offset(0, top), align: Alignment.topLeft);
+      _labelPainter.paint(canvas, name, anchor: Offset(0, top), align: Alignment.topLeft);
 
       canvas
         ..save()
         ..translate(0, top + _rowHeight * 0.65);
-      final painter = row < _patterns.length ? _plain[index] : _gradient[index];
+      final painter = row < _patterns.length ? _plainLinePainters[index] : _gradientLinePainters[index];
       painter.paint(canvas, points, shaderRect: shaderRect);
       canvas.restore();
     }
