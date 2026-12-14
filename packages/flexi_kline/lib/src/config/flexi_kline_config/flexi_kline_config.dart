@@ -44,8 +44,6 @@ class FlexiKlineConfig {
   MainPaintObjectIndicator mainIndicator;
   Set<IIndicatorKey> sub;
 
-  factory FlexiKlineConfig.fromJson(Map<String, dynamic> json) => _$FlexiKlineConfigFromJson(json);
-
   /// 默认配置工厂方法。
   ///
   /// 在无缓存配置时作为兜底方案，替代已移除的
@@ -63,6 +61,42 @@ class FlexiKlineConfig {
       ),
     );
   }
+
+  /// 简化图表的配置: 只有主区蜡烛与时间轴, 可左右平移。
+  ///
+  /// 默认关闭加载更多、X 轴缩放、Y 轴缩放、十字线(含长按)、Y 轴刻度、边框与键盘操作;
+  /// 场景可能需要的开关由参数打开。蜡烛与时间轴的配置不在此列, 由宿主经 `CandleIndicator` 与
+  /// `TimeIndicator` 自行给出。
+  factory FlexiKlineConfig.simple({
+    double mainHeight = defaultMainIndicatorHeight,
+    bool autoLoadMoreData = false,
+    bool enableScale = false,
+    bool enableZoom = false,
+    bool enableCross = false,
+    bool showYAxisTick = false,
+  }) {
+    return FlexiKlineConfig(
+      grid: const GridConfig(
+        horizontal: GridBorder(show: false),
+        vertical: GridBorder(show: false),
+      ),
+      setting: SettingConfig(autoLoadMoreData: autoLoadMoreData, showYAxisTick: showYAxisTick),
+      gesture: GestureConfig(
+        enableLongPress: enableCross,
+        enableScale: enableScale,
+        enableZoom: enableZoom,
+        supportKeyboardShortcuts: false,
+      ),
+      cross: CrossConfig(enable: enableCross),
+      draw: const DrawConfig(),
+      mainIndicator: MainPaintObjectIndicator(
+        size: Size(0, mainHeight),
+        padding: defaultMainIndicatorPadding,
+      ),
+    );
+  }
+
+  factory FlexiKlineConfig.fromJson(Map<String, dynamic> json) => _$FlexiKlineConfigFromJson(json);
 
   Map<String, dynamic> toJson() {
     return _$FlexiKlineConfigToJson(this);

@@ -139,6 +139,7 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
       mainPaintObject.doPaintGridLines(canvas, size);
       mainPaintObject.doPaintPlaceholder(canvas, size);
       for (final paintObject in subPaintObjects) {
+        if (paintObject.height <= 0) continue;
         paintObject.doPaintGridLines(canvas, size);
         paintObject.doPaintPlaceholder(canvas, size);
       }
@@ -209,6 +210,9 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
       } finally {
         if (kProfileMode) FlutterTimeline.finishSync();
       }
+
+      // 高度为 0 的 pane 没有绘制区域(如隐藏的时间轴), 只参与布局与区间计算。
+      if (paintObject.height <= 0) continue;
 
       /// 绘制副区的指标图。网格线是它的第一步, 此刻 paneIndex 已分配, 副区读到的
       /// drawableRect 才是本 pane 的区域。

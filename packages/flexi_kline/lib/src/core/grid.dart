@@ -146,6 +146,8 @@ mixin GridBinding on KlineBindingBase, SettingBinding {
     // 副区底部分隔线
     double height = 0.0;
     for (final object in subPaintObjects) {
+      // 高度为 0 的 pane 底边与上一条分隔线重合, 再画一次半透明线会叠深。
+      if (object.height <= 0) continue;
       height += object.height;
       final dy = sub.top + height;
       lines

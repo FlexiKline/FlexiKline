@@ -208,6 +208,7 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
 
     // 2. 副区 Tips 与十字线内容
     for (final paintObject in subPaintObjects) {
+      if (paintObject.height <= 0) continue;
       paintObject.paintTips(
         canvas,
         offset: offset,
