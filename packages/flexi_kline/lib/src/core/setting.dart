@@ -503,19 +503,34 @@ mixin SettingBinding on KlineBindingBase {
   // Indicator 操作
 
   /// 挂载 Widget 声明的指标。
+  ///
+  /// Controller 已由其他 Widget 挂载过时(宿主换 key、重建子树), 以当前生效的声明为旧声明经 [updateIndicators] 同步。
   void mountIndicators({
     required CandleBaseIndicator candle,
     required TimeBaseIndicator time,
     required List<Indicator> mainIndicators,
     required List<Indicator> subIndicators,
   }) {
-    _paintObjectManager.mountIndicators(
-      candle: candle,
-      time: time,
-      mainIndicators: mainIndicators,
-      subIndicators: subIndicators,
-      context: this,
-    );
+    if (_paintObjectManager.isInitialized) {
+      updateIndicators(
+        oldCandle: candlePaintObject.indicator,
+        newCandle: candle,
+        oldTime: timePaintObject.indicator,
+        newTime: time,
+        oldMainIndicators: _paintObjectManager.mainIndicators.toList(),
+        newMainIndicators: mainIndicators,
+        oldSubIndicators: _paintObjectManager.subIndicators.toList(),
+        newSubIndicators: subIndicators,
+      );
+    } else {
+      _paintObjectManager.mountIndicators(
+        candle: candle,
+        time: time,
+        mainIndicators: mainIndicators,
+        subIndicators: subIndicators,
+        context: this,
+      );
+    }
     _lifecycleNotifier.value = FlexiKlineLifecycle.mounted;
   }
 

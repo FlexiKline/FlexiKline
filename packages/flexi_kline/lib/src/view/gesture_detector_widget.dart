@@ -43,6 +43,7 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
     super.initState();
     logger = controller.logger;
     controller.moveToPositionCallback = moveToPosition;
+    controller.interruptPositionAnimationCallback = _interruptPositionAnimation;
   }
 
   @override
@@ -50,7 +51,17 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
     cancelPositionAnimation();
     // 新 detector 的 initState 可能早于本 dispose, 只清自己登记的回调。
     if (controller.moveToPositionCallback == moveToPosition) controller.moveToPositionCallback = null;
+    if (controller.interruptPositionAnimationCallback == _interruptPositionAnimation) {
+      controller.interruptPositionAnimationCallback = null;
+    }
     super.dispose();
+  }
+
+  /// 数据整段替换复位偏移前打断位置动画; 与 [stopPositionAnimation] 不同, 不取消展开动画。
+  void _interruptPositionAnimation() {
+    if (animationController == null) return;
+    cancelPositionAnimation();
+    controller.onChartPanEnd();
   }
 
   Offset? _doubleTapPosition;

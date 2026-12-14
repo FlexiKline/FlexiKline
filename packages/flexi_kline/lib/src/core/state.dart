@@ -59,6 +59,7 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
     _klineDataCache.clear();
     onLoadMoreCandles = null;
     moveToPositionCallback = null;
+    interruptPositionAnimationCallback = null;
   }
 
   /// 当前数据的流水线没有待合并的批次与待计算的区间; 测试与基准用它判断一次数据变更何时完全生效。
@@ -70,6 +71,10 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
 
   /// 蜡烛图位置动画回调，由手势Widget在挂载后注入.
   MoveToPositionCallback? moveToPositionCallback;
+
+  /// 打断进行中的位置动画(惯性、定位)的回调, 由手势 Widget 在挂载后注入; 复位绘制偏移前调用,
+  /// 否则动画按差分接着推进, 画面跳回初始位置后又继续滑动。
+  VoidCallback? interruptPositionAnimationCallback;
 
   /// 最新一根蜡烛是否移出屏幕 listenable。
   final _isLatestCandleOffScreenNotifier = ValueNotifier(false);
@@ -236,6 +241,7 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
     _notifySpecChange();
     _notifyLoadingState();
     if (resetPaintDxOffset && isMounted) {
+      interruptPositionAnimationCallback?.call();
       _setPaintDxOffset(getInitPaintDxOffset());
     }
     markRepaintChart(geometry: true);

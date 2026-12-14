@@ -123,6 +123,12 @@ final class IndicatorPaintObjectManager with FlexiLog {
   /// 副区指标声明注册表。
   final Map<IIndicatorKey, Indicator> _subIndicatorRegistry = {};
 
+  /// 当前生效的主区指标声明。
+  Iterable<Indicator> get mainIndicators => _mainIndicatorRegistry.values;
+
+  /// 当前生效的副区指标声明。
+  Iterable<Indicator> get subIndicators => _subIndicatorRegistry.values;
+
   Iterable<IIndicatorKey>? _supportMainIndicatorKeys;
   Iterable<IIndicatorKey> get supportMainIndicatorKeys {
     return _supportMainIndicatorKeys ??= _mainIndicatorRegistry.keys;
