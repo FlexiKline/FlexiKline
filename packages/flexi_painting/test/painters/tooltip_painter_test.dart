@@ -105,6 +105,41 @@ void main() {
     expect(canvas.rrectBounds.single, card.bounds);
   });
 
+  group('measureWith', () {
+    const style = TooltipStyle(text: _style, spacing: 8, decoration: _decoration, padding: _padding);
+    final rows = [_row('Open', '1.00'), _row('Close', '123.45')];
+
+    test('无外延时等于绘制出的卡片尺寸, 且绘制复用测量时的排版', () {
+      TooltipPainter.debugMeasureCount = 0;
+      final size = painter.measureWith(rows, style);
+      final card = painter.paintWith(RecordingCanvas(), [...rows], style, anchor: Offset.zero);
+
+      expect(size, card.bounds.size);
+      expect(TooltipPainter.debugMeasureCount, 1);
+    });
+
+    test('AnchoredBorder 的外延计入尺寸', () {
+      const arrow = Size(10, 6);
+      const bubble = TooltipStyle(
+        text: _style,
+        spacing: 8,
+        decoration: ShapeDecoration(
+          color: Color(0xFFF2F2F2),
+          shape: BubbleBorder(arrowSize: arrow),
+        ),
+        padding: _padding,
+      );
+      final size = painter.measureWith(rows, bubble);
+      final card = painter.paintWith(RecordingCanvas(), rows, bubble, anchor: Offset.zero);
+
+      expect(size, Size(card.bounds.width, card.bounds.height + arrow.height));
+    });
+
+    test('没有行时为 Size.zero', () {
+      expect(painter.measureWith(const [], style), Size.zero);
+    });
+  });
+
   test('卡片宽由最宽一行决定而非两列最大宽相加, 每行两列净距不小于 spacing', () {
     final canvas = RecordingCanvas();
     // 最宽 label 行与最宽 value 行分属两行: 两列各取最大再相加会明显过宽。
@@ -181,6 +216,23 @@ void main() {
     expect(canvas.paragraphOffsets[2].dx + p[2].longestLine, closeTo(seam, 0.01));
     expect(canvas.paragraphOffsets[3].dx, closeTo(seam + 8, 0.01));
     expect(p[3].width, lessThanOrEqualTo(120 - 8 - p[0].longestLine + 0.01));
+  });
+
+  test('同一帧两行的 value 文本与样式相同时, 各自按自己的宽度压缩', () {
+    const value = 'same value text here, long enough to be compressed';
+    final canvas = RecordingCanvas();
+    paint(
+      canvas,
+      [_row('Long label', value), _row('a', value)],
+      maxContentWidth: 120,
+    );
+
+    final p = _paragraphs(canvas);
+    // Ahem 测试字体每字符宽 10: 首行 value 上限 12, 第二行上限 102。
+    expect(p[1].longestLine, lessThanOrEqualTo(12 + 0.01));
+    // 第二行不能复用首行 12px 的 painter。
+    expect(p[3].longestLine, greaterThan(60));
+    expect(p[3].longestLine, lessThanOrEqualTo(102 + 0.01));
   });
 
   test('value 换行后各行的起点: spaceEvenly 左对齐, 其余右对齐', () {

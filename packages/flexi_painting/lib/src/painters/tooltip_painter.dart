@@ -164,22 +164,11 @@ final class TooltipPainter implements PaintResource {
     double? minContentWidth,
     double maxContentWidth = double.infinity,
   }) {
-    final TooltipStyle(:spacing, :alignment, :decoration, :padding) = style;
+    final TooltipStyle(:alignment, :decoration, :padding) = style;
     if (infos.isEmpty) return (bounds: Rect.zero, rows: const <Rect>[]);
-    final gap = math.max(0.0, spacing);
-    final key = (
-      style: style.text,
-      gap: gap,
-      alignment: alignment,
-      minContentWidth: minContentWidth,
-      maxContentWidth: maxContentWidth,
-    );
-    final last = _measured;
-    // 按值比较: String 与 TextStyle 的 == 都先判 identical, 调用方每帧新建等值的列表也能命中。
-    final measured = last != null && last.key == key && listEquals(last.rows, infos)
-        ? last
-        : _measured = _measure(infos, key);
-    final (key: _, rows: _, :labelWidth, :valueWidth, :contentWidth, :contentHeight) = measured;
+    final measured = _layout(infos, style, minContentWidth, maxContentWidth);
+    final (:key, rows: _, :labelWidth, :valueWidth, :contentWidth, :contentHeight) = measured;
+    final gap = key.gap;
     final labels = _labelRows;
     final values = _valueRows;
 
@@ -209,6 +198,35 @@ final class TooltipPainter implements PaintResource {
     return (bounds: card, rows: rows);
   }
 
+  /// 卡片外框尺寸(含 padding 与 AnchoredBorder 的外延), 用于绘制前决定摆放。
+  ///
+  /// 排版结果与 [paintWith] 共用: 随后以相同的 infos、样式与约束调用时直接复用。
+  Size measureWith(
+    List<TooltipRow> infos,
+    TooltipStyle style, {
+    double? minContentWidth,
+    double maxContentWidth = double.infinity,
+  }) {
+    if (infos.isEmpty) return Size.zero;
+    final measured = _layout(infos, style, minContentWidth, maxContentWidth);
+    final size = Size(measured.contentWidth, measured.contentHeight);
+    return outsetsOf(style.decoration?.shape).inflateSize(style.padding.inflateSize(size));
+  }
+
+  _Measured _layout(List<TooltipRow> infos, TooltipStyle style, double? minContentWidth, double maxContentWidth) {
+    final key = (
+      style: style.text,
+      gap: math.max(0.0, style.spacing),
+      alignment: style.alignment,
+      minContentWidth: minContentWidth,
+      maxContentWidth: maxContentWidth,
+    );
+    final last = _measured;
+    // 按值比较: String 与 TextStyle 的 == 都先判 identical, 调用方每帧新建等值的列表也能命中。
+    if (last != null && last.key == key && listEquals(last.rows, infos)) return last;
+    return _measured = _measure(infos, key);
+  }
+
   /// 排版各行并定出内容区尺寸, 本帧各行的 painter 留在 [_labelRows] / [_valueRows]。
   _Measured _measure(List<TooltipRow> infos, _MeasureKey key) {
     assert(() {
@@ -223,9 +241,17 @@ final class TooltipPainter implements PaintResource {
     double widest = 0;
     double labelWidth = 0;
     double valueWidth = 0;
-    for (final info in infos) {
-      final label = _labels.layout((info.label, info.labelStyle), build: () => _span(info.label, info.labelStyle));
-      final value = _values.layout((info.value, info.valueStyle), build: () => _span(info.value, info.valueStyle));
+    for (var i = 0; i < infos.length; i++) {
+      final info = infos[i];
+      final label = _labels.layout(
+        (info.label, info.labelStyle),
+        build: () => _span(info.label, info.labelStyle),
+      );
+      // 行号进 key: value 相同的两行压缩约束可能不同, 不能共用 painter。
+      final value = _values.layout(
+        (i, info.value, info.valueStyle),
+        build: () => _span(info.value, info.valueStyle),
+      );
       labels.add(label);
       values.add(value);
       widest = math.max(widest, label.width + gap + value.width);
@@ -243,7 +269,7 @@ final class TooltipPainter implements PaintResource {
         final valueMaxWidth = maxContentWidth - gap - (byColumns ? labelWidth : labels[i].width);
         if (values[i].width <= valueMaxWidth) continue;
         final info = infos[i];
-        values[i] = _values.layout((info.value, info.valueStyle), maxWidth: valueMaxWidth);
+        values[i] = _values.layout((i, info.value, info.valueStyle), maxWidth: valueMaxWidth);
       }
     }
 

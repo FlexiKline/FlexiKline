@@ -6,6 +6,8 @@
 * Add `belowColor` and `belowGradient` to `LineStyle` and `AreaStyle`: passing `split` colors each side of that line separately with one draw call, and shaders are reused while the reference rect and split stay the same.
 * Change `LabelPainter`, `ImagePainter` and `TooltipPainter` to take a `style` function that is read on the first paint and again after `reset`: `paint` and `measure` no longer take a style, and the new `paintWith` and `measureWith` take one per call for styles that follow the data (Breaking Changes).
 * Add `TooltipStyle` holding the column text style, `spacing`, `alignment`, `decoration` and `padding`, which `TooltipPainter.paint` no longer takes (Breaking Changes).
+* Fix `TooltipPainter` truncating a row's value when another row in the same frame has identical value text and style under `maxContentWidth`.
+* Add `TooltipPainter.measureWith` returning the card size with padding and `AnchoredBorder` outsets; a `paintWith` call with the same rows, style and constraints reuses that layout.
 * Replace `LabelPainter.paintAround` with `AroundLabelPainter`, which takes a style per side and caches each one until `reset` (Breaking Changes).
 * Add `PaintResourceList` to create painters lazily per index when their count follows the configuration.
 * Add `PointBuffer.addDashLine` and `PointBuffer.addDottedLine` so several lines with the same paint share one `drawRawPoints`.

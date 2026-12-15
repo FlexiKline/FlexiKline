@@ -67,6 +67,8 @@ final class TextLayoutCache implements PaintResource {
   /// [build] 为 null 时 [key] 本身就是文本(String 或 InlineSpan)。
   ///
   /// [minWidth] / [maxWidth] 是本次调用的排版约束, 与 [LabelStyle] 的同名字段取交集, 不进 key。
+  /// 返回的 painter 归缓存所有, 调用方不要 dispose。相同 key 再次 layout 会按新约束重排, 缓存满时可能交给其他 key 复用。
+  /// 布局样式变化、[reset] 或 [dispose] 会释放它; 需要同时保留多种约束下的结果时换 key(如带上行号)。
   TextPainter layout(
     Object key, {
     Object Function()? build,
