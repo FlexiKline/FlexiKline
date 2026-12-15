@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../kline/kline_page.dart';
+import '../mini_kline/mini_kline_page.dart';
 import '../painting/painting_page.dart';
 
 /// 本地 demo 清单项：标题 + 简介 + 页面构建器。
@@ -30,6 +31,11 @@ class _IndexPageState extends State<IndexPage> {
       title: 'K 线（BTC-USDT）',
       description: '分时 / 15分 / 1时 / 1天 / 1周 + 模拟实时推送',
       pageBuilder: () => const KlinePage(),
+    ),
+    _DemoEntry(
+      title: '小 K 线',
+      description: '固定高度的纯蜡烛图, 只保留左右平移; 周期与 K 线页一致',
+      pageBuilder: () => const MiniKlinePage(),
     ),
     _DemoEntry(
       title: 'Painting 示例',

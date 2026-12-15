@@ -29,9 +29,13 @@ lib/
     ├── data/                 # 数据层（接口、mock 实现、模型）
     ├── presentation/
     │   ├── index/            # Demo 入口页
-    │   ├── kline/            # K 线 feature（竖屏页 + 横屏页）
-    │   │   ├── core/         # 状态层（State 基类、能力 mixin）
-    │   │   └── widgets/      # 周期栏、头部栏、绘图菜单与工具条
+    │   ├── shared/           # 各 K 线形态共用（只依赖 data / theme，不引用形态目录）
+    │   │   ├── kline/        # 状态层（State 基类、能力 mixin）
+    │   │   └── widgets/      # 周期栏
+    │   ├── kline/            # 完整 K 线（竖屏页 + 横屏页）
+    │   │   └── widgets/      # 头部栏、指标栏、绘图菜单与工具条
+    │   ├── mini_kline/       # 小 K 线（固定高度、仅蜡烛与时间轴）
+    │   │   └── widgets/      # 小 K 线区域组件
     │   └── painting/         # Painting 示例页
     ├── theme/                # 应用主题（light/dark ThemeData + 主题模式管理）
     ├── utils/                # 工具（全局 RouteObserver、时间对齐、设备判断、横竖屏切换）

@@ -2,7 +2,7 @@ import 'package:flexi_kline/flexi_kline.dart';
 import 'package:flexi_kline_demo/src/config/app_kline_config.dart';
 import 'package:flexi_kline_demo/src/config/app_kline_indicator_config.dart';
 import 'package:flexi_kline_demo/src/config/app_kline_logger.dart';
-import 'package:flexi_kline_demo/src/presentation/kline/core/kline_state_base.dart';
+import 'package:flexi_kline_demo/src/presentation/shared/kline/kline_state_base.dart';
 import 'package:flexi_kline_demo/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +49,11 @@ class _TestPageState extends KlineStateBase<_TestPage> with AppKlineLoggerMixin 
   @override
   Future<void> loadMoreCandles(KlineSpec spec) async {}
 
+  int appThemeChanges = 0;
+
+  @override
+  void didChangeAppTheme() => appThemeChanges++;
+
   @override
   void dispose() {
     _indicatorConfig.dispose();
@@ -72,10 +77,12 @@ void main() {
       appThemeMode.value = ThemeMode.dark;
       await tester.pump();
       expect(controller.themeChanges, 1);
+      expect(state.appThemeChanges, 1);
 
       appThemeMode.value = ThemeMode.light;
       await tester.pump();
       expect(controller.themeChanges, 2);
+      expect(state.appThemeChanges, 2);
     });
 
     testWidgets('页面销毁后不再监听', (tester) async {

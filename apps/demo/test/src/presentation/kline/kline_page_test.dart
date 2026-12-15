@@ -6,6 +6,7 @@ import 'package:flexi_kline_demo/src/presentation/kline/kline_landscape_page.dar
 import 'package:flexi_kline_demo/src/presentation/kline/kline_page.dart';
 import 'package:flexi_kline_demo/src/presentation/kline/widgets/draw_menubar.dart';
 import 'package:flexi_kline_demo/src/presentation/kline/widgets/title_with_tag.dart';
+import 'package:flexi_kline_demo/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,6 +27,7 @@ class _EmptyRepository implements KlineRepository {
 void main() {
   setUp(() => getIt.registerSingleton<KlineRepository>(_EmptyRepository()));
   tearDown(getIt.reset);
+  tearDown(() => appThemeMode.value = ThemeMode.system);
 
   testWidgets('K 线数据加载中展示加载指示器, 加载结束后隐藏', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: KlinePage()));
@@ -45,6 +47,21 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('应用主题切换后 Tooltip 卡片按新主题重新取色', (tester) async {
+    appThemeMode.value = ThemeMode.light;
+    await tester.pumpWidget(const MaterialApp(home: KlinePage()));
+    await tester.pump();
+    final controller = tester.widget<FlexiKlineWidget>(find.byType(FlexiKlineWidget)).controller;
+    final lightBg = controller.crossConfig.tooltipConfig.backgroundColor;
+
+    appThemeMode.value = ThemeMode.dark;
+    await tester.pump();
+    expect(controller.crossConfig.tooltipConfig.backgroundColor, isNot(lightBg));
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('点击「绘图工具」显示绘图菜单栏, 点退出后收起', (tester) async {

@@ -2,7 +2,6 @@ import 'package:flexi_kline/flexi_kline.dart';
 import 'package:flutter/material.dart' show CircularProgressIndicator;
 import 'package:flutter/widgets.dart';
 
-import '../../../config/app_kline_config.dart';
 import '../../../theme/app_theme.dart';
 
 /// K 线页面 State 公共基类：负责控制器创建销毁、应用主题切换时刷新配色与 K 线视图构建。
@@ -52,12 +51,15 @@ abstract class KlineStateBase<T extends StatefulWidget> extends State<T>
   /// 监听全局 [appThemeMode]：页面被盖住时也刷新，返回后配色已是新主题。
   void _onThemeChanged() {
     _klineController.onThemeChanged();
-    // onThemeChanged 只重建主题派生资源, 不改配置; Tooltip 卡片的颜色在配置里, 须按新主题重新套用。
-    _klineController.updateCrossConfig(
-      (cross) => cross.copyWith(tooltipConfig: AppKlineConfig.styleTooltip(cross.tooltipConfig)),
-    );
+    didChangeAppTheme();
     setState(() {});
   }
+
+  /// 应用主题切换后的扩展点，在重绘前调用。
+  ///
+  /// [FlexiKlineController.onThemeChanged] 只重建主题派生资源，不改配置；配置里写死的颜色由页面在这里按新主题重新套用。
+  @protected
+  void didChangeAppTheme() {}
 
   /// 下拉刷新统一入口。
   ///

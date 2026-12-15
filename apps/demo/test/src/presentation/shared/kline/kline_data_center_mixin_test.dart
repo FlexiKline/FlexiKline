@@ -4,9 +4,9 @@ import 'package:flexi_kline_demo/src/config/app_kline_indicator_config.dart';
 import 'package:flexi_kline_demo/src/config/app_kline_logger.dart';
 import 'package:flexi_kline_demo/src/data/models/kline_interval.dart';
 import 'package:flexi_kline_demo/src/data/repositories/kline_repository.dart';
-import 'package:flexi_kline_demo/src/presentation/kline/core/kline_data_center_mixin.dart';
-import 'package:flexi_kline_demo/src/presentation/kline/core/kline_state_base.dart';
-import 'package:flexi_kline_demo/src/presentation/kline/widgets/kline_interval_bar.dart';
+import 'package:flexi_kline_demo/src/presentation/shared/kline/kline_data_center_mixin.dart';
+import 'package:flexi_kline_demo/src/presentation/shared/kline/kline_state_base.dart';
+import 'package:flexi_kline_demo/src/presentation/shared/widgets/kline_interval_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

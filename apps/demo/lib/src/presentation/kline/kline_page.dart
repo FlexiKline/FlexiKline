@@ -8,14 +8,14 @@ import '../../config/app_kline_logger.dart';
 import '../../data/models/kline_interval.dart';
 import '../../utils/device_util.dart';
 import '../../widgets/theme_toggle_button.dart';
-import 'core/kline_data_center_mixin.dart';
-import 'core/kline_state_base.dart';
+import '../shared/kline/kline_data_center_mixin.dart';
+import '../shared/kline/kline_state_base.dart';
+import '../shared/widgets/kline_interval_bar.dart';
 import 'kline_landscape_page.dart';
 import 'widgets/draw_menubar.dart';
 import 'widgets/draw_toolbar.dart';
 import 'widgets/kline_header_bar.dart';
 import 'widgets/kline_indicator_bar.dart';
-import 'widgets/kline_interval_bar.dart';
 import 'widgets/title_with_tag.dart';
 
 /// 第一个形态：BTCUSDT 蜡烛 K 线（分时/15m/1h/1d/1w + 模拟实时推送）。
@@ -87,6 +87,14 @@ class _KlinePageState extends KlineStateBase<KlinePage> with KlineDataCenterMixi
       initialSubIndicatorKeys: {volMaIndicatorKey},
     );
     super.initState();
+  }
+
+  /// Tooltip 卡片的颜色写在配置里，主题切换后按新主题重新套用。
+  @override
+  void didChangeAppTheme() {
+    klineController.updateCrossConfig(
+      (cross) => cross.copyWith(tooltipConfig: AppKlineConfig.styleTooltip(cross.tooltipConfig)),
+    );
   }
 
   @override

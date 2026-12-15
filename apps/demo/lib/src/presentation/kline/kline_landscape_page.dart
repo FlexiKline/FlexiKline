@@ -7,9 +7,9 @@ import '../../config/app_kline_logger.dart';
 import '../../data/models/kline_interval.dart';
 import '../../utils/screen_orientation.dart';
 import '../../widgets/theme_toggle_button.dart';
-import 'core/kline_data_center_mixin.dart';
-import 'core/kline_state_base.dart';
-import 'widgets/kline_interval_bar.dart';
+import '../shared/kline/kline_data_center_mixin.dart';
+import '../shared/kline/kline_state_base.dart';
+import '../shared/widgets/kline_interval_bar.dart';
 import 'widgets/title_with_tag.dart';
 
 /// 横屏页退出时交回竖屏页的结果；需要回传更多数据时在这里加命名字段。
@@ -91,6 +91,14 @@ class _KlineLandscapePageState extends KlineStateBase<KlineLandscapePage>
     _indicatorConfig = widget.indicatorConfig ?? AppKlineIndicatorConfig();
     _klineConfig = widget.klineConfig ?? AppKlineConfig();
     super.initState();
+  }
+
+  /// Tooltip 卡片的颜色写在配置里，主题切换后按新主题重新套用。
+  @override
+  void didChangeAppTheme() {
+    klineController.updateCrossConfig(
+      (cross) => cross.copyWith(tooltipConfig: AppKlineConfig.styleTooltip(cross.tooltipConfig)),
+    );
   }
 
   @override

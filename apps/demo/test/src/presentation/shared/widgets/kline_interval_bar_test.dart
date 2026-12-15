@@ -1,5 +1,5 @@
 import 'package:flexi_kline_demo/src/data/models/kline_interval.dart';
-import 'package:flexi_kline_demo/src/presentation/kline/widgets/kline_interval_bar.dart';
+import 'package:flexi_kline_demo/src/presentation/shared/widgets/kline_interval_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
