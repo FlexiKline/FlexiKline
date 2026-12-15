@@ -450,22 +450,30 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
 
   /// 绘制柱状蜡烛（实心、空心、涨跌空心与 OHLC 美国线）, 只画下标区间 [start, end) 内的蜡烛。
   ///
-  /// [lineWidth] 是影线、OHLC 开收短线与空心实体边框的线宽; 实心实体的宽度是 candleWidth。
+  /// [wickWidth] 是实心与空心蜡烛的影线线宽, 不超过蜡烛宽度的一半, 窄蜡烛的影线才与实体分得出粗细;
+  /// 不大于 0 时不画影线(画笔线宽 0 在 Flutter 里是 hairline, 不是不画)。实心实体的宽度是 candleWidth,
+  /// 空心实体边框固定 1(窄蜡烛下同样不超过一半), OHLC 的竖线与开收短线固定 1, 它们都不受 [wickWidth] 影响; OHLC 总宽为 candleWidth。
   /// [latest] 非空时代替最新一根蜡烛的数据绘制, 如过渡动画的中间值。
   void paintBarChart(
     Canvas canvas, {
     required int start,
     required int end,
     required ChartBarStyle style,
-    double lineWidth = 1,
+    double wickWidth = 1,
     FlexiCandleModel? latest,
   }) {
     if (!klineData.checkStartAndEnd(start, end)) return;
     final isOhlc = style == ChartBarStyle.ohlc;
     final hollowLong = style.isHollowUp;
     final hollowShort = style.isHollowDown;
-    // OHLC 开收短线的长度, 或空心实体的半宽。
-    final halfWidth = isOhlc ? candleWidthHalf : candleWidthHalf - candleSpacing;
+    // OHLC 借用影线的缓冲与画笔, 线宽固定 1。
+    final wick = isOhlc ? 1.0 : math.min(wickWidth, candleWidth * 0.5);
+    final showWick = wick > 0;
+    final border = math.min(1.0, candleWidth * 0.5);
+    // OHLC 开收短线的长度: 一根美国线总宽为 candleWidth, 相邻两根之间留出蜡烛间距。
+    final tick = candleWidth * 0.5;
+    // 空心实体边框中线的半宽, 使边框外沿正好是 candleWidth, 与实心实体等宽。
+    final hollowHalf = (candleWidth - border) * 0.5;
 
     final last = klineData.length - 1;
     for (var i = start; i < end; i++) {
@@ -480,23 +488,25 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
       if (isOhlc) {
         bars.wicks
           ..addSegment(dx, high, dx, low)
-          ..addSegment(dx - halfWidth, open, dx, open)
-          ..addSegment(dx + halfWidth, close, dx, close);
+          ..addSegment(dx - tick, open, dx, open)
+          ..addSegment(dx + tick, close, dx, close);
       } else if (isLong ? hollowLong : hollowShort) {
         // 影线只画到实体边缘, 不穿过边框。
         final top = math.min(open, close);
         final bottom = math.max(open, close);
-        bars.wicks.addSegment(dx, high, dx, top);
-        if (low > bottom) bars.wicks.addSegment(dx, low, dx, bottom);
-        bars.addHollowBody(Rect.fromLTRB(dx - halfWidth, top, dx + halfWidth, bottom));
+        if (showWick) {
+          bars.wicks.addSegment(dx, high, dx, top);
+          if (low > bottom) bars.wicks.addSegment(dx, low, dx, bottom);
+        }
+        bars.addHollowBody(Rect.fromLTRB(dx - hollowHalf, top, dx + hollowHalf, bottom));
       } else {
-        bars.wicks.addSegment(dx, high, dx, low);
+        if (showWick) bars.wicks.addSegment(dx, high, dx, low);
         bars.bodies.addSegment(dx, open, dx, close);
       }
     }
 
-    final long = _longBars..setPaints(longColor, lineWidth: lineWidth, bodyWidth: candleWidth);
-    final short = _shortBars..setPaints(shortColor, lineWidth: lineWidth, bodyWidth: candleWidth);
+    final long = _longBars..setPaints(longColor, wickWidth: wick, borderWidth: border, bodyWidth: candleWidth);
+    final short = _shortBars..setPaints(shortColor, wickWidth: wick, borderWidth: border, bodyWidth: candleWidth);
     // 按几何分层而非按颜色: 实体盖住任何穿过它的影线(含相邻异色蜡烛的粗影线), 空心边框在最上层。
     long.flushWicks(canvas);
     short.flushWicks(canvas);
@@ -561,8 +571,10 @@ final class _CandleBatch implements PaintResource {
   final _hollowBodies = Path();
   bool _hasHollow = false;
 
-  /// 影线、短线与空心边框共用。
-  final _linePaint = Paint()..style = PaintingStyle.stroke;
+  /// 影线与 OHLC 的竖线、开收短线。
+  final _wickPaint = Paint()..style = PaintingStyle.stroke;
+
+  final _borderPaint = Paint()..style = PaintingStyle.stroke;
 
   /// 端帽保持 butt, 否则实体两端各外延半个线宽。
   final _bodyPaint = Paint()..style = PaintingStyle.stroke;
@@ -573,23 +585,31 @@ final class _CandleBatch implements PaintResource {
   }
 
   /// 本帧的颜色与线宽, 在各 flush 之前设置。
-  void setPaints(Color color, {required double lineWidth, required double bodyWidth}) {
-    _linePaint
+  void setPaints(
+    Color color, {
+    required double wickWidth,
+    required double borderWidth,
+    required double bodyWidth,
+  }) {
+    _wickPaint
       ..color = color
-      ..strokeWidth = lineWidth;
+      ..strokeWidth = wickWidth;
+    _borderPaint
+      ..color = color
+      ..strokeWidth = borderWidth;
     _bodyPaint
       ..color = color
       ..strokeWidth = bodyWidth;
   }
 
   /// 三类几何分开提交并各自清空, 由调用方决定涨跌两批之间的层级。
-  void flushWicks(Canvas canvas) => wicks.flush(canvas, ui.PointMode.lines, _linePaint);
+  void flushWicks(Canvas canvas) => wicks.flush(canvas, ui.PointMode.lines, _wickPaint);
 
   void flushBodies(Canvas canvas) => bodies.flush(canvas, ui.PointMode.lines, _bodyPaint);
 
   void flushHollowBodies(Canvas canvas) {
     if (!_hasHollow) return;
-    canvas.drawPath(_hollowBodies, _linePaint);
+    canvas.drawPath(_hollowBodies, _borderPaint);
     _clearHollow();
   }
 

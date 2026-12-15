@@ -71,7 +71,7 @@ class _Candle extends CandleIndicator {
     super.countdownHoldDuration,
     super.intervalChartTypes,
     super.line,
-    super.barLineWidth,
+    super.wickWidth,
     super.showLatestPoint,
   });
 
@@ -803,7 +803,7 @@ void main() {
   group('批量蜡烛', () {
     /// 蜡烛影线与实体的批量绘制, 按线宽认: 网格线与最新价虚线也走 drawRawPoints, 不计入。
     List<Invocation> rawPoints(RecordingCanvas canvas) {
-      final widths = {CandleIndicator().barLineWidth, chart.candleWidth};
+      final widths = {CandleIndicator().wickWidth, chart.candleWidth};
       return canvas.invocations
           .where(
             (i) => i.memberName == #drawRawPoints && widths.contains((i.positionalArguments[2] as Paint).strokeWidth),
@@ -818,7 +818,7 @@ void main() {
       final calls = rawPoints(canvas);
       expect(calls, hasLength(4));
       final widths = [for (final c in calls) (c.positionalArguments[2] as Paint).strokeWidth];
-      final line = CandleIndicator().barLineWidth;
+      final line = CandleIndicator().wickWidth;
       expect(widths, [line, line, chart.candleWidth, chart.candleWidth], reason: '先画两色影线, 再画两色实体');
       final bodyLines = canvas.invocations.where(
         (i) => i.memberName == #drawLine && (i.positionalArguments[2] as Paint).strokeWidth == chart.candleWidth,
@@ -867,7 +867,7 @@ void main() {
       final hollow = canvas.invocations
           .where((i) => i.memberName == #drawPath)
           .where(
-            (i) => (i.positionalArguments[1] as Paint).strokeWidth == CandleIndicator().barLineWidth,
+            (i) => (i.positionalArguments[1] as Paint).strokeWidth == CandleIndicator().wickWidth,
           )
           .toList();
       expect(hollow, hasLength(2));
@@ -881,19 +881,113 @@ void main() {
       expect(colors, {chart.theme.longColor.toARGB32(), chart.theme.shortColor.toARGB32()});
     });
 
-    testWidgets('影线与空心实体边框的线宽取 barLineWidth', (tester) async {
+    /// 本帧所有 drawRawPoints 与 drawPath 的画笔线宽, 按调用顺序。
+    List<double> strokeWidths(RecordingCanvas canvas) => [
+      for (final i in canvas.invocations)
+        if (i.memberName == #drawRawPoints)
+          (i.positionalArguments[2] as Paint).strokeWidth
+        else if (i.memberName == #drawPath)
+          (i.positionalArguments[1] as Paint).strokeWidth,
+    ];
+
+    testWidgets('空心: 影线取 wickWidth, 边框固定 1', (tester) async {
       const width = 1.5;
-      await mount(tester, _Candle(chartType: FlexiChartType.barHollow, barLineWidth: width));
+      await mount(tester, _Candle(chartType: FlexiChartType.barHollow, wickWidth: width));
       final canvas = await paint(tester);
 
-      final strokes = [
+      final strokes = strokeWidths(canvas);
+      expect(strokes.where((w) => w == width), hasLength(2), reason: '涨跌影线各一批');
+      expect(strokes.where((w) => w == 1), hasLength(2), reason: '涨跌空心边框各一条 Path, 不随 wickWidth');
+    });
+
+    testWidgets('影线宽度不超过蜡烛宽度的一半, 窄蜡烛的影线比实体细', (tester) async {
+      await mount(tester, _Candle(chartType: FlexiChartType.barSolid, wickWidth: 4));
+      chart.onChartScaleTo(3 / chart.candleWidth);
+      final canvas = await paint(tester);
+
+      final strokes = strokeWidths(canvas);
+      expect(chart.candleWidth, 3, reason: '前置条件: 蜡烛宽度已生效');
+      expect(strokes.where((w) => w == 1.5), hasLength(2), reason: '涨跌影线各一批, 取 candleWidth 的一半而非 wickWidth');
+      expect(strokes.where((w) => w == 3), hasLength(2), reason: '涨跌实体各一批, 线宽仍是 candleWidth');
+      expect(strokes, isNot(contains(4)));
+    });
+
+    testWidgets('空心: 最小宽度下实体的边框仍有宽度, 不退化成与影线重合的一条线', (tester) async {
+      await mount(tester, _Candle(chartType: FlexiChartType.barHollow), candles: _alternating(count: 1));
+      chart.onChartScaleTo(1 / chart.candleWidth);
+      final canvas = _PathBoundsCanvas();
+      chart.paintChart(canvas, chart.canvasRect.size);
+
+      expect(chart.candleWidth, 1, reason: '前置条件: 已缩到最小宽度');
+      expect(canvas.pathWidths, isNotEmpty);
+      expect(canvas.pathWidths.where((w) => w > 0), isNotEmpty, reason: '实体矩形宽度不为 0');
+    });
+
+    testWidgets('空心: 边框外沿与实心实体等宽, 不随间距变窄', (tester) async {
+      await mount(tester, _Candle(chartType: FlexiChartType.barHollow), candles: _alternating(count: 1));
+      chart.onChartScaleTo(14 / chart.candleWidth);
+      final canvas = _PathBoundsCanvas();
+      chart.paintChart(canvas, chart.canvasRect.size);
+
+      expect(chart.candleWidth, 14, reason: '前置条件: 间距按宽度派生, 此时为 2');
+      expect(canvas.pathWidths, isNotEmpty);
+      expect(canvas.pathWidths.first, 13, reason: '边框中线宽 = candleWidth - 边框线宽, 外沿 = candleWidth');
+    });
+
+    testWidgets('OHLC: 开收短线各伸出 candleWidth 的一半, 相邻两根之间留有间距', (tester) async {
+      await mount(tester, _Candle(chartType: FlexiChartType.barOhlc), candles: _alternating(count: 1));
+      chart.onChartScaleTo(14 / chart.candleWidth);
+      final canvas = await paint(tester);
+
+      expect(chart.candleWidth, 14, reason: '前置条件: 间距按宽度派生, 此时为 2');
+      final xs = [
         for (final i in canvas.invocations)
-          if (i.memberName == #drawRawPoints)
-            (i.positionalArguments[2] as Paint).strokeWidth
-          else if (i.memberName == #drawPath)
-            (i.positionalArguments[1] as Paint).strokeWidth,
+          if (i.memberName == #drawRawPoints && (i.positionalArguments[2] as Paint).strokeWidth == 1)
+            for (final (k, v) in (i.positionalArguments[1] as Float32List).indexed)
+              if (k.isEven) v,
       ];
-      expect(strokes.where((w) => w == width), hasLength(4), reason: '涨跌影线各一批、涨跌空心实体各一条 Path');
+      final dx = chart.indexToDx(0);
+      expect(xs.reduce(math.min), closeTo(dx - 7, 1e-3), reason: '开盘短线向左伸出 candleWidth / 2');
+      expect(xs.reduce(math.max), closeTo(dx + 7, 1e-3), reason: '收盘短线向右伸出 candleWidth / 2');
+    });
+
+    testWidgets('OHLC 不读 wickWidth, 竖线与开收短线固定 1', (tester) async {
+      final candle = await mount(tester, _Candle(chartType: FlexiChartType.barOhlc, wickWidth: 4));
+      chart.onChartScaleTo(3 / chart.candleWidth);
+      final canvas = await paint(tester);
+
+      final calls = canvas.invocations
+          .where((i) => i.memberName == #drawRawPoints && (i.positionalArguments[2] as Paint).strokeWidth == 1)
+          .toList();
+      expect(calls, hasLength(2), reason: '涨跌各一批');
+      final segments = calls.fold<int>(0, (n, c) => n + (c.positionalArguments[1] as Float32List).length ~/ 4);
+      expect(segments, (candle.paintEnd - candle.paintStart) * 3);
+      expect(strokeWidths(canvas), isNot(contains(4)));
+    });
+
+    testWidgets('wickWidth 为 0: 实心只画实体, 不画影线', (tester) async {
+      await mount(tester, _Candle(chartType: FlexiChartType.barSolid, wickWidth: 0));
+      final canvas = await paint(tester);
+
+      final strokes = strokeWidths(canvas);
+      expect(strokes, isNot(contains(0)), reason: '线宽 0 是 hairline, 不能交给画笔');
+      expect(strokes.where((w) => w == chart.candleWidth), hasLength(2), reason: '涨跌实体各一批');
+      expect(strokes.where((w) => w == 1), isEmpty, reason: '不画影线');
+    });
+
+    testWidgets('wickWidth 为 0: 空心只画边框, 不画影线', (tester) async {
+      await mount(tester, _Candle(chartType: FlexiChartType.barHollow, wickWidth: 0));
+      final canvas = await paint(tester);
+
+      final strokes = strokeWidths(canvas);
+      expect(strokes, isNot(contains(0)), reason: '线宽 0 是 hairline, 不能交给画笔');
+      final borders = canvas.invocations.where((i) => i.memberName == #drawPath);
+      expect(borders, hasLength(2), reason: '涨跌空心边框各一条 Path, 线宽固定 1');
+      expect(borders.every((i) => (i.positionalArguments[1] as Paint).strokeWidth == 1), isTrue);
+      final wicks = canvas.invocations.where(
+        (i) => i.memberName == #drawRawPoints && (i.positionalArguments[2] as Paint).strokeWidth == 1,
+      );
+      expect(wicks, isEmpty, reason: '不画影线');
     });
 
     testWidgets('OHLC: 每根三段(影线 + 开盘左短线 + 收盘右短线), 按涨跌两批', (tester) async {
@@ -1293,5 +1387,18 @@ class _MarkObject extends CandlePaintObject {
   @override
   void paintPriceMark(Canvas canvas, Offset offset, double val, MarkConfig markConfig) {
     marks.add((dx: offset.dx, value: val.toDouble()));
+  }
+}
+
+/// 记下 `drawPath` 调用时的路径宽度: 空心实体的 Path 画完即被复用清空, 事后读不到。
+class _PathBoundsCanvas extends RecordingCanvas {
+  final pathWidths = <double>[];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName == #drawPath) {
+      pathWidths.add((invocation.positionalArguments[0] as Path).getBounds().width);
+    }
+    return super.noSuchMethod(invocation);
   }
 }

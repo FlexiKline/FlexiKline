@@ -20,7 +20,7 @@ metadata:
 - Call `switchKlineData(spec)` first. Updates whose `spec` does not match the current data are ignored.
 - The framework never persists the configuration on its own. Call `controller.storeFlexiKlineConfig()` before the page is destroyed or when the user saves; when several controllers share one configuration, only its owner saves.
 - Call `controller.onThemeChanged()` after the theme changes. When a style source outside the configuration changes (such as `DrawToolsConfig.configure`), call `controller.resetPaintResources()`.
-- Candle styles live on `CandleIndicator`: `chartType`, `barLineWidth` (wicks and hollow borders); the line chart uses `line` (`LineConfig`, `smoothness` above 0 draws a smooth curve) and `lineFill`, `longFill`, `shortFill`.
+- Candle styles live on `CandleIndicator`: `chartType`, `wickWidth` (wicks of solid and hollow candles; hollow borders and OHLC are fixed at width 1); the line chart uses `line` (`LineConfig`, `smoothness` above 0 draws a smooth curve) and `lineFill`, `longFill`, `shortFill`.
 - The latest price countdown is controlled by `CandleIndicator.showCountdown` and reads `PaintContext.now()`; pass `FlexiKlineController(clock: ...)` to use server time.
 - The cross tooltip keeps clear of the Y-axis ticks by default (`TooltipConfig.avoidYAxisTicks`); do not enlarge `margin` by the tick width yourself.
 - An app interval implementing `ITimeInterval` (usually an enum) must provide a stable `key`, preferably the enum `name`; the key is written into the saved configuration.

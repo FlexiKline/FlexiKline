@@ -158,7 +158,7 @@ class CandleIndicator extends CandleBaseIndicator {
     this.hideMainIndicatorsInLineChartMode = true,
     this.longColor,
     this.shortColor,
-    this.barLineWidth = 1,
+    this.wickWidth = 1,
     this.line = const LineConfig(paint: PaintConfig(strokeWidth: 1)),
     this.lineFill = GradientPresets.lineChart,
     this.longFill = GradientPresets.long,
@@ -225,8 +225,10 @@ class CandleIndicator extends CandleBaseIndicator {
   // 自定义下跌颜色
   final Color? shortColor;
 
-  /// 柱状蜡烛的线宽: 影线、OHLC 开收短线与空心实体边框; 实心实体的宽度是蜡烛宽度。
-  final double barLineWidth;
+  /// 实心与空心蜡烛的影线线宽, 不超过蜡烛宽度的一半; 不大于 0 时不画影线。
+  ///
+  /// 实心实体的宽度是蜡烛宽度; 空心实体边框与 OHLC 的线宽固定为 1, 不受它影响; 线图的线宽取 [line]。
+  final double wickWidth;
 
   /// 线图的线: 线型、线宽与 [LineConfig.smoothness] 对两种线图都生效, 填充边沿取同一平滑度以贴合线。
   ///
@@ -599,7 +601,7 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
           start: start,
           end: end,
           style: style,
-          lineWidth: indicator.barLineWidth,
+          wickWidth: indicator.wickWidth,
           latest: displayLatestCandle(),
         );
         paintExtremeMarks(canvas, start: start, end: end);

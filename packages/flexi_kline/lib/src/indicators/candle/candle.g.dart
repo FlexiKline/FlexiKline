@@ -65,7 +65,7 @@ abstract class _$CandleIndicatorCWProxy {
 
   CandleIndicator shortColor(Color? shortColor);
 
-  CandleIndicator barLineWidth(double barLineWidth);
+  CandleIndicator wickWidth(double wickWidth);
 
   CandleIndicator line(LineConfig line);
 
@@ -109,7 +109,7 @@ abstract class _$CandleIndicatorCWProxy {
     bool hideMainIndicatorsInLineChartMode,
     Color? longColor,
     Color? shortColor,
-    double barLineWidth,
+    double wickWidth,
     LineConfig line,
     GradientConfig? lineFill,
     GradientConfig? longFill,
@@ -229,8 +229,7 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
   CandleIndicator shortColor(Color? shortColor) => call(shortColor: shortColor);
 
   @override
-  CandleIndicator barLineWidth(double barLineWidth) =>
-      call(barLineWidth: barLineWidth);
+  CandleIndicator wickWidth(double wickWidth) => call(wickWidth: wickWidth);
 
   @override
   CandleIndicator line(LineConfig line) => call(line: line);
@@ -283,7 +282,7 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
     Object? hideMainIndicatorsInLineChartMode = const $CopyWithPlaceholder(),
     Object? longColor = const $CopyWithPlaceholder(),
     Object? shortColor = const $CopyWithPlaceholder(),
-    Object? barLineWidth = const $CopyWithPlaceholder(),
+    Object? wickWidth = const $CopyWithPlaceholder(),
     Object? line = const $CopyWithPlaceholder(),
     Object? lineFill = const $CopyWithPlaceholder(),
     Object? longFill = const $CopyWithPlaceholder(),
@@ -415,11 +414,10 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
           ? _value.shortColor
           // ignore: cast_nullable_to_non_nullable
           : shortColor as Color?,
-      barLineWidth:
-          barLineWidth == const $CopyWithPlaceholder() || barLineWidth == null
-          ? _value.barLineWidth
+      wickWidth: wickWidth == const $CopyWithPlaceholder() || wickWidth == null
+          ? _value.wickWidth
           // ignore: cast_nullable_to_non_nullable
-          : barLineWidth as double,
+          : wickWidth as double,
       line: line == const $CopyWithPlaceholder() || line == null
           ? _value.line
           // ignore: cast_nullable_to_non_nullable
@@ -609,7 +607,7 @@ CandleIndicator _$CandleIndicatorFromJson(
     json['shortColor'],
     const ColorConverter().fromJson,
   ),
-  barLineWidth: (json['barLineWidth'] as num?)?.toDouble() ?? 1,
+  wickWidth: (json['wickWidth'] as num?)?.toDouble() ?? 1,
   line: json['line'] == null
       ? const LineConfig(paint: PaintConfig(strokeWidth: 1))
       : LineConfig.fromJson(json['line'] as Map<String, dynamic>),
@@ -666,7 +664,7 @@ Map<String, dynamic> _$CandleIndicatorToJson(CandleIndicator instance) =>
         instance.shortColor,
         const ColorConverter().toJson,
       ),
-      'barLineWidth': instance.barLineWidth,
+      'wickWidth': instance.wickWidth,
       'line': instance.line.toJson(),
       'lineFill': ?instance.lineFill?.toJson(),
       'longFill': ?instance.longFill?.toJson(),
