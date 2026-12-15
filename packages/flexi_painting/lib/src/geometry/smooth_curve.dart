@@ -28,6 +28,13 @@ abstract final class SmoothCurve {
   /// 单段切分的上限: 弯曲程度极大的段(如 y 跨度达数万像素)切到上限后, 偏差可能超过 tolerance。
   static const _maxPieces = 256;
 
+  /// 交点二分的次数。每次把区间对半缩小, 24 次后参数误差约 2⁻²⁴, 与 float32 的尾数精度同量级,
+  /// 再多迭代在坐标精度内没有可见作用。
+  static const _crossingIterations = 24;
+
+  /// [alignX] 把相差不超过它的两个 x 视为同一个, 单位为画布坐标下的像素。
+  static const _alignEpsilon = 1e-6;
+
   /// 把曲线追加到 [path]: [connect] 为 false 时先 moveTo 首点, 否则 lineTo 首点;
   /// [reverse] 时从末点画到首点, 与正向是同一条曲线。
   ///
@@ -132,7 +139,7 @@ abstract final class SmoothCurve {
     final d2 = d3 - _ty(a, i + 1, smoothness) + _ty(b, i + 1, smoothness);
     var lo = 0.0, hi = 1.0;
     final negativeAtLo = d0 < 0;
-    for (var k = 0; k < 40; k++) {
+    for (var k = 0; k < _crossingIterations; k++) {
       final mid = (lo + hi) / 2;
       final value = _bezier(d0, d1, d2, d3, mid);
       if (value == 0) return mid;
@@ -143,6 +150,39 @@ abstract final class SmoothCurve {
       }
     }
     return (lo + hi) / 2;
+  }
+
+  /// 只保留 [a] 与 [b] 中 x 相同的点, 返回的两条线点数相同、每个点的 x 相同, 可直接交给 [crossingAt]。
+  ///
+  /// 两条线的 x 都须递增; 相差不超过 [_alignEpsilon] 的 x 视为相同, 返回的两个点都取 [a] 的 x。
+  /// 点保持原坐标, 不插值, 所以与 smoothness 无关; 没有相同 x 时返回两个空列表。
+  ///
+  /// 去掉的点会改变相邻点的切向: 要让 [crossingAt] 的交点落在画出的线上, 须画返回的点列。
+  static ({List<Offset> a, List<Offset> b}) alignX(List<Offset> a, List<Offset> b) {
+    assert(_isIncreasingX(a) && _isIncreasingX(b), 'alignX needs strictly increasing x on both lines.');
+    final alignedA = <Offset>[], alignedB = <Offset>[];
+    var i = 0, j = 0;
+    while (i < a.length && j < b.length) {
+      final diff = a[i].dx - b[j].dx;
+      if (diff.abs() <= _alignEpsilon) {
+        alignedA.add(a[i]);
+        alignedB.add(Offset(a[i].dx, b[j].dy));
+        i++;
+        j++;
+      } else if (diff < 0) {
+        i++;
+      } else {
+        j++;
+      }
+    }
+    return (a: alignedA, b: alignedB);
+  }
+
+  static bool _isIncreasingX(List<Offset> points) {
+    for (var i = 1; i < points.length; i++) {
+      if (points[i].dx <= points[i - 1].dx) return false;
+    }
+    return true;
   }
 
   /// [points] 第 [i] 段在参数 [t] 处的点; smoothness 为 0 时在两点间线性插值。

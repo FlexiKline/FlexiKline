@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'package:flexi_kline/flexi_kline.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -27,6 +28,9 @@ void main() {
       expect(config.gesture.enableLongPress, isFalse);
       expect(config.gesture.supportKeyboardShortcuts, isFalse);
       expect(config.gesture.enableInertialPan, isTrue);
+      expect(config.setting.candleWidth, 7);
+      expect(config.setting.latestCandleInitOffset, 80);
+      expect(config.mainIndicator.padding, defaultMainIndicatorPadding);
       expect(config.cross.enable, isFalse);
       expect(config.grid.horizontal.show, isFalse);
       expect(config.grid.vertical.show, isFalse);
@@ -40,6 +44,9 @@ void main() {
     test('parameters turn the switches back on', () {
       final config = FlexiKlineConfig.simple(
         mainHeight: 180,
+        mainPadding: const EdgeInsets.symmetric(vertical: 12),
+        candleWidth: 16,
+        latestCandleInitOffset: 20,
         autoLoadMoreData: true,
         enableScale: true,
         enableZoom: true,
@@ -48,6 +55,9 @@ void main() {
       );
 
       expect(config.mainIndicator.height, 180);
+      expect(config.mainIndicator.padding, const EdgeInsets.symmetric(vertical: 12));
+      expect(config.setting.candleWidth, 16);
+      expect(config.setting.latestCandleInitOffset, 20);
       expect(config.setting.autoLoadMoreData, isTrue);
       expect(config.setting.showYAxisTick, isTrue);
       expect(config.gesture.enableScale, isTrue);

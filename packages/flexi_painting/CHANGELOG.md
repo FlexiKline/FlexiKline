@@ -14,7 +14,7 @@
 * Keep the outline and shadow paths of `ShapeDecoration`s other than rounded rectangles cached while a label or image moves, by painting the decoration at the origin of a translated canvas.
 * Add `TextLayoutCache.debugThrashCount` and a one-time debug warning when a pool keeps laying out text it just evicted, which means its `capacity` is smaller than the keys drawn per frame.
 * Add `smoothness` to `LineStyle` and `AreaStyle`: above 0, lines and area edges become a curve through every point that never goes past the y range of neighboring points, with flat tangents at peaks and troughs; 0 keeps the polyline, and `paintPolygon` is not affected.
-* Add `SmoothCurve` to build, flatten and sample that curve, and to find where two curves drawn on the same x points cross.
+* Add `SmoothCurve` to build, flatten and sample that curve, and to find where two curves drawn on the same x points cross; `SmoothCurve.alignX` keeps the points two lines share an x for, so they can be passed to `crossingAt`.
 * Add `RawImageSpan.shape` to clip an inline image to a shape and paint its border, such as a round avatar with a ring; `CircleBorder` clips with `clipRRect` in `ImagePainter` as well.
 * Add `LabelStyle.capHeight`: with the ratio of capital letter height to `fontSize`, the text moves vertically so the capitals above the first baseline are centered in the content area, which centers a letter or digit in a round badge whatever the font's line spacing.
 * Add `LineStyle.copyWith` and `AreaStyle.copyWith`; `LineStyle.copyWith` goes through the main constructor, so fields that do not apply to the new pattern are normalized again.

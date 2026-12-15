@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'dart:ui';
+import 'package:flutter/painting.dart';
 
 import '../../constant.dart';
 import '../../framework/export.dart';
@@ -69,6 +69,9 @@ class FlexiKlineConfig {
   /// `TimeIndicator` 自行给出。
   factory FlexiKlineConfig.simple({
     double mainHeight = defaultMainIndicatorHeight,
+    EdgeInsets mainPadding = defaultMainIndicatorPadding,
+    double candleWidth = 7,
+    double latestCandleInitOffset = 80,
     bool autoLoadMoreData = false,
     bool enableScale = false,
     bool enableZoom = false,
@@ -80,7 +83,12 @@ class FlexiKlineConfig {
         horizontal: GridBorder(show: false),
         vertical: GridBorder(show: false),
       ),
-      setting: SettingConfig(autoLoadMoreData: autoLoadMoreData, showYAxisTick: showYAxisTick),
+      setting: SettingConfig(
+        candleWidth: candleWidth,
+        latestCandleInitOffset: latestCandleInitOffset,
+        autoLoadMoreData: autoLoadMoreData,
+        showYAxisTick: showYAxisTick,
+      ),
       gesture: GestureConfig(
         enableLongPress: enableCross,
         enableScale: enableScale,
@@ -91,7 +99,7 @@ class FlexiKlineConfig {
       draw: const DrawConfig(),
       mainIndicator: MainPaintObjectIndicator(
         size: Size(0, mainHeight),
-        padding: defaultMainIndicatorPadding,
+        padding: mainPadding,
       ),
     );
   }

@@ -212,4 +212,62 @@ void main() {
       expect(() => SmoothCurve.crossingAt(_line([1, 2, 3, 4]), neighbor, 1, 0.5), throwsAssertionError);
     });
   });
+
+  group('SmoothCurve.alignX', () {
+    List<Offset> points(List<double> xs, List<double> ys) => [for (var i = 0; i < xs.length; i++) Offset(xs[i], ys[i])];
+
+    test('x 已一致时原样返回', () {
+      final a = _line([10, 20, 60, 40]), b = _line([50, 40, 30, 70]);
+      final aligned = SmoothCurve.alignX(a, b);
+
+      expect(aligned.a, a);
+      expect(aligned.b, b);
+    });
+
+    test('只保留两条线都有的 x, 点保持原坐标', () {
+      final a = points([0, 10, 20, 30], [1, 2, 3, 4]);
+      final b = points([5, 10, 20, 35], [9, 8, 7, 6]);
+      final aligned = SmoothCurve.alignX(a, b);
+
+      expect(aligned.a, [const Offset(10, 2), const Offset(20, 3)]);
+      expect(aligned.b, [const Offset(10, 8), const Offset(20, 7)]);
+    });
+
+    test('相差不超过 1e-6 的 x 视为相同, 两条线都取 a 的 x', () {
+      final a = points([0, 10, 20], [1, 2, 3]);
+      final b = points([0, 10 + 1e-9, 20 - 1e-7], [4, 5, 6]);
+      final aligned = SmoothCurve.alignX(a, b);
+
+      expect(aligned.a, a);
+      expect(aligned.b, [const Offset(0, 4), const Offset(10, 5), const Offset(20, 6)]);
+    });
+
+    test('对齐结果可交给 crossingAt: 直线的交点与解析解一致', () {
+      // a: y = x (x 0～20), b: y = 30 - x (x 10～30); 共有 x = 10、20, 交点 (15, 15)。
+      final a = points([0, 10, 20], [0, 10, 20]);
+      final b = points([10, 20, 30], [20, 10, 0]);
+      final aligned = SmoothCurve.alignX(a, b);
+
+      final t = SmoothCurve.crossingAt(aligned.a, aligned.b, 0, 0)!;
+      final p = SmoothCurve.pointAt(aligned.a, 0, t, 0);
+      expect(p.dx, closeTo(15, 1e-9));
+      expect(p.dy, closeTo(15, 1e-9));
+    });
+
+    test('没有相同的 x 或有一条为空时返回两个空列表', () {
+      final a = points([0, 10], [0, 1]);
+      final none = SmoothCurve.alignX(a, points([5, 15], [0, 1]));
+
+      expect(none.a, isEmpty);
+      expect(none.b, isEmpty);
+      expect(SmoothCurve.alignX(const [], a).a, isEmpty);
+      expect(SmoothCurve.alignX(a, const []).b, isEmpty);
+    });
+
+    test('x 不递增时断言', () {
+      final bad = points([0, 10, 10], [1, 2, 3]);
+      expect(() => SmoothCurve.alignX(bad, _line([1, 2, 3])), throwsAssertionError);
+      expect(() => SmoothCurve.alignX(_line([1, 2, 3]), bad), throwsAssertionError);
+    });
+  });
 }
