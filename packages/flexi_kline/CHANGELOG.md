@@ -27,6 +27,7 @@
 * Fix a `FlexiKlineWidget` that takes over a mounted controller (new key or rebuilt subtree) ignoring its indicator declarations: `mountIndicators` syncs from the previous declarations like `didUpdateWidget`.
 * Fix a whole replace or spec switch during inertial panning jumping back to the latest candle and then sliding on: the position animation is stopped before the offset resets.
 * Add the `flexi-kline-integration` and `flexi-kline-migration` skills under `skills/`, installed in an app with `dart run skills@ get`.
+* Add `TimeIndicator.showCrossTimeLabel` (default `true`, serialized) to hide the time label drawn on the time axis while the crosshair is shown.
 
 ## 2.8.5
 * Fix a null check crash in `State.context` when a touch moves after the chart is unmounted mid-gesture (pointers keep their hit-test path); a late lift no longer drives a disposed controller either.

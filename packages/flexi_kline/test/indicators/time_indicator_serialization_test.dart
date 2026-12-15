@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// [TimeIndicator.position] 的序列化: 写出 `.name`, 读回时未知值回退为构造默认值 middle。
+/// [TimeIndicator] 的序列化: position 写出 `.name`, 未知值回退为 middle; showCrossTimeLabel 缺省为 true。
 library;
 
 import 'package:flexi_kline/flexi_kline.dart';
@@ -31,6 +31,15 @@ void main() {
     test('未知值回退为 middle', () {
       final json = TimeIndicator().toJson()..['position'] = 'zzz';
       expect(TimeIndicator.fromJson(json).position, DrawPosition.middle);
+    });
+  });
+
+  group('TimeIndicator.showCrossTimeLabel 序列化', () {
+    test('false 往返; 缺省时为 true', () {
+      final json = TimeIndicator(showCrossTimeLabel: false).toJson();
+      expect(json['showCrossTimeLabel'], false);
+      expect(TimeIndicator.fromJson(json).showCrossTimeLabel, isFalse);
+      expect(TimeIndicator.fromJson(json..remove('showCrossTimeLabel')).showCrossTimeLabel, isTrue);
     });
   });
 }

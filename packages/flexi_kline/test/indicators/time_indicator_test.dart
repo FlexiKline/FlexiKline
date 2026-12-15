@@ -36,14 +36,14 @@ bool _spans(Rect rect, double dx) => rect.left <= dx && dx <= rect.right;
 void main() {
   late FlexiKlineController chart;
 
-  Future<void> mount(WidgetTester tester) async {
+  Future<void> mount(WidgetTester tester, {TimeIndicator? time}) async {
     chart = FlexiKlineController(configuration: FakeFlexiKlineConfiguration());
     addTearDown(chart.dispose);
     chart.switchKlineData(_spec);
     chart.replaceKlineData(_spec, [for (var m = 1000; m < 1200; m++) _candle(m)]);
     chart.mountIndicators(
       candle: TestCandleIndicator(),
-      time: TimeIndicator(),
+      time: time ?? TimeIndicator(),
       mainIndicators: const [],
       subIndicators: const [],
     );
@@ -91,6 +91,28 @@ void main() {
     final cross = chart.crossConfig;
     chart.crossConfig = cross.copyWith(ticksText: cross.ticksText.copyWith(backgroundColor: red));
     expect(await backgrounds(), [red.toARGB32()]);
+  });
+
+  testWidgets('showCrossTimeLabel 为 false 时十字线打开也不在时间轴上画时间标签', (tester) async {
+    Future<int> timeAxisLabels(TimeIndicator time) async {
+      await mount(tester, time: time);
+      chart.onCrossToggle(chart.mainRect.center);
+      final canvas = RecordingCanvas();
+      chart.paintCross(canvas, chart.canvasRect.size);
+      await tester.pump();
+      // 时间标签以十字线为中心、底色取 crossTextBg; Y 轴刻度贴右缘, tooltip 停在左侧, 都不跨过中线。
+      return canvas.invocations
+          .where(
+            (i) =>
+                i.memberName == #drawRRect &&
+                _spans((i.positionalArguments[0] as RRect).outerRect, chart.mainRect.center.dx) &&
+                (i.positionalArguments[1] as Paint).color.toARGB32() == chart.theme.crossTextBg.toARGB32(),
+          )
+          .length;
+    }
+
+    expect(await timeAxisLabels(TimeIndicator()), 1);
+    expect(await timeAxisLabels(TimeIndicator(showCrossTimeLabel: false)), 0);
   });
 
   testWidgets('加载历史后时间轴标签仍落在原来的蜡烛上', (tester) async {

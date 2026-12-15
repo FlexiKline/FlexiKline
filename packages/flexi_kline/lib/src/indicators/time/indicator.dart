@@ -34,6 +34,7 @@ class TimeIndicator extends TimeBaseIndicator {
       textAlign: TextAlign.center,
     ),
     this.clipToDrawableRect = true,
+    this.showCrossTimeLabel = true,
     this.tickFormatter,
   });
 
@@ -42,6 +43,9 @@ class TimeIndicator extends TimeBaseIndicator {
 
   /// 确保在时间刻度绘制区域内画图: 启用会启用裁切
   final bool clipToDrawableRect;
+
+  /// 十字线打开时是否在时间轴上画所指蜡烛的时间标签。
+  final bool showCrossTimeLabel;
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   final DateTimeFormatter? tickFormatter;
@@ -108,6 +112,7 @@ class TimePaintObject<T extends TimeIndicator> extends TimeBasePaintObject<T> {
 
   @override
   void paintCross(Canvas canvas, Offset offset, {FlexiCandleModel? model}) {
+    if (!indicator.showCrossTimeLabel) return;
     final selectedModel = model ?? offsetToCandle(offset);
     final interval = klineData.interval;
     if (selectedModel == null || !interval.isValid) return;

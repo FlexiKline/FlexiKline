@@ -19,6 +19,8 @@ abstract class _$TimeIndicatorCWProxy {
 
   TimeIndicator clipToDrawableRect(bool clipToDrawableRect);
 
+  TimeIndicator showCrossTimeLabel(bool showCrossTimeLabel);
+
   TimeIndicator tickFormatter(DateTimeFormatter? tickFormatter);
 
   /// Creates a new instance with the provided field values.
@@ -35,6 +37,7 @@ abstract class _$TimeIndicatorCWProxy {
     DrawPosition position,
     TextAreaConfig timeLabel,
     bool clipToDrawableRect,
+    bool showCrossTimeLabel,
     DateTimeFormatter? tickFormatter,
   });
 }
@@ -67,6 +70,10 @@ class _$TimeIndicatorCWProxyImpl implements _$TimeIndicatorCWProxy {
       call(clipToDrawableRect: clipToDrawableRect);
 
   @override
+  TimeIndicator showCrossTimeLabel(bool showCrossTimeLabel) =>
+      call(showCrossTimeLabel: showCrossTimeLabel);
+
+  @override
   TimeIndicator tickFormatter(DateTimeFormatter? tickFormatter) =>
       call(tickFormatter: tickFormatter);
 
@@ -85,6 +92,7 @@ class _$TimeIndicatorCWProxyImpl implements _$TimeIndicatorCWProxy {
     Object? position = const $CopyWithPlaceholder(),
     Object? timeLabel = const $CopyWithPlaceholder(),
     Object? clipToDrawableRect = const $CopyWithPlaceholder(),
+    Object? showCrossTimeLabel = const $CopyWithPlaceholder(),
     Object? tickFormatter = const $CopyWithPlaceholder(),
   }) {
     return TimeIndicator(
@@ -114,6 +122,12 @@ class _$TimeIndicatorCWProxyImpl implements _$TimeIndicatorCWProxy {
           ? _value.clipToDrawableRect
           // ignore: cast_nullable_to_non_nullable
           : clipToDrawableRect as bool,
+      showCrossTimeLabel:
+          showCrossTimeLabel == const $CopyWithPlaceholder() ||
+              showCrossTimeLabel == null
+          ? _value.showCrossTimeLabel
+          // ignore: cast_nullable_to_non_nullable
+          : showCrossTimeLabel as bool,
       tickFormatter: tickFormatter == const $CopyWithPlaceholder()
           ? _value.tickFormatter
           // ignore: cast_nullable_to_non_nullable
@@ -162,6 +176,7 @@ TimeIndicator _$TimeIndicatorFromJson(Map<String, dynamic> json) =>
             )
           : TextAreaConfig.fromJson(json['timeLabel'] as Map<String, dynamic>),
       clipToDrawableRect: json['clipToDrawableRect'] as bool? ?? true,
+      showCrossTimeLabel: json['showCrossTimeLabel'] as bool? ?? true,
     );
 
 Map<String, dynamic> _$TimeIndicatorToJson(TimeIndicator instance) =>
@@ -172,6 +187,7 @@ Map<String, dynamic> _$TimeIndicatorToJson(TimeIndicator instance) =>
       'position': _$DrawPositionEnumMap[instance.position]!,
       'timeLabel': instance.timeLabel.toJson(),
       'clipToDrawableRect': instance.clipToDrawableRect,
+      'showCrossTimeLabel': instance.showCrossTimeLabel,
     };
 
 const _$DrawPositionEnumMap = {
