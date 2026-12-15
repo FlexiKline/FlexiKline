@@ -25,6 +25,8 @@ abstract class _$CandleIndicatorCWProxy {
 
   CandleIndicator offViewPriceMark(MarkConfig offViewPriceMark);
 
+  CandleIndicator moveToInitialDuration(int? moveToInitialDuration);
+
   CandleIndicator inViewPriceMark(MarkConfig inViewPriceMark);
 
   CandleIndicator showLatestPoint(bool showLatestPoint);
@@ -90,6 +92,7 @@ abstract class _$CandleIndicatorCWProxy {
     MarkConfig high,
     MarkConfig low,
     MarkConfig offViewPriceMark,
+    int? moveToInitialDuration,
     MarkConfig inViewPriceMark,
     bool showLatestPoint,
     PointConfig? latestPoint,
@@ -151,6 +154,10 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
   @override
   CandleIndicator offViewPriceMark(MarkConfig offViewPriceMark) =>
       call(offViewPriceMark: offViewPriceMark);
+
+  @override
+  CandleIndicator moveToInitialDuration(int? moveToInitialDuration) =>
+      call(moveToInitialDuration: moveToInitialDuration);
 
   @override
   CandleIndicator inViewPriceMark(MarkConfig inViewPriceMark) =>
@@ -258,6 +265,7 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
     Object? high = const $CopyWithPlaceholder(),
     Object? low = const $CopyWithPlaceholder(),
     Object? offViewPriceMark = const $CopyWithPlaceholder(),
+    Object? moveToInitialDuration = const $CopyWithPlaceholder(),
     Object? inViewPriceMark = const $CopyWithPlaceholder(),
     Object? showLatestPoint = const $CopyWithPlaceholder(),
     Object? latestPoint = const $CopyWithPlaceholder(),
@@ -323,6 +331,11 @@ class _$CandleIndicatorCWProxyImpl implements _$CandleIndicatorCWProxy {
           ? _value.offViewPriceMark
           // ignore: cast_nullable_to_non_nullable
           : offViewPriceMark as MarkConfig,
+      moveToInitialDuration:
+          moveToInitialDuration == const $CopyWithPlaceholder()
+          ? _value.moveToInitialDuration
+          // ignore: cast_nullable_to_non_nullable
+          : moveToInitialDuration as int?,
       inViewPriceMark:
           inViewPriceMark == const $CopyWithPlaceholder() ||
               inViewPriceMark == null
@@ -514,6 +527,7 @@ CandleIndicator _$CandleIndicatorFromJson(
           ),
         )
       : MarkConfig.fromJson(json['offViewPriceMark'] as Map<String, dynamic>),
+  moveToInitialDuration: (json['moveToInitialDuration'] as num?)?.toInt(),
   inViewPriceMark: json['inViewPriceMark'] == null
       ? const MarkConfig(
           show: true,
@@ -621,6 +635,7 @@ Map<String, dynamic> _$CandleIndicatorToJson(CandleIndicator instance) =>
       'high': instance.high.toJson(),
       'low': instance.low.toJson(),
       'offViewPriceMark': instance.offViewPriceMark.toJson(),
+      'moveToInitialDuration': ?instance.moveToInitialDuration,
       'inViewPriceMark': instance.inViewPriceMark.toJson(),
       'showLatestPoint': instance.showLatestPoint,
       'latestPoint': ?instance.latestPoint?.toJson(),

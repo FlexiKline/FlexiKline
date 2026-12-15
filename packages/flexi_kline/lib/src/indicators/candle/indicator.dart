@@ -92,6 +92,7 @@ class CandleIndicator extends CandleBaseIndicator {
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
     ),
+    this.moveToInitialDuration,
 
     /// 最新价: 当最新蜡烛在可视区域时使用.
     /// 注: 如果其中线的配置颜色透明度为0(默认为0) 且useCandleColorForLatestPriceBackground为true,则会采用涨跌色
@@ -162,7 +163,7 @@ class CandleIndicator extends CandleBaseIndicator {
     this.lineFill = GradientPresets.lineChart,
     this.longFill = GradientPresets.long,
     this.shortFill = GradientPresets.short,
-  });
+  }) : assert(moveToInitialDuration == null || moveToInitialDuration >= 0, 'moveToInitialDuration must be >= 0');
 
   /// 最高价
   final MarkConfig high;
@@ -173,6 +174,9 @@ class CandleIndicator extends CandleBaseIndicator {
   /// 最后价: 当最新蜡烛不在可视区域时使用.
   /// 注: 如果其中线的配置颜色透明度为0(默认为0) 且useCandleColorForLatestPriceBackground为true,则会采用涨跌色
   final MarkConfig offViewPriceMark;
+
+  /// 点击最后价标签回到初始位置的动画时长(ms); null 按位移距离计算, 0 直接跳到初始位置。
+  final int? moveToInitialDuration;
 
   /// 最新价: 当最新蜡烛在可视区域时使用.
   /// 注: 如果其中线的配置颜色透明度为0(默认为0) 且useCandleColorForLatestPriceBackground为true,则会采用涨跌色
@@ -662,7 +666,10 @@ class CandlePaintObject<T extends CandleIndicator> extends CandleBasePaintObject
   bool handleTap(Offset position) {
     final hitRect = offViewPriceLabelRect?.inflate(indicator.offViewPriceMark.hitTestMargin);
     if (hitRect == null || !hitRect.include(position)) return false;
-    context.requestMoveToInitialPosition();
+    final duration = indicator.moveToInitialDuration;
+    context.requestMoveToInitialPosition(
+      duration: duration == null ? null : Duration(milliseconds: duration),
+    );
     return true;
   }
 

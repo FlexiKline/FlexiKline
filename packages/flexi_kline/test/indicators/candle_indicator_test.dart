@@ -65,6 +65,7 @@ class _Candle extends CandleIndicator {
     super.high,
     super.inViewPriceMark,
     super.offViewPriceMark,
+    super.moveToInitialDuration,
     super.showCountdown = false,
     super.countdown,
     super.countdownHoldDuration,
@@ -383,6 +384,28 @@ void main() {
       expect(candle.handleTap(hit.topLeft.translate(-margin + 1, -margin + 1)), isTrue, reason: 'hitTestMargin 内');
       expect(candle.handleTap(hit.topLeft.translate(-margin - 1, 0)), isFalse);
       expect(candle.handleTap(Offset(hit.left, hit.bottom + margin + 1)), isFalse);
+    });
+
+    for (final (ms, expected) in [(null, null), (0, Duration.zero), (180, const Duration(milliseconds: 180))]) {
+      testWidgets('handleTap: moveToInitialDuration=$ms 时回位时长为 $expected', (tester) async {
+        final candle = await mount(tester, _Candle(moveToInitialDuration: ms));
+        await paint(tester);
+        await paint(tester);
+        final durations = <Duration?>[];
+        chart.moveToPositionCallback = (begin, end, {duration}) async {
+          durations.add(duration);
+          return true;
+        };
+
+        expect(candle.handleTap(candle.offViewPriceLabelRect!.center), isTrue);
+        expect(durations, [expected]);
+      });
+    }
+
+    test('moveToInitialDuration: JSON 往返保留取值, 缺省键读作 null', () {
+      final json = jsonDecode(jsonEncode(CandleIndicator(moveToInitialDuration: 180).toJson())) as Map<String, dynamic>;
+      expect(CandleIndicator.fromJson(json).moveToInitialDuration, 180);
+      expect(CandleIndicator.fromJson(json..remove('moveToInitialDuration')).moveToInitialDuration, isNull);
     });
 
     testWidgets('箭头画成默认三角图片, 落在价格文字右侧、标签内', (tester) async {
