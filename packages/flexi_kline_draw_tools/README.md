@@ -1,5 +1,7 @@
 # flexi_kline_draw_tools
 
+[![pub](https://img.shields.io/pub/v/flexi_kline_draw_tools.svg)](https://pub.dev/packages/flexi_kline_draw_tools)
+
 English | [简体中文](https://github.com/FlexiKline/FlexiKline/blob/main/packages/flexi_kline_draw_tools/README_zh.md)
 
 Drawing tools for [flexi_kline](https://pub.dev/packages/flexi_kline): trend lines, Fibonacci, parallel channels and more.

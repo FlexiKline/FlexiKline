@@ -1,5 +1,7 @@
 # flexi_kline_indicators
 
+[![pub](https://img.shields.io/pub/v/flexi_kline_indicators.svg)](https://pub.dev/packages/flexi_kline_indicators)
+
 English | [简体中文](https://github.com/FlexiKline/FlexiKline/blob/main/packages/flexi_kline_indicators/README_zh.md)
 
 Technical indicators for [flexi_kline](https://pub.dev/packages/flexi_kline). Computed indicators calculate incrementally into the candle slots, so a new tick only recalculates the tail.

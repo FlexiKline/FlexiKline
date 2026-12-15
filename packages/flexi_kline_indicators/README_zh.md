@@ -1,5 +1,7 @@
 # flexi_kline_indicators
 
+[![pub](https://img.shields.io/pub/v/flexi_kline_indicators.svg)](https://pub.dev/packages/flexi_kline_indicators)
+
 [English](https://github.com/FlexiKline/FlexiKline/blob/main/packages/flexi_kline_indicators/README.md) | 简体中文
 
 [flexi_kline](https://pub.dev/packages/flexi_kline) 的技术指标包。计算型指标把结果增量写入蜡烛槽位，新行情只重算尾段。

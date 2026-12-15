@@ -1,5 +1,7 @@
 # flexi_kline_draw_tools
 
+[![pub](https://img.shields.io/pub/v/flexi_kline_draw_tools.svg)](https://pub.dev/packages/flexi_kline_draw_tools)
+
 [English](README.md) | 简体中文
 
 [flexi_kline](https://pub.dev/packages/flexi_kline) 的绘图工具扩展包，提供趋势线、斐波那契、平行通道等 19 种绘图工具。

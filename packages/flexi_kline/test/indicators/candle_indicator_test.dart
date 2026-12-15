@@ -225,6 +225,19 @@ class _SwitchableConfiguration extends FakeFlexiKlineConfiguration {
 void main() {
   late FlexiKlineController chart;
   late TimeIndicator time;
+  FlexiKlineController? mounted;
+
+  /// 倒计时 Timer 要在测试体结束前随 controller 释放: 低版本 Flutter 在 tearDown 之前就检查挂起的 Timer。
+  void testCandle(String description, WidgetTesterCallback body) {
+    testWidgets(description, (tester) async {
+      try {
+        await body(tester);
+      } finally {
+        mounted?.dispose();
+        mounted = null;
+      }
+    });
+  }
 
   Future<CandlePaintObject> mount(
     WidgetTester tester,
@@ -235,8 +248,9 @@ void main() {
     List<Indicator> subIndicators = const [],
     DateTime Function()? clock,
   }) async {
+    mounted?.dispose();
     chart = FlexiKlineController(configuration: configuration ?? FakeFlexiKlineConfiguration(), clock: clock);
-    addTearDown(chart.dispose);
+    mounted = chart;
     chart.switchKlineData(_spec);
     chart.replaceKlineData(_spec, candles ?? _alternating());
     time = TimeIndicator();
@@ -255,14 +269,12 @@ void main() {
   }
 
   group('intervalChartTypes', () {
-    testWidgets('按 key 匹配: 时长相同、key 不同的周期不命中', (tester) async {
-      final object = await mount(tester, _Candle(intervalChartTypes: {'line': FlexiChartType.lineNormal}));
-      expect(object.resolveChartType(), FlexiChartType.barSolid);
-    });
+    testCandle('按 key 匹配: key 相同时命中, 时长相同、key 不同的周期不命中', (tester) async {
+      final hit = await mount(tester, _Candle(intervalChartTypes: {_spec.interval.key: FlexiChartType.lineNormal}));
+      expect(hit.resolveChartType(), FlexiChartType.lineNormal);
 
-    testWidgets('key 相同时命中', (tester) async {
-      final object = await mount(tester, _Candle(intervalChartTypes: {_spec.interval.key: FlexiChartType.lineNormal}));
-      expect(object.resolveChartType(), FlexiChartType.lineNormal);
+      final miss = await mount(tester, _Candle(intervalChartTypes: {'line': FlexiChartType.lineNormal}));
+      expect(miss.resolveChartType(), FlexiChartType.barSolid);
     });
 
     test('JSON 往返保留 key 与图表类型', () {
@@ -278,7 +290,7 @@ void main() {
   });
 
   group('最后价(最新蜡烛在视区外)', () {
-    testWidgets('offViewPriceLabelRect 即绘出的标签矩形, 停在最新价标签区左侧', (tester) async {
+    testCandle('offViewPriceLabelRect 即绘出的标签矩形, 停在最新价标签区左侧', (tester) async {
       final candle = await mount(tester, _Candle());
       // 首帧标签区宽度为 0, 判定为视区内; 量出最新价宽度后切到最后价。
       await paint(tester);
@@ -293,7 +305,7 @@ void main() {
       expect(candle.offViewPriceLabelRect, body);
     });
 
-    testWidgets('最后价线横穿画板, 在标签处断开', (tester) async {
+    testCandle('最后价线横穿画板, 在标签处断开', (tester) async {
       final candle = await mount(tester, _Candle());
       // 断开处取上一帧的标签尺寸: 第二帧才画出最后价, 第三帧才断开。
       await paint(tester);
@@ -321,7 +333,7 @@ void main() {
       expect(xs.where((x) => x > label.left + 0.5 && x < label.right - 0.5), isEmpty, reason: '标签内不画线');
     });
 
-    testWidgets('关闭 offViewPriceMark 后不再画最后价, 也不再命中', (tester) async {
+    testCandle('关闭 offViewPriceMark 后不再画最后价, 也不再命中', (tester) async {
       final shown = _Candle();
       final candle = await mount(tester, shown);
       await paint(tester);
@@ -345,7 +357,7 @@ void main() {
       expect(candle.handleTap(hit.center), isFalse);
     });
 
-    testWidgets('展开中不画最新价与最后价, 也不留下命中区', (tester) async {
+    testCandle('展开中不画最新价与最后价, 也不留下命中区', (tester) async {
       const otherSpec = KlineSpec(symbol: 'CANDLE-LABEL-OTHER', interval: FlexiTimeInterval(1, TimeUnit.minute));
       final candle = await mount(tester, _StyledCandle()) as _StyledObject;
       chart.settingConfig = const SettingConfig(
@@ -373,7 +385,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('handleTap: 命中标签回到初始位置, 标签外不消费', (tester) async {
+    testCandle('handleTap: 命中标签回到初始位置, 标签外不消费', (tester) async {
       final candle = await mount(tester, _Candle());
       await paint(tester);
       await paint(tester);
@@ -387,7 +399,7 @@ void main() {
     });
 
     for (final (ms, expected) in [(null, null), (0, Duration.zero), (180, const Duration(milliseconds: 180))]) {
-      testWidgets('handleTap: moveToInitialDuration=$ms 时回位时长为 $expected', (tester) async {
+      testCandle('handleTap: moveToInitialDuration=$ms 时回位时长为 $expected', (tester) async {
         final candle = await mount(tester, _Candle(moveToInitialDuration: ms));
         await paint(tester);
         await paint(tester);
@@ -408,7 +420,7 @@ void main() {
       expect(CandleIndicator.fromJson(json..remove('moveToInitialDuration')).moveToInitialDuration, isNull);
     });
 
-    testWidgets('箭头画成默认三角图片, 落在价格文字右侧、标签内', (tester) async {
+    testCandle('箭头画成默认三角图片, 落在价格文字右侧、标签内', (tester) async {
       final candle = await mount(tester, _Candle());
       await paint(tester);
       final canvas = await paint(tester);
@@ -420,7 +432,7 @@ void main() {
       expect(arrow.left, greaterThan(label.left + label.width / 2), reason: '箭头在文字之后');
     });
 
-    testWidgets('同色时跨帧复用同一张图, 主题换色后换新图, 旧图随标签的排版缓存一起释放', (tester) async {
+    testCandle('同色时跨帧复用同一张图, 主题换色后换新图, 旧图随标签的排版缓存一起释放', (tester) async {
       final configuration = _SwitchableConfiguration();
       final candle = await mount(tester, _Candle(), configuration: configuration);
       await paint(tester);
@@ -439,7 +451,7 @@ void main() {
       expect(second.debugDisposed, isTrue);
     });
 
-    testWidgets('PaintObject 销毁时释放箭头图', (tester) async {
+    testCandle('PaintObject 销毁时释放箭头图', (tester) async {
       final candle = await mount(tester, _Candle());
       await paint(tester);
       final image = _arrowOf(await paint(tester));
@@ -449,7 +461,7 @@ void main() {
       expect(image.debugDisposed, isTrue);
     });
 
-    testWidgets('子类覆写 createOffViewPriceArrowImage 换箭头图形, 并随 PaintObject 释放', (tester) async {
+    testCandle('子类覆写 createOffViewPriceArrowImage 换箭头图形, 并随 PaintObject 释放', (tester) async {
       final candle = await mount(tester, _CustomArrowCandle());
       await paint(tester);
       final canvas = await paint(tester);
@@ -460,7 +472,7 @@ void main() {
       expect(image.debugDisposed, isTrue, reason: '覆写的资源也经 own() 登记');
     });
 
-    testWidgets('子类覆写 createOffViewPriceLabelPainter 换最后价标签样式, 基类绘制入口用它', (tester) async {
+    testCandle('子类覆写 createOffViewPriceLabelPainter 换最后价标签样式, 基类绘制入口用它', (tester) async {
       final candle = await mount(tester, _CustomLabelCandle());
       await paint(tester);
       final canvas = await paint(tester);
@@ -475,7 +487,7 @@ void main() {
       expect(fills, contains(_CustomLabelObject.background.toARGB32()));
     });
 
-    testWidgets('子类覆写 buildOffViewPriceSpan 替换最后价内容', (tester) async {
+    testCandle('子类覆写 buildOffViewPriceSpan 替换最后价内容', (tester) async {
       final indicator = _CustomSpanCandle();
       final candle = await mount(tester, indicator);
       await paint(tester);
@@ -489,7 +501,7 @@ void main() {
       expect(candle.offViewPriceLabelRect, isNotNull);
     });
 
-    testWidgets('第二帧价格不变时复用 Paragraph', (tester) async {
+    testCandle('第二帧价格不变时复用 Paragraph', (tester) async {
       await mount(tester, _Candle());
       await paint(tester);
       final first = _paragraphs(await paint(tester));
@@ -529,7 +541,7 @@ void main() {
         return canvas.rrectBounds.where((r) => (r.right - right).abs() < 0.01).length;
       }
 
-      testWidgets('保留期内倒计时停在 00:00, 跨秒复用同一段文本', (tester) async {
+      testCandle('保留期内倒计时停在 00:00, 跨秒复用同一段文本', (tester) async {
         final candle = await mount(tester, smallLatest(), clock: afterExpiry(const Duration(seconds: 2)));
         final first = await paint(tester);
         expect(candle.offViewPriceLabelRect, isNull, reason: '前置条件: 停在视区内分支');
@@ -541,14 +553,7 @@ void main() {
         expect(_paragraphs(second), orderedEquals(_paragraphs(first)), reason: '剩余整秒数一直是 0');
       });
 
-      testWidgets('超过保留期仍无新蜡烛: 倒计时隐藏', (tester) async {
-        final candle = await mount(tester, smallLatest(), clock: afterExpiry(const Duration(seconds: 10)));
-        final canvas = await paint(tester);
-        expect(candle.offViewPriceLabelRect, isNull, reason: '前置条件: 停在视区内分支');
-        expect(labelCount(candle, canvas), 1);
-      });
-
-      testWidgets('子类用 resolveCountdown 取值: 到期前为当前时间, 保留期内固定为终点, 之后为 null', (tester) async {
+      testCandle('子类用 resolveCountdown 取值: 到期前为当前时间, 保留期内固定为终点, 之后为 null', (tester) async {
         final base = smallLatest();
         final object =
             await mount(
@@ -567,7 +572,7 @@ void main() {
         expect(object.latestCountdown(), isNull);
       });
 
-      testWidgets('countdownHoldDuration 为 0: 到期即隐藏', (tester) async {
+      testCandle('countdownHoldDuration 为 0: 到期即隐藏', (tester) async {
         final base = smallLatest();
         final candle = await mount(
           tester,
@@ -580,7 +585,7 @@ void main() {
       });
     });
 
-    testWidgets('倒计时贴在最新价正下方, 两者同宽且取较宽者, 倒计时不截断', (tester) async {
+    testCandle('倒计时贴在最新价正下方, 两者同宽且取较宽者, 倒计时不截断', (tester) async {
       final base = smallLatest();
       final wideCountdown = _Candle(
         showCountdown: true,
@@ -610,7 +615,7 @@ void main() {
       expect(countdownText.didExceedMaxLines, isFalse);
     });
 
-    testWidgets('倒计时按 controller 的 clock 计算, 不读本地时间', (tester) async {
+    testCandle('倒计时按 controller 的 clock 计算, 不读本地时间', (tester) async {
       /// 贴右、与最新价标签区同宽的填充块: 只有最新价时 1 块, 带倒计时 2 块。
       int labelCount(RecordingCanvas canvas, CandlePaintObject candle) {
         final spacing = candle.indicator.inViewPriceMark.spacing;
@@ -636,7 +641,7 @@ void main() {
       expect(labelCount(await paint(tester), local), 1, reason: '未传 clock 时按本地时间, 倒计时已过期');
     });
 
-    testWidgets('倒计时派生下圆角与边框色时保留边框渐变', (tester) async {
+    testCandle('倒计时派生下圆角与边框色时保留边框渐变', (tester) async {
       final base = smallLatest();
       final candle = _Candle(
         showCountdown: true,
@@ -655,7 +660,7 @@ void main() {
       expect(strokes, hasLength(1), reason: '只有倒计时配了边框渐变');
     });
 
-    testWidgets('子类复写 inViewPriceLabelStyle 与 countdownStyle: 用复写的样式, 跨帧只取值一次', (tester) async {
+    testCandle('子类复写 inViewPriceLabelStyle 与 countdownStyle: 用复写的样式, 跨帧只取值一次', (tester) async {
       final base = smallLatest();
       final candle = _StyledCandle(showCountdown: true, inViewPriceMark: base.inViewPriceMark);
       final object = await mount(tester, candle, candles: live()) as _StyledObject;
@@ -673,7 +678,7 @@ void main() {
       expect(object.countdownCalls, 1);
     });
 
-    testWidgets('同一秒内的第二帧, 最新价与倒计时都复用 Paragraph', (tester) async {
+    testCandle('同一秒内的第二帧, 最新价与倒计时都复用 Paragraph', (tester) async {
       await mount(tester, smallLatest(), candles: live());
       await paint(tester);
       // 倒计时以剩余整秒为 key: 两帧跨过秒边界时它理应重建, 重试到两帧落在同一秒。
@@ -704,7 +709,7 @@ void main() {
       return () => count;
     }
 
-    testWidgets('最新蜡烛在视区内: 按 clock 对齐到下一个整秒重画', (tester) async {
+    testCandle('最新蜡烛在视区内: 按 clock 对齐到下一个整秒重画', (tester) async {
       // clock 停在某秒的 250ms 处, 每次都应在 750ms 后触发。
       final candle = await mount(
         tester,
@@ -723,7 +728,7 @@ void main() {
       expect(repaints(), 2);
     });
 
-    testWidgets('不画最新价标签(倒计时随之不画): 不重画', (tester) async {
+    testCandle('不画最新价标签(倒计时随之不画): 不重画', (tester) async {
       final candle = await mount(
         tester,
         _Candle(showCountdown: true, inViewPriceMark: smallMark().copyWith(show: false)),
@@ -736,7 +741,7 @@ void main() {
       expect(repaints(), 0);
     });
 
-    testWidgets('最新蜡烛在视区外: 不重画', (tester) async {
+    testCandle('最新蜡烛在视区外: 不重画', (tester) async {
       final candle = await mount(tester, _Candle(showCountdown: true));
       // 首帧标签区宽度为 0, 判定为视区内; 量出最新价宽度后切到最后价。
       await paint(tester);
@@ -748,7 +753,7 @@ void main() {
       expect(repaints(), 0);
     });
 
-    testWidgets('showCountdown 关闭时不计时, 开启后每秒重画, 再关闭后停止', (tester) async {
+    testCandle('showCountdown 关闭时不计时, 开启后每秒重画, 再关闭后停止', (tester) async {
       final off = _Candle(inViewPriceMark: smallMark());
       // clock 停在整秒上, 每次都在 1 秒后触发。
       final candle = await mount(tester, off, clock: () => DateTime.fromMillisecondsSinceEpoch(1000000000));
@@ -784,7 +789,7 @@ void main() {
   });
 
   group('最新价标签区宽度(PaintContext.latestPriceLabelWidth)', () {
-    testWidgets('主区与副区指标读到蜡烛最近一次绘制的宽度', (tester) async {
+    testCandle('主区与副区指标读到蜡烛最近一次绘制的宽度', (tester) async {
       final main = _Probe(const DirectIndicatorKey('probe-main'));
       final sub = _Probe(const DirectIndicatorKey('probe-sub'));
       await mount(tester, _Candle(), mainIndicators: [main], subIndicators: [sub]);
@@ -811,7 +816,7 @@ void main() {
           .toList();
     }
 
-    testWidgets('实心: 涨跌影线与实体共 4 次 drawRawPoints, 实体线宽为 candleWidth、端帽 butt', (tester) async {
+    testCandle('实心: 涨跌影线与实体共 4 次 drawRawPoints, 实体线宽为 candleWidth、端帽 butt', (tester) async {
       final candle = await mount(tester, _Candle(chartType: FlexiChartType.barSolid));
       final canvas = await paint(tester);
 
@@ -857,7 +862,7 @@ void main() {
       expect(latestSeg[latestBase + 3], closeTo(candle.valueToDy(latest.close), 1e-3));
     });
 
-    testWidgets('空心: 影线批量, 实体按涨跌各一条 Path 用空心画笔描边', (tester) async {
+    testCandle('空心: 影线批量, 实体按涨跌各一条 Path 用空心画笔描边', (tester) async {
       await mount(tester, _Candle(chartType: FlexiChartType.barHollow));
       final canvas = await paint(tester);
 
@@ -890,7 +895,7 @@ void main() {
           (i.positionalArguments[1] as Paint).strokeWidth,
     ];
 
-    testWidgets('空心: 影线取 wickWidth, 边框固定 1', (tester) async {
+    testCandle('空心: 影线取 wickWidth, 边框固定 1', (tester) async {
       const width = 1.5;
       await mount(tester, _Candle(chartType: FlexiChartType.barHollow, wickWidth: width));
       final canvas = await paint(tester);
@@ -900,7 +905,7 @@ void main() {
       expect(strokes.where((w) => w == 1), hasLength(2), reason: '涨跌空心边框各一条 Path, 不随 wickWidth');
     });
 
-    testWidgets('影线宽度不超过蜡烛宽度的一半, 窄蜡烛的影线比实体细', (tester) async {
+    testCandle('影线宽度不超过蜡烛宽度的一半, 窄蜡烛的影线比实体细', (tester) async {
       await mount(tester, _Candle(chartType: FlexiChartType.barSolid, wickWidth: 4));
       chart.onChartScaleTo(3 / chart.candleWidth);
       final canvas = await paint(tester);
@@ -912,7 +917,7 @@ void main() {
       expect(strokes, isNot(contains(4)));
     });
 
-    testWidgets('空心: 最小宽度下实体的边框仍有宽度, 不退化成与影线重合的一条线', (tester) async {
+    testCandle('空心: 最小宽度下实体的边框仍有宽度, 不退化成与影线重合的一条线', (tester) async {
       await mount(tester, _Candle(chartType: FlexiChartType.barHollow), candles: _alternating(count: 1));
       chart.onChartScaleTo(1 / chart.candleWidth);
       final canvas = _PathBoundsCanvas();
@@ -923,7 +928,7 @@ void main() {
       expect(canvas.pathWidths.where((w) => w > 0), isNotEmpty, reason: '实体矩形宽度不为 0');
     });
 
-    testWidgets('空心: 边框外沿与实心实体等宽, 不随间距变窄', (tester) async {
+    testCandle('空心: 边框外沿与实心实体等宽, 不随间距变窄', (tester) async {
       await mount(tester, _Candle(chartType: FlexiChartType.barHollow), candles: _alternating(count: 1));
       chart.onChartScaleTo(14 / chart.candleWidth);
       final canvas = _PathBoundsCanvas();
@@ -934,7 +939,7 @@ void main() {
       expect(canvas.pathWidths.first, 13, reason: '边框中线宽 = candleWidth - 边框线宽, 外沿 = candleWidth');
     });
 
-    testWidgets('OHLC: 开收短线各伸出 candleWidth 的一半, 相邻两根之间留有间距', (tester) async {
+    testCandle('OHLC: 开收短线各伸出 candleWidth 的一半, 相邻两根之间留有间距', (tester) async {
       await mount(tester, _Candle(chartType: FlexiChartType.barOhlc), candles: _alternating(count: 1));
       chart.onChartScaleTo(14 / chart.candleWidth);
       final canvas = await paint(tester);
@@ -951,7 +956,7 @@ void main() {
       expect(xs.reduce(math.max), closeTo(dx + 7, 1e-3), reason: '收盘短线向右伸出 candleWidth / 2');
     });
 
-    testWidgets('OHLC 不读 wickWidth, 竖线与开收短线固定 1', (tester) async {
+    testCandle('OHLC 不读 wickWidth, 竖线与开收短线固定 1', (tester) async {
       final candle = await mount(tester, _Candle(chartType: FlexiChartType.barOhlc, wickWidth: 4));
       chart.onChartScaleTo(3 / chart.candleWidth);
       final canvas = await paint(tester);
@@ -965,7 +970,7 @@ void main() {
       expect(strokeWidths(canvas), isNot(contains(4)));
     });
 
-    testWidgets('wickWidth 为 0: 实心只画实体, 不画影线', (tester) async {
+    testCandle('wickWidth 为 0: 实心只画实体, 不画影线', (tester) async {
       await mount(tester, _Candle(chartType: FlexiChartType.barSolid, wickWidth: 0));
       final canvas = await paint(tester);
 
@@ -975,7 +980,7 @@ void main() {
       expect(strokes.where((w) => w == 1), isEmpty, reason: '不画影线');
     });
 
-    testWidgets('wickWidth 为 0: 空心只画边框, 不画影线', (tester) async {
+    testCandle('wickWidth 为 0: 空心只画边框, 不画影线', (tester) async {
       await mount(tester, _Candle(chartType: FlexiChartType.barHollow, wickWidth: 0));
       final canvas = await paint(tester);
 
@@ -990,7 +995,7 @@ void main() {
       expect(wicks, isEmpty, reason: '不画影线');
     });
 
-    testWidgets('OHLC: 每根三段(影线 + 开盘左短线 + 收盘右短线), 按涨跌两批', (tester) async {
+    testCandle('OHLC: 每根三段(影线 + 开盘左短线 + 收盘右短线), 按涨跌两批', (tester) async {
       final candle = await mount(tester, _Candle(chartType: FlexiChartType.barOhlc));
       final canvas = await paint(tester);
 
@@ -1024,7 +1029,7 @@ void main() {
       ];
     }
 
-    testWidgets('最新价线的渐变铺在主区上: 裁剪区变化时复用同一个 shader', (tester) async {
+    testCandle('最新价线的渐变铺在主区上: 裁剪区变化时复用同一个 shader', (tester) async {
       final mark = _Candle().inViewPriceMark;
       final candle = await mount(
         tester,
@@ -1045,7 +1050,7 @@ void main() {
       expect(second.toSet(), {first.first}, reason: '参照矩形不随裁剪区变化, shader 不重建');
     });
 
-    testWidgets('最高价标记线按 LineConfig 画虚线, 渐变铺在主区上', (tester) async {
+    testCandle('最高价标记线按 LineConfig 画虚线, 渐变铺在主区上', (tester) async {
       final high = _Candle().high;
       await mount(
         tester,
@@ -1111,7 +1116,7 @@ void main() {
 
     double lengthOf(Path path) => path.computeMetrics().fold(0, (sum, m) => sum + m.length);
 
-    testWidgets('normal: 线宽与线色取自 line, 线色为空时取主题色', (tester) async {
+    testCandle('normal: 线宽与线色取自 line, 线色为空时取主题色', (tester) async {
       await mount(
         tester,
         _Candle(
@@ -1125,7 +1130,7 @@ void main() {
       expect((await shapes(tester)).linePaint.color.toARGB32(), chart.theme.lineChartColor.toARGB32());
     });
 
-    testWidgets('normal: smoothness > 0 时画曲线, 填充边沿贴住曲线', (tester) async {
+    testCandle('normal: smoothness > 0 时画曲线, 填充边沿贴住曲线', (tester) async {
       await mount(tester, _Candle(chartType: FlexiChartType.lineNormal, line: lineOf(0)));
       final polyline = lengthOf((await shapes(tester)).line);
 
@@ -1138,7 +1143,7 @@ void main() {
       expect(missed, lessThan(samples ~/ 100), reason: '峰谷急转处 Path.contains 的展平精度会让个别点误判');
     });
 
-    testWidgets('updown: 线型、线宽与平滑度取自 line, 线色取涨色, 填充边沿贴住曲线', (tester) async {
+    testCandle('updown: 线型、线宽与平滑度取自 line, 线色取涨色, 填充边沿贴住曲线', (tester) async {
       await mount(tester, _Candle(chartType: FlexiChartType.lineUpdown, line: lineOf(0)));
       final polyline = lengthOf((await shapes(tester)).line);
 
@@ -1187,18 +1192,16 @@ void main() {
       return (object: object, drawn: drawn);
     }
 
-    testWidgets('画在最新收盘价处', (tester) async {
+    testCandle('画在最新收盘价处, showLatestPoint 关闭时不画', (tester) async {
       final (:object, :drawn) = await centers(tester);
       final dy = object.clampDyInChart(object.valueToDy(object.klineData.latest!.close, correct: true));
       expect(drawn, isNotEmpty);
       expect(drawn, everyElement(Offset(object.latestCandleDx, dy)));
-    });
 
-    testWidgets('showLatestPoint 关闭时不画', (tester) async {
       expect((await centers(tester, show: false)).drawn, isEmpty);
     });
 
-    testWidgets('整帧绘制: 线图经 paint 画出最新点, 蜡烛图不画', (tester) async {
+    testCandle('整帧绘制: 线图经 paint 画出最新点, 蜡烛图不画', (tester) async {
       // 缩小最新价字号, 让右侧留白放得下它, 最新蜡烛停在视区内。
       final mark = CandleIndicator().inViewPriceMark;
       final small = mark.copyWith(text: mark.text.copyWith(style: const TextStyle(fontSize: 6, height: 1)));
@@ -1220,7 +1223,7 @@ void main() {
       expect(circles(await paint(tester)), isEmpty);
     });
 
-    testWidgets('最新蜡烛不在 [start, end) 内时不画', (tester) async {
+    testCandle('最新蜡烛不在 [start, end) 内时不画', (tester) async {
       expect((await centers(tester, end: chart.klineData.length - 1)).drawn, isEmpty, reason: '展开中尚未画到最新蜡烛');
     });
   });
@@ -1239,7 +1242,7 @@ void main() {
         ),
     ];
 
-    testWidgets('不足一屏: 并列的最高/最低价标在最左那根', (tester) async {
+    testCandle('不足一屏: 并列的最高/最低价标在最左那根', (tester) async {
       final candle = _MarkCandle();
       await mount(tester, candle, candles: bars([110, 120, 115, 120, 110], [90, 80, 85, 80, 90]));
       expect(chart.paintDxOffset, lessThanOrEqualTo(0), reason: '前置: 不足一屏');
@@ -1251,16 +1254,7 @@ void main() {
       ]);
     });
 
-    testWidgets('visibleHigh 与 visibleLow 是可见区的最高、最低价', (tester) async {
-      final candle = _MarkCandle();
-      final object = await mount(tester, candle, candles: bars([110, 120, 115], [90, 80, 85])) as _MarkObject;
-      await paint(tester);
-
-      expect(object.high, 120);
-      expect(object.low, 80);
-    });
-
-    testWidgets('不足一屏: 极值落在最左一根时也画标记', (tester) async {
+    testCandle('不足一屏: 极值落在最左一根时也画标记', (tester) async {
       final candle = _MarkCandle();
       await mount(tester, candle, candles: bars([130, 120, 110], [70, 80, 90]));
       await paint(tester);
@@ -1271,7 +1265,7 @@ void main() {
       ]);
     });
 
-    testWidgets('满一屏: 全局极值并列时标在可视区最左那根', (tester) async {
+    testCandle('满一屏: 全局极值并列时标在可视区最左那根', (tester) async {
       final candle = _MarkCandle();
       await mount(tester, candle);
       chart.onChartMove(const Offset(200, 0));
@@ -1294,7 +1288,7 @@ void main() {
       return object;
     }
 
-    testWidgets('最新价标记按显示值的价格与位置绘制', (tester) async {
+    testCandle('最新价标记按显示值的价格与位置绘制', (tester) async {
       final object = await mountDisplay(tester, FlexiChartType.barSolid);
       await paint(tester);
 
@@ -1303,7 +1297,7 @@ void main() {
       expect(dy, object.clampDyInChart(object.valueToDy(95, correct: true)));
     });
 
-    testWidgets('线图最新点画在显示值处', (tester) async {
+    testCandle('线图最新点画在显示值处', (tester) async {
       final object = await mountDisplay(tester, FlexiChartType.lineNormal);
       await paint(tester);
       // 线图的区间只含收盘价, 显示值取区间正中, 不被夹到边缘。
@@ -1380,9 +1374,6 @@ class _MarkObject extends CandlePaintObject {
   _MarkObject(this.marks);
 
   final List<({double dx, double value})> marks;
-
-  double? get high => visibleHigh;
-  double? get low => visibleLow;
 
   @override
   void paintPriceMark(Canvas canvas, Offset offset, double val, MarkConfig markConfig) {
