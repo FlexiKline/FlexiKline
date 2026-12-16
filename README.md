@@ -50,18 +50,18 @@ Usage, configuration and the indicator system are documented in the [flexi_kline
 
 ## Performance
 
-Real devices, profile mode, `flexi_kline` 2.8.4: p90 of UI-thread frame time (share of frame budget in brackets).
+Real devices, profile mode, `flexi_kline` 2.9.0: p90 of UI-thread frame time (share of frame budget in brackets).
 
 | Device | Frame budget | Basic | Full |
 | --- | ---: | ---: | ---: |
-| iPhone 16 · 60Hz | 16.67 ms | 1.4 ms (8%) | 4.4 ms (26%) |
-| OnePlus 15T · 60Hz | 16.67 ms | 1.7 ms (10%) | 5.8 ms (35%) |
-| Honor 80 Pro · 60Hz | 16.67 ms | 3.9 ms (23%) | 9.7 ms (58%) |
-| Honor 80 Pro · 120Hz | 8.33 ms | 2.4 ms (28%) | 7.3 ms (87%) |
+| iPhone 16 · 60Hz | 16.67 ms | 1.0 ms (6%) | 4.1 ms (24%) |
+| OnePlus 15T · 60Hz | 16.67 ms | 1.4 ms (8%) | 4.9 ms (29%) |
+| Honor 80 Pro · 60Hz | 16.67 ms | 4.2 ms (25%) | 8.8 ms (53%) |
+| Honor 80 Pro · 120Hz | 8.33 ms | 1.7 ms (20%) | 6.1 ms (73%) |
 
 Scenario: dragging the chart back and forth continuously. Basic: candles and time axis. Full: plus main-pane VOL and MA, and sub-pane MACD and VOLMA.
 
-Against 2.7.2, first load, period switching and indicator changes take 37%–70% less UI-thread time on every device. Drag is not compared: 2.7.2 kept drawing frames while the chart was idle, so its drag windows hold extra frames with no work. Method and every scenario: [docs/benchmark](docs/benchmark/README.md).
+Against 2.8.5, the Full drag takes 17% less UI-thread time on iPhone 16 and on Honor 80 Pro at 120Hz (within noise on the other two), and dragging a chart that holds 30 drawings takes 17%–29% less on every device; at 120Hz the Full drag's share of frames over budget falls from 4.9% to 0.8%. Raster time rises 2%–10% in most scenarios and 15%–38% in the crosshair and drawings scenarios, still far below the budget. Method and every scenario: [docs/benchmark](docs/benchmark/README.md).
 
 ## Repository layout
 
