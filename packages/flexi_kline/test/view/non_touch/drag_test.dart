@@ -320,6 +320,22 @@ void main() {
       await drag.gesture.up();
       await tester.pump(chartGestureSettle);
     });
+
+    testWidgets('最后一次鼠标移动后立即松开: 收尾前先生效', (tester) async {
+      final controller = await _pumpNonTouchChart(tester);
+      addTearDown(() => disposeChart(tester, controller));
+
+      final drag = await _dragMouse(tester, steps: 4);
+      final before = controller.paintDxOffset;
+      // 不给时间戳: 松手速度算不出, 不会启动惯性。
+      await drag.gesture.moveBy(_step);
+      await drag.gesture.up();
+      final atLift = controller.paintDxOffset;
+      await tester.pump(chartGestureSettle);
+
+      expect(atLift, isNot(before), reason: '松开前的最后一次移动要在收尾前生效');
+      expect(controller.paintDxOffset, atLift, reason: '松开后不再有更新');
+    });
   });
 
   group('isMove early return', () {

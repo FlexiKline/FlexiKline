@@ -170,6 +170,34 @@ void main() {
         reason: '逐帧累加增量的写法会随被丢弃的驱动一起丢掉位移',
       );
     });
+    testWidgets('最后一次移动后立即抬手: 收尾前先生效, 累计位移等于手指总位移', (tester) async {
+      final indicator = TestInteractiveIndicator(
+        key: const ExternalIndicatorKey('drive_lift_flush'),
+        hitRect: _handleRect,
+      );
+      final chart = await _pumpChart(tester, indicator);
+      addTearDown(() => disposeChart(tester, chart));
+      final object = indicator.object!;
+
+      final gesture = await tester.startGesture(
+        _toGlobal(tester, _handleRect.center),
+        kind: PointerDeviceKind.touch,
+      );
+      for (var i = 0; i < _stepCount - 1; i++) {
+        await gesture.moveBy(const Offset(0, _stepDy));
+        await tester.pump(_frame);
+      }
+      // 最后一步与抬手之间不出帧: 落点族在抬手处就地收尾, 待处理的那次更新必须先生效。
+      await gesture.moveBy(const Offset(0, _stepDy));
+      await gesture.up();
+      await tester.pump(_settle);
+
+      expect(
+        object.totalDragDelta,
+        within(distance: 0.01, from: const Offset(0, _totalDy)),
+        reason: '抬手收尾早于下一帧, 不先 flush 就丢掉最后一步',
+      );
+    });
   });
 
   group('cross 的拖动锚点', () {
