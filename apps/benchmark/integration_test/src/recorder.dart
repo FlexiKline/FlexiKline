@@ -15,13 +15,14 @@
 import 'dart:io' show ProcessInfo;
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flexi_kline_benchmark/src/motion.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'scenario.dart';
 
 /// 一个窗口的首末帧号与窗口结束时记下的数据。
-typedef _Window = ({int first, int last, List<int> ops, int rss, int maxRss});
+typedef _Window = ({int first, int last, List<int> ops, int rss, int maxRss, List<double>? motion});
 
 /// 连续跑 [count] 个计时窗口并收集原始 [FrameTiming], 返回每个窗口写进 reportData 的数据, 时间单位 us。
 ///
@@ -32,8 +33,9 @@ Future<List<Map<String, Object>>> recordWindows(
   ScenarioContext ctx,
   int count,
   Future<void> Function() prepare,
-  Future<void> Function() drive,
-) async {
+  Future<void> Function() drive, {
+  double Function()? motion,
+}) async {
   final timings = <FrameTiming>[];
   var reported = -1;
   void collect(List<FrameTiming> batch) {
@@ -52,13 +54,25 @@ Future<List<Map<String, Object>>> recordWindows(
     await ctx.settle();
     final first = frameNumber() + 1;
     ctx.startWindow();
+    final samples = motion == null ? null : <double>[];
+    var sampling = samples != null;
+    // 每帧画完采一次; 不用 persistent callback, 它注册后移除不掉。
+    void sample(Duration _) {
+      if (!sampling) return;
+      samples!.add(motion!());
+      SchedulerBinding.instance.addPostFrameCallback(sample);
+    }
+
+    if (sampling) SchedulerBinding.instance.addPostFrameCallback(sample);
     await drive();
+    sampling = false;
     windows.add((
       first: first,
       last: frameNumber(),
       ops: [...ctx.ops],
       rss: ProcessInfo.currentRss,
       maxRss: ProcessInfo.maxRss,
+      motion: samples,
     ));
   }
   // 引擎按批上报 FrameTiming: 等到最后一个窗口的末帧报上来, 最多 10s。
@@ -66,6 +80,16 @@ Future<List<Map<String, Object>>> recordWindows(
     await Future<void>.delayed(const Duration(milliseconds: 100));
   }
   SchedulerBinding.instance.removeTimingsCallback(collect);
+
+  ({double stall, double stepCv})? motionOf(_Window w) {
+    final samples = w.motion;
+    return samples == null
+        ? null
+        : motionStats([
+            for (final v in samples)
+              if (!v.isNaN) v,
+          ]);
+  }
 
   Map<String, Object> report(_Window w) {
     final frames = [
@@ -81,6 +105,7 @@ Future<List<Map<String, Object>>> recordWindows(
       if (w.ops.isNotEmpty) 'ops': w.ops,
       'rss': w.rss,
       'maxRss': w.maxRss,
+      if (motionOf(w) case final m?) ...{'stall': m.stall, 'stepCv': m.stepCv},
     };
   }
 

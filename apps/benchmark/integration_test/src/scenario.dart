@@ -40,6 +40,7 @@ final class Scenario {
     this.features = const {},
     this.candles = benchCandleCount,
     this.prepare,
+    this.motion,
   });
 
   final BenchPreset preset;
@@ -47,6 +48,9 @@ final class Scenario {
   final int candles;
   final Future<void> Function(ScenarioContext ctx) drive;
   final Future<void> Function(ScenarioContext ctx)? prepare;
+
+  /// 手势驱动的状态, 窗口内逐帧采样算平顺度(见 `motionStats`); 取不到时返回 NaN, 该帧不计。
+  final double Function(FlexiKlineController controller)? motion;
 }
 
 /// 驱动需要的全部上下文; 需要新东西时加字段, 不改驱动签名。
