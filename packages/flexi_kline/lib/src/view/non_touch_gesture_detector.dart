@@ -19,10 +19,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../extension/functions_ext.dart';
 import '../extension/geometry_ext.dart';
 import '../framework/draw/overlay.dart';
 import '../utils/algorithm_util.dart';
+import 'frame_coalesced_callback.dart';
 import 'gesture_detector_widget.dart';
 import 'non_touch_gesture_owner.dart';
 
@@ -89,8 +89,12 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
     }
   }
 
+  /// 鼠标回报率可达 1000Hz, 拖动更新按帧合并, 见 [FrameCoalescedCallback]。
+  late final _panUpdate = FrameCoalescedCallback<DragUpdateDetails>(onPanUpdate);
+
   @override
   void dispose() {
+    _panUpdate.cancel();
     // 本 Listener 没有 onPointerUp, 卸载后 onPanEnd 也不会再来, 拖动不取消就会一直占着 controller。
     if (_drag?.owner == NonTouchGestureOwner.paintObject) controller.cancelPaintObjectDrag();
     _drag = null;
@@ -165,7 +169,7 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
 
             /// 按下平移
             onPanStart: onPanStart,
-            onPanUpdate: onPanUpdate.throttleOnFps,
+            onPanUpdate: _panUpdate.call,
             onPanEnd: onPanEnd,
           ),
         ),
@@ -380,6 +384,7 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
 
   /// 平移开始.
   void onPanStart(DragStartDetails details) {
+    _panUpdate.flush();
     // 触控板捏合期间抑制 pan: 这是通道 P 与通道 D 唯一的耦合点。
     // DragGestureRecognizer 会自动把 PointerPanZoomUpdateEvent.panDelta 当拖动增量,
     // 不抑制会导致捏合时图表同时平移。
@@ -492,6 +497,7 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
 
   /// 平移结束.
   void onPanEnd(DragEndDetails details) {
+    _panUpdate.flush();
     final drag = _drag;
     if (drag == null) {
       logd('onPanEnd no drag session! details:$details');

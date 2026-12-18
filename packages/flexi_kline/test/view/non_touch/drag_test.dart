@@ -300,19 +300,24 @@ void main() {
     });
   });
 
-  group('throttleOnFps', () {
-    testWidgets('onPanUpdate 接线了 throttleOnFps 节流', (tester) async {
+  group('按帧生效', () {
+    testWidgets('鼠标平移: 每帧都更新', (tester) async {
       final controller = await _pumpNonTouchChart(tester);
       addTearDown(() => disposeChart(tester, controller));
 
-      // 快速连续 pan 多步：throttleOnFps 按帧间隔节流，但不丢总位移（绝对坐标模型）。
-      final before = controller.paintDxOffset;
-      final drag = await _dragMouse(tester, steps: 10, unit: const Offset(3, 0));
-      final after = controller.paintDxOffset;
-      expect(after, isNot(before), reason: '平移应生效');
+      final drag = await _dragMouse(tester, steps: 4);
+      var stalled = 0;
+      for (var i = 0; i < 6; i++) {
+        final before = controller.paintDxOffset;
+        await drag.gesture.moveBy(_step);
+        // 输入后立刻出一帧, 对应真机上输入之后紧接着 vsync。
+        await tester.pump();
+        if (controller.paintDxOffset == before) stalled++;
+        await tester.pump(chartGestureFrame);
+      }
+      expect(stalled, 0);
 
-      await drag.gesture.up(timeStamp: drag.at);
-      await _pumpInertia(tester);
+      await drag.gesture.up();
       await tester.pump(chartGestureSettle);
     });
   });

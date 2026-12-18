@@ -49,7 +49,7 @@ const _step = 5.0;
 
 const _frame = Duration(milliseconds: 16);
 
-/// 手势收尾时长：`throttleOnFps` 的尾调用会再起一轮 timer，需留两个周期。
+/// 手势收尾时长。
 const _settle = Duration(milliseconds: 60);
 
 Future<({FlexiKlineController chart, ScrollController scroll})> _arrange(WidgetTester tester) {

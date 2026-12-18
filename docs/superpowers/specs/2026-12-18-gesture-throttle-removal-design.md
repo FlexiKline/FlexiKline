@@ -30,8 +30,8 @@ Pinch-zooming the K-line stutters in mexc_next. The on-device benchmark rules ou
 
 | Approach | Trade-off | Decision |
 | --- | --- | --- |
-| Remove the throttle; handle every event | Smallest change, no new mechanism; more state updates on high-rate touch screens (arithmetic only) | **Chosen** |
-| Coalesce per frame via `scheduleFrameCallback` | Strictly one update per frame, but adds a scheduling mechanism and a tail-frame case at gesture end | Rejected: complexity without a measured need |
+| Remove the throttle; handle every event | Smallest change, no new mechanism | First choice, **dropped during implementation**: a pinch delivers one event per finger, and handling the one-finger-moved intermediate state drifted content under the centroid (1.4 px over a 30 px two-finger translate in `chart_fallback_gesture_test`) |
+| Coalesce per frame via `scheduleFrameCallback` | Exactly one update per frame from the latest event, both fingers moved; a small helper plus a flush before every gesture end | **Chosen** (2026-12-18, after the drift above) |
 | Keep the `Timer`, read the refresh rate each time | Most conservative; the vsync misalignment remains | Rejected: not a root-cause fix |
 
 Order of work (decided): add the metric first and show it red, then fix.
@@ -48,7 +48,7 @@ Order of work (decided): add the metric first and show it red, then fix.
 
 ### 2. Fix (packages/flexi_kline)
 
-- Remove `.throttleOnFps` at all three call sites:
+- Replace `.throttleOnFps` at all three call sites with a per-frame coalescer (`FrameCoalescedCallback`, internal to `lib/src/view/`): keep the latest details, run once at the next frame's transient callbacks (before paint), `flush()` before every start / end / pointer-up handler, `cancel()` on dispose:
   - `touch_gesture_detector.dart:151` (`onScaleUpdate`, scale and pan)
   - `touch_gesture_detector.dart:132` (`onLongPressMoveUpdate`, cross drag)
   - `non_touch_gesture_detector.dart:168` (`onPanUpdate`, desktop pan)

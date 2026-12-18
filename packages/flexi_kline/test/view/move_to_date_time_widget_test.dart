@@ -23,8 +23,8 @@ import '../support/support.dart';
 
 const _day = Duration(days: 1);
 
-/// 手势结束后留给 `throttleOnFps` 收尾的时长（尾调用会再起一轮 timer，需两个周期）。
-const _throttleSettle = Duration(milliseconds: 60);
+/// 手势结束后的收尾时长。
+const _gestureSettle = Duration(milliseconds: 60);
 final _latest = DateTime.utc(2026, 7, 10);
 const _spec = KlineSpec(
   symbol: 'DATE-JUMP',
@@ -492,14 +492,13 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(FlexiKlineWidget)),
       );
-      // 30px 横向占优, 兜底归属在越过 hitSlop 时就抢占并驱动图表平移, 于是 onScaleUpdate
-      // 会挂上 throttle timer —— 手势收尾必须留够两个节流周期, 否则测试报未完成的 Timer。
+      // 30px 横向占优, 兜底归属在越过 hitSlop 时就抢占并驱动图表平移。
       await gesture.moveBy(const Offset(30, 0));
-      await tester.pump(_throttleSettle);
+      await tester.pump(_gestureSettle);
 
       expect(await future, isFalse);
       await gesture.up();
-      await tester.pump(_throttleSettle);
+      await tester.pump(_gestureSettle);
     });
 
     testWidgets('touch zoom slider cancels a pending position animation when dragging starts', (tester) async {
@@ -541,9 +540,7 @@ void main() {
 
       expect(await _pumpUntilFutureComplete(tester, future, 'zoom slider interruption'), isFalse);
       await gesture.up();
-      // zoom 的驱动走 onScaleUpdate 的 throttleOnFps, 尾调用会再起一轮 timer,
-      // 不留够两个周期会以「仍有未完成的 Timer」失败。
-      await tester.pump(_throttleSettle);
+      await tester.pump(_gestureSettle);
     });
 
     testWidgets('touch zooming move cancels a pending position animation', (tester) async {
@@ -589,7 +586,7 @@ void main() {
 
       expect(await _pumpUntilFutureComplete(tester, future, 'zooming move interruption'), isFalse);
       await gesture.up();
-      await tester.pump(_throttleSettle);
+      await tester.pump(_gestureSettle);
     });
 
     testWidgets('gap selects the nearest real candle at or before target', (tester) async {

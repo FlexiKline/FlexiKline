@@ -14,25 +14,11 @@
 
 import 'dart:async';
 
-import 'package:flutter/scheduler.dart';
-
 /// 防抖操作时长
 const defaultDebounceTime = Duration(milliseconds: 320);
 
 /// 默认节流时长
 const defaultThrottleTime = Duration(milliseconds: 200);
-
-/// 获取当前设备刷新率
-double? _currentFps;
-double get currentFps {
-  return _currentFps ??= SchedulerBinding.instance.platformDispatcher.views.first.display.refreshRate;
-}
-
-/// 当前设备帧刷新率间隔
-Duration? _refreshInerval;
-Duration get refreshInterval {
-  return _refreshInerval ??= Duration(microseconds: (1e6 / currentFps).round());
-}
 
 /// 防抖
 /// 避免高频事件的重复触发，通常用于用户主动触发的场景，需要等待用户停止操作后再执行逻辑。
@@ -187,16 +173,6 @@ extension FlexiKlineFunctionExt on FutureOr<void> Function() {
       }
     };
   }
-
-  FutureOr<void> Function() get throttleOnFps {
-    Timer? timer;
-    return () {
-      if (timer == null || !timer!.isActive) {
-        timer = Timer(refreshInterval, () => timer = null);
-        call();
-      }
-    };
-  }
 }
 
 extension FlexiKlineUnaryFunctionExt<T> on FutureOr<void> Function(T) {
@@ -204,7 +180,6 @@ extension FlexiKlineUnaryFunctionExt<T> on FutureOr<void> Function(T) {
     return unaryDebounce(this, delay);
   }
 
-  FutureOr<void> Function(T) get throttleOnFps => unaryThrottle(this, refreshInterval);
   FutureOr<void> Function(T) throttle([Duration delay = defaultThrottleTime]) {
     return unaryThrottle(this, delay);
   }
@@ -215,7 +190,6 @@ extension FlexiKlineBinaryFunctionExt<T1, T2> on FutureOr<void> Function(T1, T2)
     return binaryDebounce(this, delay);
   }
 
-  FutureOr<void> Function(T1, T2) get throttleOnFps => binaryThrottle(this, refreshInterval);
   FutureOr<void> Function(T1, T2) throttle([Duration delay = defaultThrottleTime]) {
     return binaryThrottle(this, delay);
   }
@@ -226,7 +200,6 @@ extension FlexiKlineTripleFunctionExt<T1, T2, T3> on FutureOr<void> Function(T1,
     return tripleDebounce(this, delay);
   }
 
-  FutureOr<void> Function(T1, T2, T3) get throttleOnFps => tripleThrottle(this, refreshInterval);
   FutureOr<void> Function(T1, T2, T3) throttle([Duration delay = defaultThrottleTime]) {
     return tripleThrottle(this, delay);
   }

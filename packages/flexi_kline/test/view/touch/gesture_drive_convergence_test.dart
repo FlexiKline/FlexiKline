@@ -16,7 +16,7 @@
 ///
 /// 六种落点归属统一由 `onScaleUpdate` 驱动，坐标恒为「锚点 + 第一指总位移」。
 /// 这两条不变量各自对应一类静默失效：
-/// - 改回逐帧累加增量 → `onScaleUpdate` 的节流丢帧会同时丢掉位移，表现为「拖不到位」；
+/// - 改回逐帧累加增量 → `onScaleUpdate` 按帧合并会丢掉同一帧内的中间事件，累加会随之丢位移，表现为「拖不到位」；
 /// - 锚点取识别时刻位置 → 按下到抢占之间的一个 claimSlop 被吞掉，表现为「永久滞后」。
 ///
 /// 两者都不会抛异常、不会改变回调序列，只有校验累计位移才能钉住。
@@ -134,7 +134,7 @@ void main() {
       );
     });
 
-    testWidgets('节流丢帧后累计位移仍等于手指总位移', (tester) async {
+    testWidgets('同一帧内多次移动合并成一次驱动, 累计位移仍等于手指总位移', (tester) async {
       final indicator = TestInteractiveIndicator(
         key: const ExternalIndicatorKey('drive_dropped_frames'),
         hitRect: _handleRect,
@@ -153,7 +153,7 @@ void main() {
         await tester.pump(_frame);
       }
       final drivesBeforeDrop = object.calls.where((call) => call == 'dragUpdate').length;
-      // 余下六步不推进时钟: 全部落在同一个节流窗口内, `unaryThrottle` 只留最后一个。
+      // 余下六步不推进时钟: 挤在同一帧内, 按帧合并只处理最后一个。
       for (var i = 2; i < _stepCount; i++) {
         await gesture.moveBy(const Offset(0, _stepDy));
       }
@@ -162,12 +162,8 @@ void main() {
       await tester.pump(_settle);
 
       final drives = object.calls.where((call) => call == 'dragUpdate').length;
-      // 前置条件: 确实发生了丢帧, 否则本用例退化成上一条。
-      expect(
-        drives - drivesBeforeDrop,
-        lessThan(_stepCount - 2),
-        reason: '六步挤在同一节流窗口内, 驱动次数必须少于移动次数',
-      );
+      // 前置条件: 确实发生了合并, 否则本用例退化成上一条。
+      expect(drives - drivesBeforeDrop, 1, reason: '同一帧内的六步移动只驱动一次');
       expect(
         object.totalDragDelta,
         within(distance: 0.01, from: const Offset(0, _totalDy)),

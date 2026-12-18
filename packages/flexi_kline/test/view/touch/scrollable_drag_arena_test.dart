@@ -49,8 +49,7 @@ const _stepCount = 8;
 
 /// 每步之间推进一帧。
 ///
-/// 不能用零时长的 `pump()`: `onScaleUpdate` 走 throttleOnFps, 时钟不走会让每一步的
-/// throttle timer 全部积压到手势结束之后, 测试以"仍有未完成的 Timer"失败。
+/// 按帧推进时钟, 事件时间戳与帧对齐。
 const _frame = Duration(milliseconds: 16);
 
 /// 手势结束后的收尾时长。
