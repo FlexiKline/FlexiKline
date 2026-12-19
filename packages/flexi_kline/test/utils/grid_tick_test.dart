@@ -201,6 +201,43 @@ void main() {
     });
   });
 
+  // ---------------------------------------------------------------------------
+  group('computeNiceTicks 沿用上一帧步长', () {
+    // 跨度 1000、目标 5 格: 就近取档得到 200。
+    test('间隔数仍在目标的 0.6~1.7 倍之间时沿用 preferredStep', () {
+      // 跨度缩到 700: 就近取档是 100(700/5=140), 沿用 200 得到 3.5 格, 在 [3, 8.5] 之内。
+      expect(computeNiceTicks(bottom: 0, top: 700, targetCount: 5, precision: 2).step, 100, reason: '前置条件');
+      final kept = computeNiceTicks(bottom: 0, top: 700, targetCount: 5, precision: 2, preferredStep: 200);
+      expect(kept.step, 200);
+      expect(kept.values, [0, 200, 400, 600]);
+
+      // 跨度放到 1600: 沿用 200 得到 8 格, 仍在区间内。
+      final keptWide = computeNiceTicks(bottom: 0, top: 1600, targetCount: 5, precision: 2, preferredStep: 200);
+      expect(keptWide.step, 200);
+    });
+
+    test('超出区间时重新取档', () {
+      // 跨度 2000 / 200 = 10 格 > 8.5, 重新取档得到 500。
+      final wider = computeNiceTicks(bottom: 0, top: 2000, targetCount: 5, precision: 2, preferredStep: 200);
+      expect(wider.step, 500);
+
+      // 跨度 500 / 200 = 2.5 格 < 3, 重新取档得到 100。
+      final narrower = computeNiceTicks(bottom: 0, top: 500, targetCount: 5, precision: 2, preferredStep: 200);
+      expect(narrower.step, 100);
+    });
+
+    test('preferredStep 无效时按就近取档', () {
+      final fresh = computeNiceTicks(bottom: 0, top: 1000, targetCount: 5, precision: 2);
+      for (final step in [null, 0.0, -100.0, double.nan, double.infinity]) {
+        expect(
+          computeNiceTicks(bottom: 0, top: 1000, targetCount: 5, precision: 2, preferredStep: step).step,
+          fresh.step,
+          reason: 'preferredStep=$step',
+        );
+      }
+    });
+  });
+
   group('computeNiceTicks precision 整数倍', () {
     test('2.5 档不是 u 的整数倍时提升到同量级的 5 档, 格式化后相邻差相等', () {
       // 价格 5.50、跨度 0.15、precision=2: 不修正会选到 step=0.025, 刻度线等距但文本显示成

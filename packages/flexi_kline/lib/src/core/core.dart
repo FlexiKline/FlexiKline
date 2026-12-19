@@ -34,6 +34,7 @@ import '../framework/export.dart';
 import '../framework/kline_data_pipeline.dart';
 import '../model/export.dart';
 import '../types.dart';
+import '../utils/algorithm_util.dart' show yAxisFollowFactor;
 import '../utils/convert_util.dart' show parseCurve;
 import '../utils/platform_util.dart';
 

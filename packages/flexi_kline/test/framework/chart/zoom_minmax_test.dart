@@ -76,12 +76,12 @@ class _Scene {
   TestRangePaintObject get aloneChild => (declarations[1] as TestRangeIndicator).object!;
 
   /// 驱动一帧可见区间更新。
-  void updateRange(int start, int end, {double panSmoothFactor = 1.0}) {
+  void updateRange(int start, int end, {double followFactor = 1.0}) {
     main.doUpdateVisibleMinMax(
       mainPaneIndex,
       start: start,
       end: end,
-      panSmoothFactor: panSmoothFactor,
+      followFactor: followFactor,
     );
   }
 }
@@ -184,12 +184,12 @@ void main() {
       expect(scene.main.minMax.max.toDouble(), 80.0);
     });
 
-    test('缩放态下不做平滑插值：panSmoothFactor < 1 也返回精确缩放区间', () {
+    test('缩放态下不做平滑插值：followFactor < 1 也返回精确缩放区间', () {
       final scene = _Scene();
       scene.updateRange(0, 5);
       scene.main.setZoomMinMax(_mm(200, 100));
 
-      scene.updateRange(2, 8, panSmoothFactor: 0.15);
+      scene.updateRange(2, 8, followFactor: 0.15);
 
       expect(scene.main.minMax.max.toDouble(), 200.0);
       expect(scene.main.minMax.min.toDouble(), 100.0);
@@ -231,25 +231,23 @@ void main() {
   });
 
   group('v2.5.0/minMax 显示值分离与 combine 代理', () {
-    test('smoothMinMax 不污染 _minMax：连续平滑期收敛目标不被覆盖', () {
+    test('followMinMax 不污染 _minMax：追随期收敛目标不被覆盖', () {
       final scene = _Scene();
       // 第一帧：建立初始区间 [0, 50]
       scene.updateRange(0, 5);
       expect(scene.main.minMax.max.toDouble(), 50.0);
 
-      // 第二帧带 smooth：可见区间变到 [2, 80]，首帧 smooth 从 _minMax 开始
-      scene.updateRange(2, 8, panSmoothFactor: 0.15);
-      expect(scene.main.minMax.max.toDouble(), closeTo(80.0, 0.01));
+      // 第二帧：可见区间变到 [2, 80]，从上一帧画出的 50 向 80 走 15%
+      scene.updateRange(2, 8, followFactor: 0.15);
+      expect(scene.main.minMax.max.toDouble(), closeTo(54.5, 1e-9));
 
-      // 第三帧带 smooth：可见区间变到 [4, 120]，此时 _smoothMinMax 已存在
-      scene.updateRange(4, 12, panSmoothFactor: 0.15);
-      final smoothedMax = scene.main.minMax.max.toDouble();
-      expect(smoothedMax, greaterThan(80.0), reason: '插值应向新目标值收敛');
-      expect(smoothedMax, lessThan(120.0), reason: '平滑活跃时 minMax 应返回插值，不是目标值');
+      // 第三帧：可见区间变到 [4, 120]，从 54.5 继续向 120 走 15%
+      scene.updateRange(4, 12, followFactor: 0.15);
+      expect(scene.main.minMax.max.toDouble(), closeTo(54.5 + 0.15 * (120 - 54.5), 1e-9));
 
-      // 第四帧 factor=1.0：平滑结束，minMax 应为最新目标值
-      scene.updateRange(4, 12, panSmoothFactor: 1.0);
-      expect(scene.main.minMax.max.toDouble(), 120.0, reason: '平滑结束后 minMax 应回到纯净目标值');
+      // 第四帧 factor=1.0：直接对齐，minMax 应为最新目标值
+      scene.updateRange(4, 12, followFactor: 1.0);
+      expect(scene.main.minMax.max.toDouble(), 120.0, reason: '对齐后 minMax 应回到纯净目标值');
     });
 
     test('combine 子对象正常态代理主区 minMax（非 zoom）', () {
@@ -269,7 +267,7 @@ void main() {
     test('combine 子对象在 smooth 期也代理主区的平滑值', () {
       final scene = _Scene();
       scene.updateRange(0, 5);
-      scene.updateRange(2, 8, panSmoothFactor: 0.15);
+      scene.updateRange(2, 8, followFactor: 0.15);
 
       // combine 子对象和主区拿到同一个平滑后的值
       expect(

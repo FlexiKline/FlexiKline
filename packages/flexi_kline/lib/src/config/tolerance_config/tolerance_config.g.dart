@@ -13,10 +13,6 @@ abstract class _$ToleranceConfigCWProxy {
 
   ToleranceConfig curvestr(String curvestr);
 
-  ToleranceConfig panSmoothFactor(double panSmoothFactor);
-
-  ToleranceConfig convergenceRatio(double convergenceRatio);
-
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `ToleranceConfig(...).copyWith.fieldName(value)`.
   ///
@@ -28,8 +24,6 @@ abstract class _$ToleranceConfigCWProxy {
     int maxDuration,
     double distanceFactor,
     String curvestr,
-    double panSmoothFactor,
-    double convergenceRatio,
   });
 }
 
@@ -51,14 +45,6 @@ class _$ToleranceConfigCWProxyImpl implements _$ToleranceConfigCWProxy {
   @override
   ToleranceConfig curvestr(String curvestr) => call(curvestr: curvestr);
 
-  @override
-  ToleranceConfig panSmoothFactor(double panSmoothFactor) =>
-      call(panSmoothFactor: panSmoothFactor);
-
-  @override
-  ToleranceConfig convergenceRatio(double convergenceRatio) =>
-      call(convergenceRatio: convergenceRatio);
-
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `ToleranceConfig(...).copyWith.fieldName(value)`.
   ///
@@ -71,8 +57,6 @@ class _$ToleranceConfigCWProxyImpl implements _$ToleranceConfigCWProxy {
     Object? maxDuration = const $CopyWithPlaceholder(),
     Object? distanceFactor = const $CopyWithPlaceholder(),
     Object? curvestr = const $CopyWithPlaceholder(),
-    Object? panSmoothFactor = const $CopyWithPlaceholder(),
-    Object? convergenceRatio = const $CopyWithPlaceholder(),
   }) {
     return ToleranceConfig(
       maxDuration:
@@ -90,18 +74,6 @@ class _$ToleranceConfigCWProxyImpl implements _$ToleranceConfigCWProxy {
           ? _value.curvestr
           // ignore: cast_nullable_to_non_nullable
           : curvestr as String,
-      panSmoothFactor:
-          panSmoothFactor == const $CopyWithPlaceholder() ||
-              panSmoothFactor == null
-          ? _value.panSmoothFactor
-          // ignore: cast_nullable_to_non_nullable
-          : panSmoothFactor as double,
-      convergenceRatio:
-          convergenceRatio == const $CopyWithPlaceholder() ||
-              convergenceRatio == null
-          ? _value.convergenceRatio
-          // ignore: cast_nullable_to_non_nullable
-          : convergenceRatio as double,
     );
   }
 }
@@ -122,8 +94,6 @@ ToleranceConfig _$ToleranceConfigFromJson(Map<String, dynamic> json) =>
       maxDuration: (json['maxDuration'] as num?)?.toInt() ?? 3000,
       distanceFactor: (json['distanceFactor'] as num?)?.toDouble() ?? 0.5,
       curvestr: json['curvestr'] as String? ?? 'easeOutCubic',
-      panSmoothFactor: (json['panSmoothFactor'] as num?)?.toDouble() ?? 0.15,
-      convergenceRatio: (json['convergenceRatio'] as num?)?.toDouble() ?? 0.85,
     );
 
 Map<String, dynamic> _$ToleranceConfigToJson(ToleranceConfig instance) =>
@@ -131,6 +101,4 @@ Map<String, dynamic> _$ToleranceConfigToJson(ToleranceConfig instance) =>
       'maxDuration': instance.maxDuration,
       'distanceFactor': instance.distanceFactor,
       'curvestr': instance.curvestr,
-      'panSmoothFactor': instance.panSmoothFactor,
-      'convergenceRatio': instance.convergenceRatio,
     };
