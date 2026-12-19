@@ -142,6 +142,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
               ..onLongPressStart = onLongPressStart
               ..onLongPressMoveUpdate = _longPressMoveUpdate.call
               ..onLongPressEnd = onLongPressEnd
+              ..onLongPressCancel = onLongPressCancel
               ..gestureSettings = gestureSettings,
           ),
 
@@ -641,16 +642,14 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     }
   }
 
-  void onLongPressEnd(LongPressEndDetails details) {
+  void onLongPressEnd(LongPressEndDetails details) => _endLongPress();
+
+  /// 系统接管(来电等)时不会有 onLongPressEnd, 同样收尾。
+  void onLongPressCancel() => _endLongPress();
+
+  void _endLongPress() {
     _longPressMoveUpdate.flush();
-    if (!gestureConfig.enableLongPress || _longPressLast == null) {
-      logd('onLongPressEnd ignore! > details:$details');
-      return;
-    }
-    // assert(() {
-    //   logd("onLongPressEnd details:$details");
-    //   return true;
-    // }());
+    if (!gestureConfig.enableLongPress || _longPressLast == null) return;
     if (controller.isDrawVisible && drawState.isOngoing) {
       controller.onDrawMoveEnd();
     } else if (controller.isStartDragGrid) {

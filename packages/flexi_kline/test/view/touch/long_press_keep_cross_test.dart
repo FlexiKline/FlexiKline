@@ -98,6 +98,19 @@ void main() {
     expect(chart.isCrossing, isFalse);
   });
 
+  testWidgets('长按被系统打断(来电等): 与松手一样收尾', (tester) async {
+    final chart = await _pumpChart(tester, keep: false);
+    addTearDown(() => disposeChart(tester, chart));
+
+    final gesture = await tester.startGesture(_toGlobal(tester, _blank), kind: PointerDeviceKind.touch);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(chart.isCrossing, isTrue);
+    await gesture.cancel();
+    await tester.pump(_settle);
+
+    expect(chart.isCrossing, isFalse);
+  });
+
   testWidgets('开启: 长按松手后保留, 继续拖动跟随, 再次点击关闭', (tester) async {
     final chart = await _pumpChart(tester, keep: true);
     addTearDown(() => disposeChart(tester, chart));
