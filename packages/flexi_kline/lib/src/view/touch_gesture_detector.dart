@@ -157,7 +157,6 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
             ),
             (instance) => instance
               ..onStart = onScaleStart
-              // 按帧合并: 双指各自的事件合成一次, 两指都动完才计算; 在下一帧绘制前执行。
               ..onUpdate = _scaleUpdate.call
               ..onEnd = onScaleEnd
               // [GestureDetector] 会显式设为 start, 而 [ScaleGestureRecognizer] 构造默认是
@@ -401,7 +400,6 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
 
   /// 平移/缩放中...
   ///
-  /// 经 [_scaleUpdate] 按帧合并后调用: 每帧最多一次, 拿到的是这一帧最后一个事件。
   void onScaleUpdate(ScaleUpdateDetails details) {
     final session = _session;
     final anchor = session?.anchor;
@@ -412,8 +410,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     }
 
     if (!owner.isChartFallback) {
-      // 落点族的坐标恒为「锚点 + 第一指总位移」。不逐帧累加增量: 本方法挂了节流, 累加会随
-      // 被丢弃的中间调用一起丢位移。
+      // 落点族的坐标恒为「锚点 + 第一指总位移」, 不累加增量: 同一帧的中间事件已被合并掉。
       final newOffset = anchor + session.delta;
       switch (owner) {
         case TouchGestureOwner.drawDrawing:

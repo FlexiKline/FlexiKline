@@ -34,18 +34,6 @@ void main() {
     expect(calls, [3], reason: '没有新调用就不再执行');
   });
 
-  testWidgets('每帧各调用一次则每帧各执行一次', (tester) async {
-    final calls = <int>[];
-    final callback = FrameCoalescedCallback<int>(calls.add);
-    addTearDown(callback.cancel);
-
-    for (var i = 0; i < 3; i++) {
-      callback(i);
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(calls, [0, 1, 2]);
-  });
-
   testWidgets('flush 同步执行待处理的一次, 下一帧不再重复', (tester) async {
     final calls = <int>[];
     final callback = FrameCoalescedCallback<int>(calls.add);

@@ -41,7 +41,6 @@ final class FrameCoalescedCallback<T> {
     flush();
   }
 
-  /// 同步执行待处理的一次; 没有待处理的调用时什么也不做。
   void flush() {
     _unschedule();
     if (!_hasPending) return;
@@ -51,7 +50,6 @@ final class FrameCoalescedCallback<T> {
     _callback(value);
   }
 
-  /// 丢弃待处理的一次。
   void cancel() {
     _unschedule();
     _pending = null;

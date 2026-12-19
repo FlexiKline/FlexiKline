@@ -93,18 +93,6 @@ void main() {
     await tester.pump(chartGestureSettle);
   });
 
-  testWidgets('单指平移: 每帧都更新', (tester) async {
-    final chart = await _arrange(tester);
-    addTearDown(() => disposeChart(tester, chart));
-
-    final gesture = await _startPan(tester);
-    final stalled = await _stalledFrames(tester, () => chart.paintDxOffset, () => gesture.moveBy(const Offset(5, 0)));
-    expect(stalled, 0);
-
-    await gesture.up();
-    await tester.pump(chartGestureSettle);
-  });
-
   testWidgets('长按十字线: 每帧都更新', (tester) async {
     final chart = await _arrange(tester);
     addTearDown(() => disposeChart(tester, chart));

@@ -9,7 +9,7 @@ Pinch-zooming the K-line stutters in mexc_next. The on-device benchmark rules ou
 - `throttleOnFps` (`lib/src/extension/functions_ext.dart`) throttles with a wall-clock `Timer` of `refreshInterval`. The timer is not aligned with vsync: when it expires a little late, the next event is deferred to the timer callback and lands in the following frame, so frames get 0, 1 or 2 updates instead of 1 each — visible judder even though every frame is within budget.
 - `refreshInterval` is cached on first read. On Android the app raises the refresh rate asynchronously after cold start; if the cache was filled at 60 Hz, a 120 Hz screen updates the chart every other frame.
 - A pinch delivers two move events per touch sample (one per finger). The throttle always defers the second one, which is why scaling stutters more than panning.
-- The throttle saves nothing: event handlers only update state, `markNeedsPaint` already coalesces repaints to one per frame, and positions are computed as anchor + total delta, so per-event handling is correct without it.
+- The throttle saves nothing: event handlers only update state, `markNeedsPaint` already coalesces repaints to one per frame, and positions are computed as anchor + total delta. Handling every event instead is not enough either: a pinch's one-finger-moved intermediate state drifts content anchored on the focal point, so updates are coalesced per frame (see Approaches).
 
 ## Goals
 

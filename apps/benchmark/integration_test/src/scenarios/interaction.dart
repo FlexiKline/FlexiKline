@@ -34,13 +34,13 @@ final interactionScenarios = <String, Scenario>{
   'resize/full': const Scenario(BenchPreset.full, _resize, features: {BenchFeature.resize}),
 };
 
-/// 左右往返拖动, 每笔 1s 拖过主图 60% 宽度; 首笔朝历史方向(手指向右)。
-///
-/// 初始视口贴在最新数据一侧的边界上, 朝新数据拖会被夹住不动。
 double _offset(FlexiKlineController c) => c.paintDxOffset;
 double _candleWidth(FlexiKlineController c) => c.candleWidth;
 double _crossX(FlexiKlineController c) => c.crossOffset?.dx ?? double.nan;
 
+/// 左右往返拖动, 每笔 1s 拖过主图 60% 宽度; 首笔朝历史方向(手指向右)。
+///
+/// 初始视口贴在最新数据一侧的边界上, 朝新数据拖会被夹住不动。
 Future<void> pan(ScenarioContext ctx) async {
   var toHistory = true;
   while (ctx.running) {

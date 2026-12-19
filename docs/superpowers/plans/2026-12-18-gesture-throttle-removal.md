@@ -117,6 +117,8 @@ Expected: `scale/full` stall clearly above the gesture-boundary floor (two move 
 
 ### Task 3: Remove the throttle
 
+> Superseded during execution: updates are coalesced per frame (`FrameCoalescedCallback`) instead of handled per event; see the spec's Approaches. Test file landed as `gesture_update_per_frame_test.dart`.
+
 **Files:**
 - Create: `packages/flexi_kline/test/view/touch/gesture_update_per_event_test.dart`
 - Modify: `packages/flexi_kline/lib/src/view/touch_gesture_detector.dart:132,151,391`
