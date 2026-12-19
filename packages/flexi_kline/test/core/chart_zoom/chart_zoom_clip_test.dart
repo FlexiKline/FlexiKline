@@ -12,22 +12,24 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// 主区裁剪范围：自动模式平滑期放宽到 canvasRect，缩放态不放宽，溢出的蜡烛画不进副区。
+/// 主区裁剪范围：自动模式追随期延伸到紧贴主区下方的时间轴，缩放态与已追上时只裁到主区。
 library;
 
 import 'dart:ui' show ClipOp;
 
+import 'package:flexi_formatter/date_time.dart' show TimeUnit;
 import 'package:flexi_kline/flexi_kline.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/support.dart';
 import 'zoom_scene.dart';
 
 void main() {
   group('主区裁剪范围', () {
-    /// 带平滑因子横向平移一步：只给 dx，避免顺带平移价格区间。
-    void panWithSmoothing(FlexiKlineController chart) {
-      chart.onChartMove(const Offset(-12, 0), smoothFactor: 0.15);
+    /// 横向平移一步：只给 dx，避免顺带平移价格区间。
+    void pan(FlexiKlineController chart) {
+      chart.onChartMove(const Offset(-12, 0));
     }
 
     /// 驱动一帧绘制并捕获主区的裁剪矩形。
@@ -41,15 +43,45 @@ void main() {
       return spy;
     }
 
-    testWidgets('自动模式平滑期放宽到 canvasRect', (tester) async {
+    testWidgets('自动模式追随期延伸到时间轴，不进副区', (tester) async {
+      final scene = ControllerScenario();
+      addTearDown(scene.dispose);
+      await scene.initWithData(
+        const KlineSpec(symbol: 'CLIP-FOLLOW', interval: FlexiTimeInterval(1, TimeUnit.day)),
+        genCandleList(
+          count: 200,
+          latestTimestamp: 12000000,
+          intervalMs: 60000,
+          ohlc: (index) {
+            final center = 100.0 + index * 10;
+            return (open: center - 2.5, high: center + 5, low: center - 5, close: center + 2.5);
+          },
+        ),
+        canvasWidth: 400,
+        candle: TestCandleIndicator(visibleMinMaxFromData: true),
+      );
+      final chart = scene.controller;
+      chart.flushPendingKlineData();
+      await paintFrame(tester, chart);
+      expect(chart.timeRect.top, closeTo(chart.mainRect.bottom, 1e-9), reason: '前置条件: 时间轴紧贴主区下方');
+
+      chart.onChartMove(const Offset(200, 0));
+      final spy = await paintFrameWithClipSpy(tester, chart);
+
+      expect(chart.isYAxisFollowing, isTrue, reason: '前置条件: 区间正在追随');
+      expect(spy.mainClip, chart.mainRect.expandToInclude(chart.timeRect));
+    });
+
+    testWidgets('区间不变时只裁到主区', (tester) async {
       final scene = await arrange(tester);
       final chart = scene.controller;
       await paintFrame(tester, chart);
 
-      panWithSmoothing(chart);
+      pan(chart);
       final spy = await paintFrameWithClipSpy(tester, chart);
 
-      expect(spy.mainClip, chart.canvasRect, reason: '插值中的区间滞后于数据, 溢出不该被裁在主区边缘');
+      expect(chart.isYAxisFollowing, isFalse, reason: '恒定价量的蜡烛平移不改变区间');
+      expect(spy.mainClip, chart.mainRect);
     });
 
     testWidgets('缩放态平移不放宽裁剪，溢出的蜡烛画不进副区', (tester) async {
@@ -61,7 +93,7 @@ void main() {
       await paintFrame(tester, chart);
       expect(rangeSpan(chart), isNot(closeTo(autoSpan, 1e-9)), reason: '前置条件: 缩放区间必须已生效');
 
-      panWithSmoothing(chart);
+      pan(chart);
       final spy = await paintFrameWithClipSpy(tester, chart);
 
       expect(spy.mainClip, chart.mainRect, reason: '缩放态不插值, 放宽裁剪只会让溢出画进副区');

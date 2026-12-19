@@ -448,7 +448,7 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
       if (_drag != null && _drag!.owner == NonTouchGestureOwner.chart) {
         stopPositionAnimation();
         _drag = null;
-        // 重置 smoothFactor 但不触发惯性——这不是正常结束, 是中途让出。
+        // 结束这一段平移但不触发惯性——这不是正常结束, 是中途让出。
         controller.onChartPanEnd();
         _mouseCursor.value = SystemMouseCursors.precise;
       }
@@ -476,10 +476,7 @@ class _NonTouchGestureDetectorState extends GestureDetectorState<NonTouchGesture
       case NonTouchGestureOwner.chart:
         final position = details.localPosition.clamp(controller.canvasRect);
         final step = position - drag.last;
-        controller.onChartMove(
-          drag.shiftsPrice ? step : Offset(step.dx, 0),
-          smoothFactor: gestureConfig.tolerance.panSmoothFactor,
-        );
+        controller.onChartMove(drag.shiftsPrice ? step : Offset(step.dx, 0));
         drag.last = position;
         controller.onCrossUpdate(position);
 

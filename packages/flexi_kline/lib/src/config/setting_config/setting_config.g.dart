@@ -37,6 +37,10 @@ abstract class _$SettingConfigCWProxy {
 
   SettingConfig expandRatiosOfSameMinmax(List<double> expandRatiosOfSameMinmax);
 
+  SettingConfig mainMinMaxPaddingRatio(double mainMinMaxPaddingRatio);
+
+  SettingConfig yAxisSmoothTime(int yAxisSmoothTime);
+
   SettingConfig minZoomSpanRatio(double minZoomSpanRatio);
 
   SettingConfig maxZoomSpanRatio(double maxZoomSpanRatio);
@@ -65,6 +69,8 @@ abstract class _$SettingConfigCWProxy {
     bool showYAxisTick,
     bool autoLoadMoreData,
     List<double> expandRatiosOfSameMinmax,
+    double mainMinMaxPaddingRatio,
+    int yAxisSmoothTime,
     double minZoomSpanRatio,
     double maxZoomSpanRatio,
     RevealConfig reveal,
@@ -139,6 +145,14 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
   ) => call(expandRatiosOfSameMinmax: expandRatiosOfSameMinmax);
 
   @override
+  SettingConfig mainMinMaxPaddingRatio(double mainMinMaxPaddingRatio) =>
+      call(mainMinMaxPaddingRatio: mainMinMaxPaddingRatio);
+
+  @override
+  SettingConfig yAxisSmoothTime(int yAxisSmoothTime) =>
+      call(yAxisSmoothTime: yAxisSmoothTime);
+
+  @override
   SettingConfig minZoomSpanRatio(double minZoomSpanRatio) =>
       call(minZoomSpanRatio: minZoomSpanRatio);
 
@@ -173,6 +187,8 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
     Object? showYAxisTick = const $CopyWithPlaceholder(),
     Object? autoLoadMoreData = const $CopyWithPlaceholder(),
     Object? expandRatiosOfSameMinmax = const $CopyWithPlaceholder(),
+    Object? mainMinMaxPaddingRatio = const $CopyWithPlaceholder(),
+    Object? yAxisSmoothTime = const $CopyWithPlaceholder(),
     Object? minZoomSpanRatio = const $CopyWithPlaceholder(),
     Object? maxZoomSpanRatio = const $CopyWithPlaceholder(),
     Object? reveal = const $CopyWithPlaceholder(),
@@ -257,6 +273,18 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
           ? _value.expandRatiosOfSameMinmax
           // ignore: cast_nullable_to_non_nullable
           : expandRatiosOfSameMinmax as List<double>,
+      mainMinMaxPaddingRatio:
+          mainMinMaxPaddingRatio == const $CopyWithPlaceholder() ||
+              mainMinMaxPaddingRatio == null
+          ? _value.mainMinMaxPaddingRatio
+          // ignore: cast_nullable_to_non_nullable
+          : mainMinMaxPaddingRatio as double,
+      yAxisSmoothTime:
+          yAxisSmoothTime == const $CopyWithPlaceholder() ||
+              yAxisSmoothTime == null
+          ? _value.yAxisSmoothTime
+          // ignore: cast_nullable_to_non_nullable
+          : yAxisSmoothTime as int,
       minZoomSpanRatio:
           minZoomSpanRatio == const $CopyWithPlaceholder() ||
               minZoomSpanRatio == null
@@ -315,6 +343,9 @@ SettingConfig _$SettingConfigFromJson(Map<String, dynamic> json) =>
               ?.map((e) => (e as num).toDouble())
               .toList() ??
           const [0.1, 0.05],
+      mainMinMaxPaddingRatio:
+          (json['mainMinMaxPaddingRatio'] as num?)?.toDouble() ?? 0,
+      yAxisSmoothTime: (json['yAxisSmoothTime'] as num?)?.toInt() ?? 50,
       minZoomSpanRatio: (json['minZoomSpanRatio'] as num?)?.toDouble() ?? 0.05,
       maxZoomSpanRatio: (json['maxZoomSpanRatio'] as num?)?.toDouble() ?? 20,
       reveal: json['reveal'] == null
@@ -339,6 +370,8 @@ Map<String, dynamic> _$SettingConfigToJson(SettingConfig instance) =>
       'showYAxisTick': instance.showYAxisTick,
       'autoLoadMoreData': instance.autoLoadMoreData,
       'expandRatiosOfSameMinmax': instance.expandRatiosOfSameMinmax,
+      'mainMinMaxPaddingRatio': instance.mainMinMaxPaddingRatio,
+      'yAxisSmoothTime': instance.yAxisSmoothTime,
       'minZoomSpanRatio': instance.minZoomSpanRatio,
       'maxZoomSpanRatio': instance.maxZoomSpanRatio,
       'reveal': instance.reveal.toJson(),

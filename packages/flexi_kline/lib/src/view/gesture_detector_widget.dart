@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 
@@ -115,11 +114,10 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
     current?.dispose();
   }
 
-  /// 打断进行中的位置动画（惯性平移或指定日期定位），并归位它写下的平移平滑因子。
+  /// 打断进行中的位置动画（惯性平移或指定日期定位），并以 [ChartBinding.onChartPanEnd] 收尾。
   ///
-  /// [animateToPosition] 的 `onCompleted` 只在动画自然跑完时执行，被打断时不会。而动画每帧
-  /// 都经 [ChartBinding.onChartMove] 写入 `_panSmoothFactor`，不归位会让 Y 轴的 minMax 一直
-  /// 走插值、且 `clipRect` 停在 `canvasRect` 而非 `mainRect`。
+  /// [animateToPosition] 的 `onCompleted` 只在动画自然跑完时执行，被打断时不会；平移事件与
+  /// 区间重算要在这里补上。
   @protected
   void stopPositionAnimation() {
     controller.cancelReveal();
@@ -195,11 +193,7 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
       final value = animation.value;
       final delta = value - last;
       last = value;
-      final progress = current.value;
-      final sf = effectiveTolerance.panSmoothFactor;
-      final tp = effectiveTolerance.convergenceRatio;
-      final smoothFactor = progress < tp ? sf : lerpDouble(sf, 1.0, (progress - tp) / (1.0 - tp))!;
-      controller.onChartMove(Offset(delta, 0), smoothFactor: smoothFactor);
+      controller.onChartMove(Offset(delta, 0));
     });
 
     try {

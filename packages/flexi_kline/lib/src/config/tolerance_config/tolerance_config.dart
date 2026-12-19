@@ -38,8 +38,6 @@ class ToleranceConfig {
     int maxDuration = 3000,
     double distanceFactor = 0.5,
     String curvestr = 'easeOutCubic',
-    double panSmoothFactor = 0.15,
-    double convergenceRatio = 0.85,
   }) {
     var curve = parseCurve(curvestr);
     // Cubic.transform 按 0.001 的精度二分求解, 小步长差分会失真, 所以 Cubic 直接取起点切线:
@@ -60,8 +58,6 @@ class ToleranceConfig {
       curvestr: curvestr,
       curve: curve,
       curveSlope: curveSlope,
-      panSmoothFactor: panSmoothFactor.clamp(0.1, 1.0),
-      convergenceRatio: convergenceRatio.clamp(0.0, 1.0),
     );
   }
 
@@ -71,8 +67,6 @@ class ToleranceConfig {
     required this.curve,
     required this.curveSlope,
     required this.curvestr,
-    this.panSmoothFactor = 0.15,
-    this.convergenceRatio = 0.85,
   });
 
   /// 惯性平移的时长上限(ms); 也是日期定位等未指定时长的程序化移动的时长上限。
@@ -89,12 +83,6 @@ class ToleranceConfig {
   /// fastOutSlowIn、bounce 系等)无法与抬手速度衔接, debug 下断言失败, release 下使用 easeOutCubic。
   final String curvestr;
 
-  /// 平移过程中 Y 轴平滑插值因子 (值越小越平滑, 建议 0.1~0.25)
-  final double panSmoothFactor;
-
-  /// 惯性动画尾部开始将 smoothFactor 收敛到 1.0 的动画进度比 (0~1)
-  final double convergenceRatio;
-
   @JsonKey(includeFromJson: false, includeToJson: false)
   final Curve curve;
 
@@ -104,7 +92,7 @@ class ToleranceConfig {
 
   @override
   String toString() {
-    return 'Tolerance($maxDuration, $distanceFactor, $curvestr, $panSmoothFactor, $convergenceRatio)';
+    return 'Tolerance($maxDuration, $distanceFactor, $curvestr)';
   }
 
   factory ToleranceConfig.fromJson(Map<String, dynamic> json) => _$ToleranceConfigFromJson(json);

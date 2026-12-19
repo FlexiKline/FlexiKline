@@ -320,6 +320,15 @@ void main() {
       volume: Decimal.fromInt(1000),
     );
 
+    /// 绘制一帧, 再逐帧绘制直到 Y 轴区间追上真实值。
+    Future<void> paintUntilSettled(WidgetTester tester, FlexiKlineController chart) async {
+      await paintChartFrame(tester, chart);
+      for (var i = 0; i < 200 && chart.isYAxisFollowing; i++) {
+        await paintChartFrame(tester, chart);
+      }
+      expect(chart.isYAxisFollowing, isFalse, reason: '区间必须在有限帧内追上');
+    }
+
     Future<ControllerScenario> arrange(WidgetTester tester) async {
       final scene = ControllerScenario();
       addTearDown(scene.dispose);
@@ -345,7 +354,7 @@ void main() {
       // 原地更新最新一根(同 timestamp), 推一个远高于当前区间的 high。
       chart.updateLatestKlineData(_spec, [candleAt(12000000, high: 200, low: 90)]);
       await tester.pump(const Duration(milliseconds: 500));
-      await paintChartFrame(tester, chart);
+      await paintUntilSettled(tester, chart);
 
       expect(
         rangeMax(chart),
@@ -362,7 +371,7 @@ void main() {
 
       chart.updateLatestKlineData(_spec, [candleAt(12000000, high: 110, low: 10)]);
       await tester.pump(const Duration(milliseconds: 500));
-      await paintChartFrame(tester, chart);
+      await paintUntilSettled(tester, chart);
 
       expect(rangeMin(chart), lessThanOrEqualTo(10 + 1e-6));
     });
@@ -374,7 +383,7 @@ void main() {
       // 新 timestamp(晚于 12000000), 走头部插入新蜡烛的路径。
       chart.updateLatestKlineData(_spec, [candleAt(12060000, high: 180, low: 20)]);
       await tester.pump(const Duration(milliseconds: 500));
-      await paintChartFrame(tester, chart);
+      await paintUntilSettled(tester, chart);
 
       expect(rangeMax(chart), greaterThanOrEqualTo(180 - 1e-6));
       expect(rangeMin(chart), lessThanOrEqualTo(20 + 1e-6));

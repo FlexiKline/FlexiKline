@@ -93,6 +93,8 @@
       0.1,
       0.05
     ],
+    "mainMinMaxPaddingRatio": 0.0,
+    "yAxisSmoothTime": 50,
     "minZoomSpanRatio": 0.05,
     "maxZoomSpanRatio": 20.0,
     "reveal": {
@@ -108,9 +110,7 @@
     "tolerance": {
       "maxDuration": 3000,
       "distanceFactor": 0.5,
-      "curvestr": "easeOutCubic",
-      "panSmoothFactor": 0.15,
-      "convergenceRatio": 0.85
+      "curvestr": "easeOutCubic"
     },
     "loadMoreWhenNoEnoughCandles": 60,
     "enableScale": true,

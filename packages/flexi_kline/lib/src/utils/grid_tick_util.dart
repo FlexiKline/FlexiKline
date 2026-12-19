@@ -71,19 +71,38 @@ typedef NiceStep = ({double step, double fraction, int exponent});
 /// (如 1000 得到 exponent=2), 此时归一化系数为 10, 靠这一档才能还原出精确的步长。
 const _niceFractions = <double>[1, 2, 2.5, 5, 10];
 
+/// 沿用 `preferredStep` 时允许的间隔数区间, 以 `targetCount` 为单位。
+///
+/// 就近取档本身给出的间隔数约在 0.75~1.5 倍之间; 往两侧各放宽一截, 区间在档位边界附近小幅
+/// 来回时不会反复换档、让整组横线重排。
+const double _kKeepStepMinRatio = 0.6;
+const double _kKeepStepMaxRatio = 1.7;
+
 /// 在 [bottom], [top] 之间生成 nice 价格刻度。
 ///
 /// [targetCount] 是目标间隔数, 实测刻度数落在 3~7。[precision] 是显示精度, 作为 step
 /// 的选档约束。跨度非正或 [targetCount] 非正时返回空。
+///
+/// [preferredStep] 是上一帧的步长: 按它切出的间隔数仍在 `targetCount` 的 0.6~1.7 倍之间时
+/// 沿用, 否则重新取档。调用方负责在精度可能变化时(换标的)清空它。
 ({double step, List<double> values}) computeNiceTicks({
   required double bottom,
   required double top,
   required int targetCount,
   required int precision,
+  double? preferredStep,
 }) {
   final range = top - bottom;
   if (!range.isFinite || range <= 0 || targetCount <= 0) {
     return (step: 0, values: const []);
+  }
+
+  if (preferredStep != null && preferredStep > 0 && preferredStep.isFinite) {
+    final intervals = range / preferredStep;
+    if (intervals >= targetCount * _kKeepStepMinRatio && intervals <= targetCount * _kKeepStepMaxRatio) {
+      final values = _buildTicks(bottom, top, preferredStep, targetCount);
+      if (values.isNotEmpty) return (step: preferredStep, values: values);
+    }
   }
 
   var ns = _fitPrecision(niceStep(range / targetCount), precision);

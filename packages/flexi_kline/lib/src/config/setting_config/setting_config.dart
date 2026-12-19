@@ -47,6 +47,8 @@ class SettingConfig {
     /// 是否自动加载更多数据
     this.autoLoadMoreData = true,
     this.expandRatiosOfSameMinmax = const [0.1, 0.05],
+    this.mainMinMaxPaddingRatio = 0,
+    this.yAxisSmoothTime = 50,
 
     /// Y 轴缩放可达跨度倍率
     this.minZoomSpanRatio = 0.05,
@@ -100,6 +102,18 @@ class SettingConfig {
   /// second: 最低价减少(1-second)倍.
   /// 如果为0或null, 则不增加最高价或最低价
   final List<double> expandRatiosOfSameMinmax;
+
+  /// 主区可见价格区间上下各扩出的比例, 以合并后的价差为基数。
+  ///
+  /// 0.05 即最高价上方、最低价下方各留 5% 的价差, 每边约占主区高度的 4.5%; 0 不扩。
+  /// 留白随价差等比缩放, Y 轴跟随区间时的滞后先落在这段留白里, 不会立刻越出主区。
+  final double mainMinMaxPaddingRatio;
+
+  /// 自动适配的 Y 轴区间追随可见数据的时间常数(ms), 0 表示每帧直接取真实区间。
+  ///
+  /// 每帧走剩余距离的 `1 - exp(-dt / yAxisSmoothTime)`, 与刷新率无关; 平移、惯性、双指缩放、
+  /// 手指静止与实时行情都按同一条曲线收敛, 差距不足半个像素时对齐。
+  final int yAxisSmoothTime;
 
   /// Y 轴缩放能把可见价格跨度压到的下限, 单位是「用户接管 Y 轴那一刻的自动跨度」的倍数。
   /// 取值 (0, 1], 默认 0.05 即最多把内容放大 20 倍。触摸与非触摸共用同一个界。
