@@ -145,6 +145,8 @@ Map<String, double>? _windowStats(Map<String, Object?> window, double budget) {
     if (ops != null && ops.isNotEmpty) 'op_p50': _percentile([...ops]..sort(), 0.5),
     if (window['rss'] case final num rss) 'rss': rss / (1 << 20),
     if (window['maxRss'] case final num rss) 'rss_max': rss / (1 << 20),
+    if (window['stall'] case final num stall) 'stall': stall.toDouble(),
+    if (window['stepCv'] case final num cv) 'step_cv': cv.toDouble(),
   };
 }
 
@@ -301,7 +303,10 @@ void summarizeDevice(Map<String, String> opts) {
     '- percentiles use nearest rank, medians over an even count take the upper one; `op p50` is accurate to about '
     'one frame; `noise` is the relative spread of p90 between runs of the same version, `~` marks a difference '
     'within it; `RSS MB` is the process RSS at the end of each window and includes heap left by earlier '
-    'scenarios, `ΔRSS MB` subtracts the RSS measured before the scenario mounted (no forced GC, approximate)',
+    'scenarios, `ΔRSS MB` subtracts the RSS measured before the scenario mounted (no forced GC, approximate); '
+    '`stall` is the share of frames in which the state the gesture drives (offset, candle width, cross x) did '
+    'not change, `step CV` the spread of its per-frame change; gesture start, end and reversal frames give both '
+    'a floor that is the same on both sides',
   );
   for (final (label, s) in [('target', target), ('baseline', baseline)]) {
     for (final note in s?.notes ?? const <String>[]) {
@@ -344,26 +349,28 @@ void summarizeDevice(Map<String, String> opts) {
   String ms(double? us) => us == null ? '-' : (us / 1000).toStringAsFixed(2);
   String pct(double? v) => v == null ? '-' : '${(v * 100).toStringAsFixed(1)}%';
   String mb(double? v) => v == null ? '-' : v.toStringAsFixed(0);
+  String cv(double? v) => v == null ? '-' : v.toStringAsFixed(2);
   if (baseline == null) {
     b.writeln(
-      '| scenario | build p90 | build p99 | raster p90 | raster p99 | worst | over budget | op p50 | RSS MB | ΔRSS MB '
-      '| frames | noise |',
+      '| scenario | build p90 | build p99 | raster p90 | raster p99 | worst | over budget | stall | step CV | op p50 '
+      '| RSS MB | ΔRSS MB | frames | noise |',
     );
-    b.writeln('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+    b.writeln('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
     for (final MapEntry(:key, value: s) in target.stats.entries) {
       final m = s.metrics;
       b.writeln(
         '| $key | ${ms(m['build_p90'])} | ${ms(m['build_p99'])} | ${ms(m['raster_p90'])} | '
-        '${ms(m['raster_p99'])} | ${ms(m['worst'])} | ${pct(m['missed'])} | ${ms(m['op_p50'])} | '
+        '${ms(m['raster_p99'])} | ${ms(m['worst'])} | ${pct(m['missed'])} | ${pct(m['stall'])} | ${cv(m['step_cv'])} | '
+        '${ms(m['op_p50'])} | '
         '${mb(m['rss'])} | ${mb(m['rss_delta'])} | ${s.frames} | ${pct(target.noiseOf(key))} |',
       );
     }
   } else {
     b.writeln(
-      '| scenario | build p90 | raster p90 | raster p99 | worst | over budget | op p50 | RSS MB | ΔRSS MB | frames '
-      '| noise |',
+      '| scenario | build p90 | raster p90 | raster p99 | worst | over budget | stall | step CV | op p50 | RSS MB '
+      '| ΔRSS MB | frames | noise |',
     );
-    b.writeln('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+    b.writeln('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
     for (final key in {...baseline.stats.keys, ...target.stats.keys}) {
       final t = target.stats[key]?.metrics;
       final base = baseline.stats[key]?.metrics;
@@ -385,7 +392,8 @@ void summarizeDevice(Map<String, String> opts) {
 
       b.writeln(
         '| $key | ${pair('build_p90', ms, withNoise: true)} | ${pair('raster_p90', ms, withNoise: true)} | '
-        '${pair('raster_p99', ms)} | ${pair('worst', ms)} | ${pair('missed', pct)} | ${pair('op_p50', ms)} | '
+        '${pair('raster_p99', ms)} | ${pair('worst', ms)} | ${pair('missed', pct)} | ${pair('stall', pct)} | '
+        '${pair('step_cv', cv)} | ${pair('op_p50', ms)} | '
         '${pair('rss', mb)} | ${pair('rss_delta', mb)} | ${frameCount(fx)} → ${frameCount(fy)}${framesOff ? ' !' : ''} | ${pct(noise)} |',
       );
     }

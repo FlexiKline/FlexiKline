@@ -39,7 +39,7 @@ The core package ships the candle and time-axis indicators; [flexi_kline_indicat
 
 ```yaml
 dependencies:
-  flexi_kline: ^2.9.0
+  flexi_kline: ^2.9.1
   flexi_kline_draw_tools: ^2.9.0 # optional
   flexi_kline_indicators: ^2.9.0 # optional
 ```

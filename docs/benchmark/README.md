@@ -13,6 +13,8 @@ On-device results of `flexi_kline`, captured with [apps/benchmark](../../apps/be
 
 | Date | Baseline → target | Devices | Summary |
 | --- | --- | --- | --- |
+| 2026-12-19 | 2.9.0 (`flexi_kline-v2.9.0`) → per-frame gesture coalescing, `pan/*` with drags driven once per frame (scenario version 2) | Galaxy S24 120Hz | [summary.md](results/20261219-pan-aligned/summary.md) |
+| 2026-12-18 | 2.9.0 (`flexi_kline-v2.9.0`) → per-frame gesture coalescing, gesture scenarios only (`scale/full`, `pan/*`, `cross/full`) | Galaxy S24 120Hz | [summary.md](results/20261218-v2.9.1/summary.md) |
 | 2026-12-16 | 2.8.5 (`flexi_kline-v2.8.5`, own benchmark code) → 2.9.0 | iPhone 16 60Hz, OnePlus 15T 60Hz, Honor 80 Pro 60/120Hz | [summary.md](results/20261216-v2.9.0/summary.md) |
 | 2026-12-06 | 2.7.2 (`bench/bridge-v2.7.2`) → 2.8.4 | iPhone 16 60Hz, OnePlus 15T 60Hz, Honor 80 Pro 60/120Hz | [summary.md](results/20261206-v2.8.4/summary.md) |
 | 2026-11-04 | 2.6.1 (`bench/bridge-v2.6.1`) → 2.7.0 | iPhone 16 60Hz, OnePlus 15T 60Hz, Honor 80 Pro 60/120Hz | [summary.md](results/20261104-v2.7.0/summary.md) |

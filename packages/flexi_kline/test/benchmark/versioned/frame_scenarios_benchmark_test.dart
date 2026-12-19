@@ -108,9 +108,12 @@ void main() {
   for (final target in const [40, 140, 400]) {
     testWidgets('load / candles $target', (tester) async {
       final controller = await mountBenchChart(tester, width: _wideCanvas);
-      final width = controller.mainChartWidth / target / (1 + 1 / controller.settingConfig.candleSpacingParts);
-      // focalDx 见 bench_chart.dart 中 createBenchChart 的说明。
-      controller.onChartScaleTo(width / controller.candleWidth, position: ScalePosition.right, focalDx: 0);
+      // 占位宽度随蜡烛宽单调变化, 按比值迭代几次即收敛, 不必复刻间距规则。
+      final actual = controller.mainChartWidth / target;
+      for (var i = 0; i < 5; i++) {
+        // focalDx 见 bench_chart.dart 中 createBenchChart 的说明。
+        controller.onChartScaleTo(actual / controller.candleActualWidth, position: ScalePosition.right, focalDx: 0);
+      }
       paintChart(controller, Canvas(PictureRecorder()));
       expect(visibleCandles(controller), closeTo(target, target * 0.15), reason: '前置：可见根数接近目标档');
       await measure(

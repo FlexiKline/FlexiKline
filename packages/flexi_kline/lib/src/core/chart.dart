@@ -474,7 +474,7 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
   /// 触摸端本轮 zoom 手势的锚点: 按下时的区间快照、手指距主图区底部的距离、按下时的累计倍率。
   ///
   /// 三者同生同灭, 打包成 record: 非空即代表「本轮可以缩放」。
-  /// 每帧基于快照重算而不逐帧累乘 —— 累乘会随节流丢帧漂移, 也表达不了「拖回起点即还原」。
+  /// 每帧基于快照重算而不逐帧累乘 —— 累乘会随事件合并漂移, 也表达不了「拖回起点即还原」。
   ({MinMax minMax, double distanceFromBottom, double factor})? _chartZoomAnchor;
 
   /// 可见价格跨度相对「用户接管 Y 轴那一刻的自动跨度」的倍率, [exitChartZoom] 归 1。

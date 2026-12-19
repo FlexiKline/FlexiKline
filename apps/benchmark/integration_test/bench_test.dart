@@ -118,7 +118,14 @@ void main() {
         continue;
       }
 
-      final windows = await recordWindows(ctx, _windows, prepare, drive);
+      final motion = scenario.motion;
+      final windows = await recordWindows(
+        ctx,
+        _windows,
+        prepare,
+        drive,
+        motion: motion == null ? null : () => motion(ctx.controller),
+      );
       results[name] = {
         'windows': windows,
         'rssBefore': rssBefore,

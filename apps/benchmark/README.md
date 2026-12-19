@@ -53,6 +53,8 @@ Names are `<action>/<preset>`; existing names never change so results stay compa
 | `draw` | 30 drawings + `pan`, feature `draw` | `base` |
 | `memory` | 20000 candles + `pan`; watch RSS | `full` |
 
+`pan/*`, `scale/full` and `cross/full` also sample, once per frame, the state their gesture drives (`paintDxOffset`, `candleWidth`, cross x) and report `stall` (share of frames where it did not change) and `step CV` (spread of the per-frame change). Frame times cannot show a gesture whose updates land unevenly across frames; these two columns can.
+
 `SCENARIO` takes a comma list and `/*` prefixes, e.g. `pan/*,zoom/full`. Every scenario asserts that its action took effect (offset changed, candle width changed, zoom entered...), so a gesture that silently misses fails instead of producing fast, empty frames.
 
 ## Rules for changes

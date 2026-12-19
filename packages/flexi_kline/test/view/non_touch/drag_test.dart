@@ -300,20 +300,41 @@ void main() {
     });
   });
 
-  group('throttleOnFps', () {
-    testWidgets('onPanUpdate 接线了 throttleOnFps 节流', (tester) async {
+  group('按帧生效', () {
+    testWidgets('鼠标平移: 每帧都更新', (tester) async {
       final controller = await _pumpNonTouchChart(tester);
       addTearDown(() => disposeChart(tester, controller));
 
-      // 快速连续 pan 多步：throttleOnFps 按帧间隔节流，但不丢总位移（绝对坐标模型）。
-      final before = controller.paintDxOffset;
-      final drag = await _dragMouse(tester, steps: 10, unit: const Offset(3, 0));
-      final after = controller.paintDxOffset;
-      expect(after, isNot(before), reason: '平移应生效');
+      final drag = await _dragMouse(tester, steps: 4);
+      var stalled = 0;
+      for (var i = 0; i < 6; i++) {
+        final before = controller.paintDxOffset;
+        await drag.gesture.moveBy(_step);
+        // 输入后立刻出一帧, 对应真机上输入之后紧接着 vsync。
+        await tester.pump();
+        if (controller.paintDxOffset == before) stalled++;
+        await tester.pump(chartGestureFrame);
+      }
+      expect(stalled, 0);
 
-      await drag.gesture.up(timeStamp: drag.at);
-      await _pumpInertia(tester);
+      await drag.gesture.up();
       await tester.pump(chartGestureSettle);
+    });
+
+    testWidgets('最后一次鼠标移动后立即松开: 收尾前先生效', (tester) async {
+      final controller = await _pumpNonTouchChart(tester);
+      addTearDown(() => disposeChart(tester, controller));
+
+      final drag = await _dragMouse(tester, steps: 4);
+      final before = controller.paintDxOffset;
+      // 不给时间戳: 松手速度算不出, 不会启动惯性。
+      await drag.gesture.moveBy(_step);
+      await drag.gesture.up();
+      final atLift = controller.paintDxOffset;
+      await tester.pump(chartGestureSettle);
+
+      expect(atLift, isNot(before), reason: '松开前的最后一次移动要在收尾前生效');
+      expect(controller.paintDxOffset, atLift, reason: '松开后不再有更新');
     });
   });
 

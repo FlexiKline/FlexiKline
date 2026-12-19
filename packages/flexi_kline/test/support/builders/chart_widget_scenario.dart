@@ -185,11 +185,10 @@ Offset toNonTouchChartGlobal(WidgetTester tester, Offset local) {
   return box.localToGlobal(local);
 }
 
-/// 一帧的时长。循环移动必须按帧推进时钟，零时长 `pump()` 会把 `throttleOnFps` 的 timer
-/// 全部积压到手势结束之后，测试以「A Timer is still pending」失败。
+/// 一帧的时长。循环移动按帧推进时钟，事件时间戳与帧对齐，速度追踪与惯性才和真机一致。
 const chartGestureFrame = Duration(milliseconds: 16);
 
-/// 手势收尾时长：`unaryThrottle` 的尾调用会再起一轮 timer，需要留两个周期。
+/// 手势收尾时长：留出抬手后的收尾帧（惯性判定、状态复位）。
 const chartGestureSettle = Duration(milliseconds: 60);
 
 /// 在图表局部坐标 [center] 两侧各落一指，沿 [axis] 排列、间距 `2 × spreadHalf`。

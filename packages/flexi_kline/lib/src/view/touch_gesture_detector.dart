@@ -15,10 +15,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
-import '../extension/functions_ext.dart';
 import '../extension/geometry_ext.dart';
 import '../framework/draw/overlay.dart';
 import '../utils/algorithm_util.dart';
+import 'frame_coalesced_callback.dart';
 import 'gesture_detector_widget.dart';
 import 'touch_double_tap_gesture_recognizer.dart';
 import 'touch_gesture_owner.dart';
@@ -58,6 +58,17 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
 
   /// immediateTouchTap 下的双击识别器，由 [RawGestureDetector] 创建并持有，[onTapUp] 经它登记第一下。
   TouchDoubleTapGestureRecognizer? _doubleTap;
+
+  /// 移动类更新按帧合并, 见 [FrameCoalescedCallback]; 各自的收尾回调先 flush。
+  late final _scaleUpdate = FrameCoalescedCallback<ScaleUpdateDetails>(onScaleUpdate);
+  late final _longPressMoveUpdate = FrameCoalescedCallback<LongPressMoveUpdateDetails>(onLongPressMoveUpdate);
+
+  @override
+  void dispose() {
+    _scaleUpdate.cancel();
+    _longPressMoveUpdate.cancel();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(TouchGestureDetector oldWidget) {
@@ -129,8 +140,9 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
             ),
             (instance) => instance
               ..onLongPressStart = onLongPressStart
-              ..onLongPressMoveUpdate = onLongPressMoveUpdate.throttleOnFps
+              ..onLongPressMoveUpdate = _longPressMoveUpdate.call
               ..onLongPressEnd = onLongPressEnd
+              ..onLongPressCancel = onLongPressCancel
               ..gestureSettings = gestureSettings,
           ),
 
@@ -146,9 +158,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
             ),
             (instance) => instance
               ..onStart = onScaleStart
-              // 节流窗口即一帧: 一次移动会为每个指针各派发一个事件, 而屏幕本来只能按帧
-              // 显示; 配合「锚点 + 总位移」的绝对坐标模型, 丢帧不丢位移。
-              ..onUpdate = onScaleUpdate.throttleOnFps
+              ..onUpdate = _scaleUpdate.call
               ..onEnd = onScaleEnd
               // [GestureDetector] 会显式设为 start, 而 [ScaleGestureRecognizer] 构造默认是
               // down: down 不在 accept 时重置 _initialSpan, 双指缩放首帧的 scale 已偏离 1.0,
@@ -218,6 +228,8 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
   void onPointerCancel(PointerCancelEvent event) => _pointerEnd(event);
 
   void _pointerEnd(PointerEvent event) {
+    // 抬手前最后一次移动先生效, 落点族的收尾要用到它。
+    _scaleUpdate.flush();
     final session = _session;
     if (session == null) return;
     session.pointers.remove(event.pointer);
@@ -299,6 +311,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
 
   /// 平移/缩放开始：为当前归属建立驱动状态。
   void onScaleStart(ScaleStartDetails details) {
+    _scaleUpdate.flush();
     final session = _session;
     if (session == null) return;
     final focalPoint = details.localFocalPoint;
@@ -388,7 +401,6 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
 
   /// 平移/缩放中...
   ///
-  /// 注册时挂了 `throttleOnFps`，所以这里每帧最多执行一次。
   void onScaleUpdate(ScaleUpdateDetails details) {
     final session = _session;
     final anchor = session?.anchor;
@@ -399,8 +411,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     }
 
     if (!owner.isChartFallback) {
-      // 落点族的坐标恒为「锚点 + 第一指总位移」。不逐帧累加增量: 本方法挂了节流, 累加会随
-      // 被丢弃的中间调用一起丢位移。
+      // 落点族的坐标恒为「锚点 + 第一指总位移」, 不累加增量: 同一帧的中间事件已被合并掉。
       final newOffset = anchor + session.delta;
       switch (owner) {
         case TouchGestureOwner.drawDrawing:
@@ -491,6 +502,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
   ///
   /// 落点归属不走这里，收尾在活跃指针归零处（原因见 [_finishSession]）。
   void onScaleEnd(ScaleEndDetails details) {
+    _scaleUpdate.flush();
     final session = _session;
     if (session == null) return;
     final owner = session.owner;
@@ -630,15 +642,14 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     }
   }
 
-  void onLongPressEnd(LongPressEndDetails details) {
-    if (!gestureConfig.enableLongPress || _longPressLast == null) {
-      logd('onLongPressEnd ignore! > details:$details');
-      return;
-    }
-    // assert(() {
-    //   logd("onLongPressEnd details:$details");
-    //   return true;
-    // }());
+  void onLongPressEnd(LongPressEndDetails details) => _endLongPress();
+
+  /// 系统接管(来电等)时不会有 onLongPressEnd, 同样收尾。
+  void onLongPressCancel() => _endLongPress();
+
+  void _endLongPress() {
+    _longPressMoveUpdate.flush();
+    if (!gestureConfig.enableLongPress || _longPressLast == null) return;
     if (controller.isDrawVisible && drawState.isOngoing) {
       controller.onDrawMoveEnd();
     } else if (controller.isStartDragGrid) {

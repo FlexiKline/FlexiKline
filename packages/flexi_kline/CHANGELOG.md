@@ -1,3 +1,8 @@
+## 2.9.1
+* Coalesce gesture updates per frame instead of throttling them on a `Timer`: scale, pan, crosshair drag and mouse pan apply the latest event once at the next frame, before paint, and flush it before the gesture ends. The timer was not aligned with vsync, so an update arriving before it expired missed the next frame and pinch zoom stuttered; per-frame coalescing also computes a pinch from both fingers' positions instead of the state where only one has moved. Remove `throttleOnFps`, `refreshInterval` and `currentFps` (Breaking Changes).
+* Derive candle spacing continuously from the live width (`width / candleSpacingParts`, at least 1px). Rounding the parts by the width made the occupied width jump back at every integer width below `candleSpacingParts`, so zooming out stuttered toward wider candles.
+* End a long press that the system cancels (incoming call, gesture taken over) the same as a release: the crosshair closes, a grid resize or drawing move finishes.
+
 ## 2.9.0
 * Add `FlexiKlineConfig.simple` for a chart with only the candle pane and the time axis: it keeps panning and turns off load more, scale, zoom, crosshair, Y-axis ticks, grid borders and keyboard shortcuts, the switches plus `mainPadding`, `candleWidth` and `latestCandleInitOffset` through parameters; sub panes with height 0 are no longer painted and add no grid border, so height 0 hides the time axis.
 * Add the `clock` parameter to `FlexiKlineController` (default `DateTime.now`) and `IClock.now()` on `PaintContext` and `DrawContext`, so hosts can plug in a server clock; the candle countdown reads it instead of the local time.

@@ -15,6 +15,7 @@
 /// 交互类场景: 数据不变, 由手势或交互 API 驱动重绘。
 library;
 
+import 'package:flexi_kline/flexi_kline.dart';
 import 'package:flexi_kline_benchmark/src/preset.dart';
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_test/flutter_test.dart';
@@ -24,14 +25,18 @@ import '../scenario.dart';
 
 final interactionScenarios = <String, Scenario>{
   // base 只留 pan 作「只有蜡烛」的参考: 其他动作的 full 包含 base 的全部工作, base 里的回退在 full 里同样出现。
-  'pan/base': const Scenario(BenchPreset.base, pan),
-  'pan/full': const Scenario(BenchPreset.full, pan),
+  'pan/base': const Scenario(BenchPreset.base, pan, motion: _offset),
+  'pan/full': const Scenario(BenchPreset.full, pan, motion: _offset),
   'fling/full': const Scenario(BenchPreset.full, _fling),
-  'scale/full': const Scenario(BenchPreset.full, _scale),
+  'scale/full': const Scenario(BenchPreset.full, _scale, motion: _candleWidth),
   'zoom/full': const Scenario(BenchPreset.full, _zoom, features: {BenchFeature.zoom}, prepare: _exitZoom),
-  'cross/full': const Scenario(BenchPreset.full, _cross),
+  'cross/full': const Scenario(BenchPreset.full, _cross, motion: _crossX),
   'resize/full': const Scenario(BenchPreset.full, _resize, features: {BenchFeature.resize}),
 };
+
+double _offset(FlexiKlineController c) => c.paintDxOffset;
+double _candleWidth(FlexiKlineController c) => c.candleWidth;
+double _crossX(FlexiKlineController c) => c.crossOffset?.dx ?? double.nan;
 
 /// 左右往返拖动, 每笔 1s 拖过主图 60% 宽度; 首笔朝历史方向(手指向右)。
 ///
