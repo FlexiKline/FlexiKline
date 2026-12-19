@@ -1,7 +1,7 @@
 {
   "target": {
     "env": {
-      "version": "2.10.0",
+      "version": "2.9.1",
       "sha": "501a7c27bc",
       "code": "9622d045ad",
       "flutter": "3.50.0",

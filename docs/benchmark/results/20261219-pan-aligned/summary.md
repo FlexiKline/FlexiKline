@@ -1,7 +1,7 @@
 # L3 device summary
 
 - device: SM-S9310 (Android_16), impeller, 120Hz, budget 8.33ms
-- target: `2.10.0` (`501a7c27bc`), 2 runs
+- target: `2.9.1` (`501a7c27bc`), 2 runs
 - baseline: `2.9.0` (`c53638a25b`), 2 runs
 - Flutter 3.50.0, profile build; values are medians over windows, in ms
 - percentiles use nearest rank, medians over an even count take the upper one; `op p50` is accurate to about one frame; `noise` is the relative spread of p90 between runs of the same version, `~` marks a difference within it; `RSS MB` is the process RSS at the end of each window and includes heap left by earlier scenarios, `ΔRSS MB` subtracts the RSS measured before the scenario mounted (no forced GC, approximate); `stall` is the share of frames in which the state the gesture drives (offset, candle width, cross x) did not change, `step CV` the spread of its per-frame change; gesture start, end and reversal frames give both a floor that is the same on both sides
