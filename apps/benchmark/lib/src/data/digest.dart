@@ -18,7 +18,7 @@ import 'package:flexi_kline/flexi_kline.dart';
 ///
 /// 两侧版本号与 [dataDigest] 都相等, 才说明两次采集喂的是同一份负载; 它取代比对基准代码的树哈希,
 /// 因为跨数据方向对比时两侧各用自己版本的基准代码。
-const scenarioVersion = 1;
+const scenarioVersion = 2;
 
 /// 蜡烛内容的指纹: 按时间戳排序后对 (ts, o, h, l, c, v) 取 FNV-1a 64 位哈希, 与列表方向无关。
 String dataDigest(List<CandleModel> candles) {

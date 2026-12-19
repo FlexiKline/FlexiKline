@@ -22,12 +22,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'scenario.dart';
 
 extension BenchGestures on ScenarioContext {
-  /// 一笔 [duration] 的匀速拖动。
+  /// 一笔 [duration] 的匀速拖动, 每帧移动一次。
+  ///
+  /// 与真机一致按帧送事件: 按墙钟定时送会让有的帧收到两个事件、有的帧一个没有, 测的就成了输入抖动。
+  /// 时间戳按帧递增, 松手速度与匀速一致。
   Future<void> drag(
     Offset from,
     Offset to, {
     Duration duration = const Duration(seconds: 1),
-  }) => tester.timedDragFrom(from, to - from, duration, frequency: refreshRate);
+  }) async {
+    final frames = (duration.inMicroseconds * refreshRate / 1e6).round();
+    final step = (to - from) / frames.toDouble();
+    final interval = duration ~/ frames;
+    final gesture = await tester.startGesture(from);
+    for (var i = 1; i <= frames; i++) {
+      await gesture.moveBy(step, timeStamp: interval * i);
+      await nextFrame();
+    }
+    await gesture.up(timeStamp: duration);
+  }
 
   /// 按住 [gesture] 以 [velocity](像素 / 秒)逐帧移动 [duration]。
   Future<void> moveFor(TestGesture gesture, Offset velocity, Duration duration) async {
