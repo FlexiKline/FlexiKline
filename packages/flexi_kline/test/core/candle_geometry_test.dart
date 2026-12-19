@@ -140,6 +140,17 @@ void main() {
     });
   });
 
+  testWidgets('连续缩小时蜡烛占位宽度单调减小: 跨过整数宽度不回跳', (tester) async {
+    await arrange(tester);
+    var last = chart.candleActualWidth;
+    while (chart.candleWidth > chart.candleMinWidth) {
+      chart.onChartScaleTo(0.98);
+      final width = chart.candleWidth;
+      expect(chart.candleActualWidth, lessThanOrEqualTo(last), reason: '蜡烛宽 $width');
+      last = chart.candleActualWidth;
+    }
+  });
+
   group('cross tooltip', () {
     testWidgets('tooltipBuilder 的 prev 是更旧的前一根', (tester) async {
       await arrange(tester);
