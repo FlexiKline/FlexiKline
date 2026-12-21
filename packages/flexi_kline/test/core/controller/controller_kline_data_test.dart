@@ -323,10 +323,10 @@ void main() {
     /// 绘制一帧, 再逐帧绘制直到 Y 轴区间追上真实值。
     Future<void> paintUntilSettled(WidgetTester tester, FlexiKlineController chart) async {
       await paintChartFrame(tester, chart);
-      for (var i = 0; i < 200 && chart.isYAxisFollowing; i++) {
+      for (var i = 0; i < 200 && chart.isYAxisSmoothing; i++) {
         await paintChartFrame(tester, chart);
       }
-      expect(chart.isYAxisFollowing, isFalse, reason: '区间必须在有限帧内追上');
+      expect(chart.isYAxisSmoothing, isFalse, reason: '区间必须在有限帧内追上');
     }
 
     Future<ControllerScenario> arrange(WidgetTester tester) async {

@@ -324,23 +324,23 @@ void main() {
     });
   });
 
-  group('yAxisFollowFactor', () {
+  group('yAxisSmoothFactor', () {
     test('只取决于经过的时间：两帧 8.33ms 与一帧 16.67ms 走过的比例相同', () {
-      final perFrame120 = yAxisFollowFactor(1000 / 120, 50);
+      final perFrame120 = yAxisSmoothFactor(1000 / 120, 50);
       final twoFrames120 = 1 - (1 - perFrame120) * (1 - perFrame120);
-      expect(twoFrames120, closeTo(yAxisFollowFactor(1000 / 60, 50), 1e-12));
+      expect(twoFrames120, closeTo(yAxisSmoothFactor(1000 / 60, 50), 1e-12));
     });
 
     test('一个时间常数走过 1 - 1/e', () {
-      expect(yAxisFollowFactor(50, 50), closeTo(1 - math.exp(-1), 1e-12));
+      expect(yAxisSmoothFactor(50, 50), closeTo(1 - math.exp(-1), 1e-12));
     });
 
     test('时间常数不大于 0 时直接对齐，经过时间不大于 0 时不动', () {
-      expect(yAxisFollowFactor(8, 0), 1);
-      expect(yAxisFollowFactor(8, -1), 1);
-      expect(yAxisFollowFactor(0, 50), 0);
-      expect(yAxisFollowFactor(-3, 50), 0);
-      expect(yAxisFollowFactor(double.nan, 50), 0);
+      expect(yAxisSmoothFactor(8, 0), 1);
+      expect(yAxisSmoothFactor(8, -1), 1);
+      expect(yAxisSmoothFactor(0, 50), 0);
+      expect(yAxisSmoothFactor(-3, 50), 0);
+      expect(yAxisSmoothFactor(double.nan, 50), 0);
     });
   });
 }

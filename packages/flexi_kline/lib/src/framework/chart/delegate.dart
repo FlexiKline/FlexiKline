@@ -44,14 +44,14 @@ extension PaintDelegateExt<T extends Indicator> on PaintObject<T> {
     return hasChange;
   }
 
-  /// [followFactor] 是本帧绘制区间向真实区间走的比例, 1.0 即直接对齐, 见 [followMinMax]。
+  /// [smoothFactor] 是本帧绘制区间向真实区间走的比例, 1.0 即直接对齐, 见 [smoothMinMax]。
   MinMax? doUpdateVisibleMinMax(
     int newPaneIndex, {
     required int start,
     required int end,
     bool geometry = false,
     bool range = false,
-    double followFactor = 1.0,
+    double smoothFactor = 1.0,
   }) {
     if (geometry || newPaneIndex != paneIndex) {
       resetPaintBounding(paneIndex: newPaneIndex);
@@ -74,7 +74,7 @@ extension PaintDelegateExt<T extends Indicator> on PaintObject<T> {
     final ret = computeVisibleMinMax(start, end);
 
     if (ret != null) setMinMax(ret);
-    followMinMax(displayed, followFactor);
+    smoothMinMax(displayed, smoothFactor);
 
     _dyFactor = null;
     return _minMax;
@@ -249,14 +249,14 @@ extension MainPaintDelegateExt<T extends MainPaintObjectIndicator> on MainPaintO
     return hasChange;
   }
 
-  /// [followFactor] 同 [PaintDelegateExt.doUpdateVisibleMinMax]; 留白见 [SettingConfig.mainMinMaxPaddingRatio]。
+  /// [smoothFactor] 同 [PaintDelegateExt.doUpdateVisibleMinMax]。
   MinMax? doUpdateVisibleMinMax(
     int newPaneIndex, {
     required int start,
     required int end,
     bool geometry = false,
     bool range = false,
-    double followFactor = 1.0,
+    double smoothFactor = 1.0,
   }) {
     if (geometry || newPaneIndex != paneIndex) {
       resetPaintBounding(paneIndex: newPaneIndex);
@@ -300,14 +300,7 @@ extension MainPaintDelegateExt<T extends MainPaintObjectIndicator> on MainPaintO
       }
     }
 
-    // 留白在合并之后按总价差扩: 各子对象各扩一份再合并, 留白会随指标组合变化。
-    final merged = _minMax;
-    final paddingRatio = settingConfig.mainMinMaxPaddingRatio;
-    if (merged != null && paddingRatio > 0 && !merged.isSame) {
-      merged.expand((merged.max - merged.min) * paddingRatio);
-    }
-
-    followMinMax(displayed, followFactor);
+    smoothMinMax(displayed, smoothFactor);
 
     invalidateDyFactor();
     return _minMax;
@@ -321,7 +314,7 @@ extension MainPaintDelegateExt<T extends MainPaintObjectIndicator> on MainPaintO
   /// 2. 蜡烛的 [computeVisibleMinMax] 顺带刷新最高/最低价标签所依赖的缓存, 早退会让标签
   ///    在平移后匹配不到任何蜡烛而消失。
   ///
-  /// 合并与平滑都跳过: 合并结果本就要丢弃, 平滑见 [followMinMax] 的适用边界。
+  /// 合并与平滑都跳过: 合并结果本就要丢弃, 平滑见 [smoothMinMax] 的适用边界。
   MinMax _updateVisibleMinMaxInZoom(
     MinMax zoomMinMax,
     int newPaneIndex, {

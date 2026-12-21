@@ -71,10 +71,9 @@ typedef NiceStep = ({double step, double fraction, int exponent});
 /// (如 1000 得到 exponent=2), 此时归一化系数为 10, 靠这一档才能还原出精确的步长。
 const _niceFractions = <double>[1, 2, 2.5, 5, 10];
 
-/// 沿用 `preferredStep` 时允许的间隔数区间, 以 `targetCount` 为单位。
+/// 沿用 `preferredStep` 时间隔数相对 `targetCount` 的允许倍数。
 ///
-/// 就近取档本身给出的间隔数约在 0.75~1.5 倍之间; 往两侧各放宽一截, 区间在档位边界附近小幅
-/// 来回时不会反复换档、让整组横线重排。
+/// 就近取档给出约 0.75~1.5 倍, 两侧各放宽一截, 区间在档位边界附近小幅来回时不反复换档。
 const double _kKeepStepMinRatio = 0.6;
 const double _kKeepStepMaxRatio = 1.7;
 

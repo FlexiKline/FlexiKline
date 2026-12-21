@@ -38,11 +38,10 @@ double? scaledSignal(double x, double k, {double kMax = 30}) {
   return y * sign;
 }
 
-/// 指数追随在 [elapsedMs] 内走过的剩余距离比例, [smoothTimeMs] 是时间常数。
+/// 返回时间常数为 [smoothTimeMs] 的指数平滑比例，只取决于 [elapsedMs]。
 ///
-/// 结果只取决于经过的时间: 两帧 8.33ms 与一帧 16.67ms 走过的比例相同, 所以手感与刷新率无关。
 /// [smoothTimeMs] 不大于 0 时返回 1(直接对齐); [elapsedMs] 不大于 0 时返回 0。
-double yAxisFollowFactor(double elapsedMs, int smoothTimeMs) {
+double yAxisSmoothFactor(double elapsedMs, int smoothTimeMs) {
   if (smoothTimeMs <= 0) return 1;
   if (!(elapsedMs > 0)) return 0;
   return 1 - math.exp(-elapsedMs / smoothTimeMs);

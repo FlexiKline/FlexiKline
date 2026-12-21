@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// 主区裁剪范围：自动模式追随期延伸到紧贴主区下方的时间轴，缩放态与已追上时只裁到主区。
+/// 主区裁剪范围：平滑期按 `allowSmoothOutsideMainRect` 放宽到 canvasRect，缩放态与已追上时只裁到主区。
 library;
 
 import 'dart:ui' show ClipOp;
@@ -43,34 +43,36 @@ void main() {
       return spy;
     }
 
-    testWidgets('自动模式追随期延伸到时间轴，不进副区', (tester) async {
-      final scene = ControllerScenario();
-      addTearDown(scene.dispose);
-      await scene.initWithData(
-        const KlineSpec(symbol: 'CLIP-FOLLOW', interval: FlexiTimeInterval(1, TimeUnit.day)),
-        genCandleList(
-          count: 200,
-          latestTimestamp: 12000000,
-          intervalMs: 60000,
-          ohlc: (index) {
-            final center = 100.0 + index * 10;
-            return (open: center - 2.5, high: center + 5, low: center - 5, close: center + 2.5);
-          },
-        ),
-        canvasWidth: 400,
-        candle: TestCandleIndicator(visibleMinMaxFromData: true),
-      );
-      final chart = scene.controller;
-      chart.flushPendingKlineData();
-      await paintFrame(tester, chart);
-      expect(chart.timeRect.top, closeTo(chart.mainRect.bottom, 1e-9), reason: '前置条件: 时间轴紧贴主区下方');
+    for (final allow in [true, false]) {
+      testWidgets('自动模式平滑期: allowSmoothOutsideMainRect=$allow', (tester) async {
+        final scene = ControllerScenario();
+        addTearDown(scene.dispose);
+        await scene.initWithData(
+          const KlineSpec(symbol: 'CLIP-FOLLOW', interval: FlexiTimeInterval(1, TimeUnit.day)),
+          genCandleList(
+            count: 200,
+            latestTimestamp: 12000000,
+            intervalMs: 60000,
+            ohlc: (index) {
+              final center = 100.0 + index * 10;
+              return (open: center - 2.5, high: center + 5, low: center - 5, close: center + 2.5);
+            },
+          ),
+          canvasWidth: 400,
+          candle: TestCandleIndicator(visibleMinMaxFromData: true),
+        );
+        final chart = scene.controller;
+        chart.updateSettingConfig((config) => config.copyWith(allowSmoothOutsideMainRect: allow));
+        chart.flushPendingKlineData();
+        await paintFrame(tester, chart);
 
-      chart.onChartMove(const Offset(200, 0));
-      final spy = await paintFrameWithClipSpy(tester, chart);
+        chart.onChartMove(const Offset(200, 0));
+        final spy = await paintFrameWithClipSpy(tester, chart);
 
-      expect(chart.isYAxisFollowing, isTrue, reason: '前置条件: 区间正在追随');
-      expect(spy.mainClip, chart.mainRect.expandToInclude(chart.timeRect));
-    });
+        expect(chart.isYAxisSmoothing, isTrue, reason: '前置条件: 区间正在平滑');
+        expect(spy.mainClip, allow ? chart.canvasRect : chart.mainRect);
+      });
+    }
 
     testWidgets('区间不变时只裁到主区', (tester) async {
       final scene = await arrange(tester);
@@ -80,7 +82,7 @@ void main() {
       pan(chart);
       final spy = await paintFrameWithClipSpy(tester, chart);
 
-      expect(chart.isYAxisFollowing, isFalse, reason: '恒定价量的蜡烛平移不改变区间');
+      expect(chart.isYAxisSmoothing, isFalse, reason: '恒定价量的蜡烛平移不改变区间');
       expect(spy.mainClip, chart.mainRect);
     });
 

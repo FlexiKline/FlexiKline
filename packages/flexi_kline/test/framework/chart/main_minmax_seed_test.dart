@@ -78,13 +78,13 @@ class _Scene {
 
   MainPaintObject get main => manager.mainPaintObject;
 
-  /// 走一帧。[followFactor] < 1 即区间追随期, `_smoothMinMax` 会逐帧向真实区间插值。
-  void frame({double followFactor = 1.0}) {
+  /// 走一帧。[smoothFactor] < 1 即区间平滑期, `_smoothMinMax` 会逐帧向真实区间插值。
+  void frame({double smoothFactor = 1.0}) {
     main.doUpdateVisibleMinMax(
       mainPaneIndex,
       start: 0,
       end: 5,
-      followFactor: followFactor,
+      smoothFactor: smoothFactor,
     );
   }
 }
@@ -146,7 +146,7 @@ void main() {
       final scene = _Scene();
 
       for (int i = 1; i <= 400; i++) {
-        scene.frame(followFactor: 0.15);
+        scene.frame(smoothFactor: 0.15);
         expect(scene.main.dyFactor.isFinite, isTrue, reason: '第 $i 帧 dyFactor 非有限');
         expect(
           () => scene.main.dyToValue(scene.main.chartRect.top),

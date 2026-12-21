@@ -499,7 +499,7 @@ void main() {
     });
   });
 
-  group('Y 轴区间追随', () {
+  group('Y 轴区间平滑', () {
     testWidgets('惯性被新手势打断后区间最终追上，停止逐帧重绘', (tester) async {
       final controller = await _pumpNonTouchChart(tester);
       addTearDown(() => disposeChart(tester, controller));
@@ -518,7 +518,7 @@ void main() {
       await tester.pump(chartGestureSettle);
       await tester.pumpAndSettle();
 
-      expect(controller.isYAxisFollowing, isFalse, reason: '打断后没有后续输入, 区间必须追上并停止重绘');
+      expect(controller.isYAxisSmoothing, isFalse, reason: '打断后没有后续输入, 区间必须追上并停止重绘');
       expect(controller.mainRect.height, greaterThan(0));
     });
   });

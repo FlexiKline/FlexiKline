@@ -31,13 +31,13 @@ abstract class _$SettingConfigCWProxy {
 
   SettingConfig allowOverlayOutsideMainRect(bool allowOverlayOutsideMainRect);
 
+  SettingConfig allowSmoothOutsideMainRect(bool allowSmoothOutsideMainRect);
+
   SettingConfig showYAxisTick(bool showYAxisTick);
 
   SettingConfig autoLoadMoreData(bool autoLoadMoreData);
 
   SettingConfig expandRatiosOfSameMinmax(List<double> expandRatiosOfSameMinmax);
-
-  SettingConfig mainMinMaxPaddingRatio(double mainMinMaxPaddingRatio);
 
   SettingConfig yAxisSmoothTime(int yAxisSmoothTime);
 
@@ -66,10 +66,10 @@ abstract class _$SettingConfigCWProxy {
     int candleSpacingParts,
     double latestCandleInitOffset,
     bool allowOverlayOutsideMainRect,
+    bool allowSmoothOutsideMainRect,
     bool showYAxisTick,
     bool autoLoadMoreData,
     List<double> expandRatiosOfSameMinmax,
-    double mainMinMaxPaddingRatio,
     int yAxisSmoothTime,
     double minZoomSpanRatio,
     double maxZoomSpanRatio,
@@ -132,6 +132,10 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
       call(allowOverlayOutsideMainRect: allowOverlayOutsideMainRect);
 
   @override
+  SettingConfig allowSmoothOutsideMainRect(bool allowSmoothOutsideMainRect) =>
+      call(allowSmoothOutsideMainRect: allowSmoothOutsideMainRect);
+
+  @override
   SettingConfig showYAxisTick(bool showYAxisTick) =>
       call(showYAxisTick: showYAxisTick);
 
@@ -143,10 +147,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
   SettingConfig expandRatiosOfSameMinmax(
     List<double> expandRatiosOfSameMinmax,
   ) => call(expandRatiosOfSameMinmax: expandRatiosOfSameMinmax);
-
-  @override
-  SettingConfig mainMinMaxPaddingRatio(double mainMinMaxPaddingRatio) =>
-      call(mainMinMaxPaddingRatio: mainMinMaxPaddingRatio);
 
   @override
   SettingConfig yAxisSmoothTime(int yAxisSmoothTime) =>
@@ -184,10 +184,10 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
     Object? candleSpacingParts = const $CopyWithPlaceholder(),
     Object? latestCandleInitOffset = const $CopyWithPlaceholder(),
     Object? allowOverlayOutsideMainRect = const $CopyWithPlaceholder(),
+    Object? allowSmoothOutsideMainRect = const $CopyWithPlaceholder(),
     Object? showYAxisTick = const $CopyWithPlaceholder(),
     Object? autoLoadMoreData = const $CopyWithPlaceholder(),
     Object? expandRatiosOfSameMinmax = const $CopyWithPlaceholder(),
-    Object? mainMinMaxPaddingRatio = const $CopyWithPlaceholder(),
     Object? yAxisSmoothTime = const $CopyWithPlaceholder(),
     Object? minZoomSpanRatio = const $CopyWithPlaceholder(),
     Object? maxZoomSpanRatio = const $CopyWithPlaceholder(),
@@ -256,6 +256,12 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
           ? _value.allowOverlayOutsideMainRect
           // ignore: cast_nullable_to_non_nullable
           : allowOverlayOutsideMainRect as bool,
+      allowSmoothOutsideMainRect:
+          allowSmoothOutsideMainRect == const $CopyWithPlaceholder() ||
+              allowSmoothOutsideMainRect == null
+          ? _value.allowSmoothOutsideMainRect
+          // ignore: cast_nullable_to_non_nullable
+          : allowSmoothOutsideMainRect as bool,
       showYAxisTick:
           showYAxisTick == const $CopyWithPlaceholder() || showYAxisTick == null
           ? _value.showYAxisTick
@@ -273,12 +279,6 @@ class _$SettingConfigCWProxyImpl implements _$SettingConfigCWProxy {
           ? _value.expandRatiosOfSameMinmax
           // ignore: cast_nullable_to_non_nullable
           : expandRatiosOfSameMinmax as List<double>,
-      mainMinMaxPaddingRatio:
-          mainMinMaxPaddingRatio == const $CopyWithPlaceholder() ||
-              mainMinMaxPaddingRatio == null
-          ? _value.mainMinMaxPaddingRatio
-          // ignore: cast_nullable_to_non_nullable
-          : mainMinMaxPaddingRatio as double,
       yAxisSmoothTime:
           yAxisSmoothTime == const $CopyWithPlaceholder() ||
               yAxisSmoothTime == null
@@ -336,6 +336,8 @@ SettingConfig _$SettingConfigFromJson(Map<String, dynamic> json) =>
           (json['latestCandleInitOffset'] as num?)?.toDouble() ?? 80,
       allowOverlayOutsideMainRect:
           json['allowOverlayOutsideMainRect'] as bool? ?? true,
+      allowSmoothOutsideMainRect:
+          json['allowSmoothOutsideMainRect'] as bool? ?? true,
       showYAxisTick: json['showYAxisTick'] as bool? ?? true,
       autoLoadMoreData: json['autoLoadMoreData'] as bool? ?? true,
       expandRatiosOfSameMinmax:
@@ -343,8 +345,6 @@ SettingConfig _$SettingConfigFromJson(Map<String, dynamic> json) =>
               ?.map((e) => (e as num).toDouble())
               .toList() ??
           const [0.1, 0.05],
-      mainMinMaxPaddingRatio:
-          (json['mainMinMaxPaddingRatio'] as num?)?.toDouble() ?? 0,
       yAxisSmoothTime: (json['yAxisSmoothTime'] as num?)?.toInt() ?? 50,
       minZoomSpanRatio: (json['minZoomSpanRatio'] as num?)?.toDouble() ?? 0.05,
       maxZoomSpanRatio: (json['maxZoomSpanRatio'] as num?)?.toDouble() ?? 20,
@@ -367,10 +367,10 @@ Map<String, dynamic> _$SettingConfigToJson(SettingConfig instance) =>
       'candleSpacingParts': instance.candleSpacingParts,
       'latestCandleInitOffset': instance.latestCandleInitOffset,
       'allowOverlayOutsideMainRect': instance.allowOverlayOutsideMainRect,
+      'allowSmoothOutsideMainRect': instance.allowSmoothOutsideMainRect,
       'showYAxisTick': instance.showYAxisTick,
       'autoLoadMoreData': instance.autoLoadMoreData,
       'expandRatiosOfSameMinmax': instance.expandRatiosOfSameMinmax,
-      'mainMinMaxPaddingRatio': instance.mainMinMaxPaddingRatio,
       'yAxisSmoothTime': instance.yAxisSmoothTime,
       'minZoomSpanRatio': instance.minZoomSpanRatio,
       'maxZoomSpanRatio': instance.maxZoomSpanRatio,

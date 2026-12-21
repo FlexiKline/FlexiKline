@@ -40,6 +40,7 @@ class SettingConfig {
 
     /// overlay 是否允许绘制在主图 rect 之外
     this.allowOverlayOutsideMainRect = true,
+    this.allowSmoothOutsideMainRect = true,
 
     /// 是否展示Y轴刻度.
     this.showYAxisTick = true,
@@ -47,7 +48,6 @@ class SettingConfig {
     /// 是否自动加载更多数据
     this.autoLoadMoreData = true,
     this.expandRatiosOfSameMinmax = const [0.1, 0.05],
-    this.mainMinMaxPaddingRatio = 0,
     this.yAxisSmoothTime = 50,
 
     /// Y 轴缩放可达跨度倍率
@@ -90,6 +90,9 @@ class SettingConfig {
   /// overlay 是否允许绘制在主图 rect 之外
   final bool allowOverlayOutsideMainRect;
 
+  /// 平滑期主区内容是否允许越过主图 rect，避免滞后区间裁掉蜡烛；为 false 时裁到主图 rect。
+  final bool allowSmoothOutsideMainRect;
+
   /// 是否展示Y轴刻度.
   final bool showYAxisTick;
 
@@ -103,16 +106,9 @@ class SettingConfig {
   /// 如果为0或null, 则不增加最高价或最低价
   final List<double> expandRatiosOfSameMinmax;
 
-  /// 主区可见价格区间上下各扩出的比例, 以合并后的价差为基数。
+  /// 自动适配 Y 轴逼近可见数据的时间常数 τ(ms)，0 表示直接取真实区间。
   ///
-  /// 0.05 即最高价上方、最低价下方各留 5% 的价差, 每边约占主区高度的 4.5%; 0 不扩。
-  /// 留白随价差等比缩放, Y 轴跟随区间时的滞后先落在这段留白里, 不会立刻越出主区。
-  final double mainMinMaxPaddingRatio;
-
-  /// 自动适配的 Y 轴区间追随可见数据的时间常数(ms), 0 表示每帧直接取真实区间。
-  ///
-  /// 每帧走剩余距离的 `1 - exp(-dt / yAxisSmoothTime)`, 与刷新率无关; 平移、惯性、双指缩放、
-  /// 手指静止与实时行情都按同一条曲线收敛, 差距不足半个像素时对齐。
+  /// 每帧走 `1 - exp(-dt / τ)` 的剩余差距，平移、惯性、缩放与实时行情共用。
   final int yAxisSmoothTime;
 
   /// Y 轴缩放能把可见价格跨度压到的下限, 单位是「用户接管 Y 轴那一刻的自动跨度」的倍数。

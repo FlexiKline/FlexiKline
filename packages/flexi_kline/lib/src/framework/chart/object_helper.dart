@@ -14,8 +14,8 @@
 
 part of 'indicator.dart';
 
-/// Y 轴区间追随真实值时, 上下界都差不到这么多像素即视为追上。
-const double _kFollowSettlePixels = 0.5;
+/// Y 轴区间平滑逼近真实值时, 上下界都差不到这么多像素即视为追上。
+const double _kSmoothSettlePixels = 0.5;
 
 /// 绘制对象边界计算能力。
 mixin PaintObjectBoundingMixin<T extends Indicator<IIndicatorKey>> on IndicatorObject<T> implements IPaintBounding {
@@ -122,7 +122,7 @@ mixin PaintObjectGeometryStateMixin<T extends Indicator<IIndicatorKey>> on Indic
 
   MinMax? _minMax;
 
-  /// 自动适配时本帧实际绘制的区间, 正在追随 [_minMax] 时非空; 追上或被要求立即对齐时为 null。
+  /// 自动适配时本帧实际绘制的区间, 正在平滑逼近 [_minMax] 时非空; 追上或被要求立即对齐时为 null。
   MinMax? _smoothMinMax;
 
   @override
@@ -132,11 +132,10 @@ mixin PaintObjectGeometryStateMixin<T extends Indicator<IIndicatorKey>> on Indic
     return _smoothMinMax ?? _minMax ?? MinMax.zero;
   }
 
-  /// 区间是否还在追随真实值, 为 true 时下一帧需要继续重绘。
-  bool get isFollowingMinMax => _smoothMinMax != null;
+  /// 区间是否还在平滑逼近真实值, 为 true 时下一帧需要继续重绘。
+  bool get isSmoothingMinMax => _smoothMinMax != null;
 
-  /// 上一帧 nice 横线的步长, 区间小幅变化时沿用它, 见 `computeNiceTicks` 的 `preferredStep`。
-  /// 几何或数据整段替换时清空。
+  /// 上一帧 nice 横线的步长, 见 `computeNiceTicks` 的 `preferredStep`; 几何或数据整段替换时清空。
   double? _niceTickStep;
 
   /// `_minMax` 的唯一写入入口。写入的是 [val] 的副本: 主区会就地合并子对象区间, 不能改到调用方的对象。
@@ -154,14 +153,11 @@ mixin PaintObjectGeometryStateMixin<T extends Indicator<IIndicatorKey>> on Indic
     _dyFactor = null;
   }
 
-  /// 让绘制区间从上一帧画出的 [displayed] 向真实区间 [_minMax] 走 [factor] 比例。
+  /// 以 [factor] 将 [displayed] 平滑至真实区间 [_minMax]，保持真实值不变。
   ///
-  /// 只写 [_smoothMinMax], 不碰 [_minMax](保持纯净收敛目标)。[displayed] 为 null(首帧、几何或
-  /// 数据整段替换后)或 [factor] 不小于 1 时直接对齐; 上下界与真实值都差不到半个像素时视为
-  /// 追上并对齐, 不再请求后续帧。只服务自动路径: 缩放态由用户精确控制, 不走此方法。
-  void followMinMax(MinMax? displayed, double factor) {
+  /// 首帧、几何或整段数据更新、[factor] 不小于 1，或距真实值不足半像素时直接对齐；缩放态不调用。
+  void smoothMinMax(MinMax? displayed, double factor) {
     final target = _minMax;
-    _dyFactor = null;
     if (target == null || displayed == null || factor >= 1.0 || !displayed.isFinite) {
       _smoothMinMax = null;
       return;
@@ -169,8 +165,8 @@ mixin PaintObjectGeometryStateMixin<T extends Indicator<IIndicatorKey>> on Indic
     final next = MinMax.lerp(displayed, target, factor);
     final pixelsPerValue = chartRect.height / target.diffDivisor;
     final settled =
-        (next.max - target.max).abs() * pixelsPerValue < _kFollowSettlePixels &&
-        (next.min - target.min).abs() * pixelsPerValue < _kFollowSettlePixels;
+        (next.max - target.max).abs() * pixelsPerValue < _kSmoothSettlePixels &&
+        (next.min - target.min).abs() * pixelsPerValue < _kSmoothSettlePixels;
     _smoothMinMax = settled ? null : next;
   }
 

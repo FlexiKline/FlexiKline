@@ -44,5 +44,11 @@ void main() {
       expect(config.latestCandleInitOffset, 80);
       expect(config.toJson().containsKey('firstCandleInitOffset'), isFalse);
     });
+
+    test('默认值: 平滑期允许画出主区', () {
+      for (final config in [const SettingConfig(), SettingConfig.fromJson(const {})]) {
+        expect(config.allowSmoothOutsideMainRect, isTrue);
+      }
+    });
   });
 }

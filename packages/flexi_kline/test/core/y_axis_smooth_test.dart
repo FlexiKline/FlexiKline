@@ -12,8 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// 自动适配的 Y 轴区间按时间追随真实值: 抬手不跳、手指静止也收敛、几何变化立即对齐,
-/// 以及主区按价差扩出的留白。
+/// 自动适配的 Y 轴区间按时间平滑逼近真实值: 抬手不跳、手指静止也收敛、几何变化立即对齐。
 ///
 /// 覆盖层级: controller 的 `onChartMove` / `onChartPanEnd` / `paintChart`。测试里直接调用
 /// `paintChart`, 不在帧内, 每帧按一帧的标称间隔推进。
@@ -42,9 +41,6 @@ List<CandleModel> _stairCandles() => genCandleList(
 /// 当前生效区间的上端: 主图区顶边对应的价格。
 double _rangeMax(FlexiKlineController chart) => chart.dyToCandleValue(chart.mainChartRect.top)!.toDouble();
 
-/// 当前生效区间的下端: 主图区底边对应的价格。
-double _rangeMin(FlexiKlineController chart) => chart.dyToCandleValue(chart.mainChartRect.bottom)!.toDouble();
-
 Future<FlexiKlineController> _arrange(WidgetTester tester, List<CandleModel> candles) async {
   final scene = ControllerScenario();
   addTearDown(scene.dispose);
@@ -62,23 +58,23 @@ Future<FlexiKlineController> _arrange(WidgetTester tester, List<CandleModel> can
 
 /// 不再给输入, 逐帧绘制直到区间追上, 返回追上后的区间上端。
 Future<double> _paintUntilSettled(WidgetTester tester, FlexiKlineController chart) async {
-  for (var i = 0; i < 200 && chart.isYAxisFollowing; i++) {
+  for (var i = 0; i < 200 && chart.isYAxisSmoothing; i++) {
     await paintChartFrame(tester, chart);
   }
-  expect(chart.isYAxisFollowing, isFalse, reason: '不再有输入时区间必须在有限帧内追上');
+  expect(chart.isYAxisSmoothing, isFalse, reason: '不再有输入时区间必须在有限帧内追上');
   return _rangeMax(chart);
 }
 
 void main() {
-  group('Y 轴区间追随', () {
-    testWidgets('平移后区间逐帧追随, 抬手后从上一帧画出的位置继续收敛', (tester) async {
+  group('Y 轴区间平滑', () {
+    testWidgets('平移后区间逐帧平滑, 抬手后从上一帧画出的位置继续收敛', (tester) async {
       final chart = await _arrange(tester, _stairCandles());
       final before = _rangeMax(chart);
 
       chart.onChartMove(const Offset(200, 0));
       await paintChartFrame(tester, chart);
       final lagging = _rangeMax(chart);
-      expect(chart.isYAxisFollowing, isTrue, reason: '可见区间变化后区间应开始追随');
+      expect(chart.isYAxisSmoothing, isTrue, reason: '可见区间变化后区间应开始平滑');
 
       chart.onChartPanEnd();
       await paintChartFrame(tester, chart);
@@ -101,7 +97,7 @@ void main() {
       chart.onChartMove(const Offset(200, 0));
       repaints = 0;
       await paintChartFrame(tester, chart);
-      expect(repaints, 1, reason: '追随期间帧后要请求下一帧重绘');
+      expect(repaints, 1, reason: '平滑期间帧后要请求下一帧重绘');
 
       final settled = await _paintUntilSettled(tester, chart);
       repaints = 0;
@@ -122,7 +118,7 @@ void main() {
 
       chart.onChartMove(const Offset(200, 0));
       await paintChartFrame(tester, chart);
-      expect(chart.isYAxisFollowing, isTrue);
+      expect(chart.isYAxisSmoothing, isTrue);
       final step = _rangeMax(chart);
       final secondSettled = await _paintUntilSettled(tester, chart);
 
@@ -134,11 +130,11 @@ void main() {
       final chart = await _arrange(tester, _stairCandles());
       chart.onChartMove(const Offset(200, 0));
       await paintChartFrame(tester, chart);
-      expect(chart.isYAxisFollowing, isTrue);
+      expect(chart.isYAxisSmoothing, isTrue);
 
       chart.markRepaintChart(geometry: true);
       await paintChartFrame(tester, chart);
-      expect(chart.isYAxisFollowing, isFalse);
+      expect(chart.isYAxisSmoothing, isFalse);
     });
 
     testWidgets('yAxisSmoothTime 为 0 时每帧直接取真实区间', (tester) async {
@@ -148,26 +144,11 @@ void main() {
       chart.onChartMove(const Offset(200, 0));
       await paintChartFrame(tester, chart);
       final direct = _rangeMax(chart);
-      expect(chart.isYAxisFollowing, isFalse);
+      expect(chart.isYAxisSmoothing, isFalse);
 
       chart.markRepaintChart(geometry: true);
       await paintChartFrame(tester, chart);
       expect(_rangeMax(chart), closeTo(direct, 1e-6));
-    });
-  });
-
-  group('主区留白', () {
-    testWidgets('按合并后的价差上下各扩 mainMinMaxPaddingRatio', (tester) async {
-      final chart = await _arrange(tester, genFlatCandleList());
-      expect(_rangeMax(chart), closeTo(110, 1e-6), reason: '前置条件: 默认不扩');
-      expect(_rangeMin(chart), closeTo(90, 1e-6));
-
-      chart.updateSettingConfig((config) => config.copyWith(mainMinMaxPaddingRatio: 0.05));
-      chart.markRepaintChart(geometry: true);
-      await paintChartFrame(tester, chart);
-
-      expect(_rangeMax(chart), closeTo(111, 1e-6));
-      expect(_rangeMin(chart), closeTo(89, 1e-6));
     });
   });
 }
