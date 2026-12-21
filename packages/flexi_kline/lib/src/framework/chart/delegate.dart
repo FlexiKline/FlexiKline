@@ -44,35 +44,37 @@ extension PaintDelegateExt<T extends Indicator> on PaintObject<T> {
     return hasChange;
   }
 
+  /// [followFactor] 是本帧绘制区间向真实区间走的比例, 1.0 即直接对齐, 见 [followMinMax]。
   MinMax? doUpdateVisibleMinMax(
     int newPaneIndex, {
     required int start,
     required int end,
     bool geometry = false,
     bool range = false,
-    double panSmoothFactor = 1.0,
+    double followFactor = 1.0,
   }) {
     if (geometry || newPaneIndex != paneIndex) {
       resetPaintBounding(paneIndex: newPaneIndex);
       _minMax = null;
+      _smoothMinMax = null;
+      _niceTickStep = null;
       _dyFactor = null;
     }
 
-    // 数据范围未变、已有minMax、且平滑已完成时, 跳过重算
+    // 数据范围未变、已有minMax、且已追上真实区间时, 跳过重算
     if (!geometry && !range && _start == start && _end == end && _minMax != null && _smoothMinMax == null) {
       _dyFactor = null;
       return _minMax;
     }
 
+    final displayed = _smoothMinMax ?? _minMax;
     _start = start;
     _end = end;
     _minMax = null;
     final ret = computeVisibleMinMax(start, end);
 
-    if (ret != null) {
-      setMinMax(ret);
-      smoothMinMax(smoothFactor: panSmoothFactor);
-    }
+    if (ret != null) setMinMax(ret);
+    followMinMax(displayed, followFactor);
 
     _dyFactor = null;
     return _minMax;
@@ -247,17 +249,19 @@ extension MainPaintDelegateExt<T extends MainPaintObjectIndicator> on MainPaintO
     return hasChange;
   }
 
+  /// [followFactor] 同 [PaintDelegateExt.doUpdateVisibleMinMax]; 留白见 [SettingConfig.mainMinMaxPaddingRatio]。
   MinMax? doUpdateVisibleMinMax(
     int newPaneIndex, {
     required int start,
     required int end,
     bool geometry = false,
     bool range = false,
-    double panSmoothFactor = 1.0,
+    double followFactor = 1.0,
   }) {
     if (geometry || newPaneIndex != paneIndex) {
       resetPaintBounding(paneIndex: newPaneIndex);
       _minMax = null;
+      _smoothMinMax = null;
       _dyFactor = null;
     }
 
@@ -273,12 +277,13 @@ extension MainPaintDelegateExt<T extends MainPaintObjectIndicator> on MainPaintO
       );
     }
 
-    // 数据范围未变、已有minMax、且平滑已完成时, 跳过重算
+    // 数据范围未变、已有minMax、且已追上真实区间时, 跳过重算
     if (!geometry && !range && _start == start && _end == end && _minMax != null && _smoothMinMax == null) {
       invalidateDyFactor();
       return _minMax;
     }
 
+    final displayed = _smoothMinMax ?? _minMax;
     _start = start;
     _end = end;
     _minMax = null;
@@ -295,7 +300,14 @@ extension MainPaintDelegateExt<T extends MainPaintObjectIndicator> on MainPaintO
       }
     }
 
-    smoothMinMax(smoothFactor: panSmoothFactor);
+    // 留白在合并之后按总价差扩: 各子对象各扩一份再合并, 留白会随指标组合变化。
+    final merged = _minMax;
+    final paddingRatio = settingConfig.mainMinMaxPaddingRatio;
+    if (merged != null && paddingRatio > 0 && !merged.isSame) {
+      merged.expand((merged.max - merged.min) * paddingRatio);
+    }
+
+    followMinMax(displayed, followFactor);
 
     invalidateDyFactor();
     return _minMax;
@@ -309,7 +321,7 @@ extension MainPaintDelegateExt<T extends MainPaintObjectIndicator> on MainPaintO
   /// 2. 蜡烛的 [computeVisibleMinMax] 顺带刷新最高/最低价标签所依赖的缓存, 早退会让标签
   ///    在平移后匹配不到任何蜡烛而消失。
   ///
-  /// 合并与平滑都跳过: 合并结果本就要丢弃, 平滑见 [smoothMinMax] 的适用边界。
+  /// 合并与平滑都跳过: 合并结果本就要丢弃, 平滑见 [followMinMax] 的适用边界。
   MinMax _updateVisibleMinMaxInZoom(
     MinMax zoomMinMax,
     int newPaneIndex, {

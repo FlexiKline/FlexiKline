@@ -25,6 +25,9 @@ import 'touch_gesture_owner.dart';
 import 'touch_long_press_gesture_recognizer.dart';
 import 'touch_scale_gesture_recognizer.dart';
 
+/// 双指缩放时减速后比例的最小可感知增量; 按默认 `scaleSpeed` 10 折合蜡烛宽度约 0.01 px。
+const double _kScaleUpdateEpsilon = 0.001;
+
 class TouchGestureDetector extends GestureDetectorWidget {
   const TouchGestureDetector({
     super.key,
@@ -460,7 +463,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     if (owner == TouchGestureOwner.chartPan && gestureConfig.enableScale && session.spanDelta.abs() > kScaleSlop) {
       logd('onScaleUpdate pan > scale focal:$position');
       session.owner = TouchGestureOwner.chartScale;
-      // 平移阶段留下的平滑因子必须归位: 缩放的收尾不调 onChartPanEnd, 否则它会一直残留。
+      // 平移这一段到此结束: 派发平移事件。Y 轴区间不受影响, 缩放期间照常追随。
       controller.onChartPanEnd();
       session.anchor = position;
       session.lastDrive = position;
@@ -474,8 +477,9 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     // 一次只会多出一套要保持同步的判据。
     if (owner == TouchGestureOwner.chartScale) {
       final newScale = scaledDecelerate(details.scale);
-      // 判据混口径是有意的: 原始 `details.scale` 与上一帧减速后的比例作差, 与既有手感一致。
-      if ((details.scale - session.lastScale).abs() > 0.01) {
+      // 两侧同一口径(减速后的比例): 拿原始比例与减速后的比例作差, 缩小方向两项相互抵消,
+      // 增量时常过不了阈值而被整帧跳过, 宽度按台阶变化。
+      if ((newScale - session.lastScale).abs() > _kScaleUpdateEpsilon) {
         controller.onChartScaleBy(newScale - session.lastScale, focalDx: position.dx);
         session.lastScale = newScale;
         session.lastDrive = position;
@@ -486,7 +490,6 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
       // 副区起手的拖动只平移蜡烛: dy 不交给图表。
       controller.onChartMove(
         controller.canShiftZoomPrice(session.downPosition) ? step : Offset(step.dx, 0),
-        smoothFactor: gestureConfig.tolerance.panSmoothFactor,
       );
       session.lastDrive = clamped;
     }
@@ -514,7 +517,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
 
     if (details.pointerCount > 0) {
       logd('onScaleEnd segment end, ${details.pointerCount} pointer(s) left.');
-      // 平移写进的平滑因子同样按段归位; 下一段由 [onScaleStart] 重判归属并重新认领。
+      // 平移事件同样按段派发; 下一段由 [onScaleStart] 重判归属并重新认领。
       if (!isScale) controller.onChartPanEnd();
       // 置空即宣告「本段已提交」: 指针随后归零时 [_pointerEnd] 据此知道不会再有最终 onEnd。
       session.anchor = null;

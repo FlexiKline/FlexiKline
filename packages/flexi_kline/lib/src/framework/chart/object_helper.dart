@@ -14,6 +14,9 @@
 
 part of 'indicator.dart';
 
+/// Y 轴区间追随真实值时, 上下界都差不到这么多像素即视为追上。
+const double _kFollowSettlePixels = 0.5;
+
 /// 绘制对象边界计算能力。
 mixin PaintObjectBoundingMixin<T extends Indicator<IIndicatorKey>> on IndicatorObject<T> implements IPaintBounding {
   bool get drawInMain => paneIndex == mainPaneIndex;
@@ -119,7 +122,7 @@ mixin PaintObjectGeometryStateMixin<T extends Indicator<IIndicatorKey>> on Indic
 
   MinMax? _minMax;
 
-  /// 用于平移过程中 Y 轴边界平滑过渡的缓存
+  /// 自动适配时本帧实际绘制的区间, 正在追随 [_minMax] 时非空; 追上或被要求立即对齐时为 null。
   MinMax? _smoothMinMax;
 
   @override
@@ -128,6 +131,13 @@ mixin PaintObjectGeometryStateMixin<T extends Indicator<IIndicatorKey>> on Indic
     // combine 子对象和主区分别在 PaintObject / MainPaintObject 中 override
     return _smoothMinMax ?? _minMax ?? MinMax.zero;
   }
+
+  /// 区间是否还在追随真实值, 为 true 时下一帧需要继续重绘。
+  bool get isFollowingMinMax => _smoothMinMax != null;
+
+  /// 上一帧 nice 横线的步长, 区间小幅变化时沿用它, 见 `computeNiceTicks` 的 `preferredStep`。
+  /// 几何或数据整段替换时清空。
+  double? _niceTickStep;
 
   /// `_minMax` 的唯一写入入口。写入的是 [val] 的副本: 主区会就地合并子对象区间, 不能改到调用方的对象。
   ///
@@ -144,18 +154,24 @@ mixin PaintObjectGeometryStateMixin<T extends Indicator<IIndicatorKey>> on Indic
     _dyFactor = null;
   }
 
-  /// 对 minMax 做平滑插值, 减少平移中 Y 轴坐标跳变。
+  /// 让绘制区间从上一帧画出的 [displayed] 向真实区间 [_minMax] 走 [factor] 比例。
   ///
-  /// 只写 [_smoothMinMax], 不碰 [_minMax](保持纯净收敛目标)。factor=1.0 时清除平滑。
-  /// 只服务自动路径: 缩放态由用户精确控制, 不走此方法。
-  void smoothMinMax({double smoothFactor = 1.0}) {
-    if (_minMax == null) return;
-    if (smoothFactor >= 1.0) {
+  /// 只写 [_smoothMinMax], 不碰 [_minMax](保持纯净收敛目标)。[displayed] 为 null(首帧、几何或
+  /// 数据整段替换后)或 [factor] 不小于 1 时直接对齐; 上下界与真实值都差不到半个像素时视为
+  /// 追上并对齐, 不再请求后续帧。只服务自动路径: 缩放态由用户精确控制, 不走此方法。
+  void followMinMax(MinMax? displayed, double factor) {
+    final target = _minMax;
+    _dyFactor = null;
+    if (target == null || displayed == null || factor >= 1.0 || !displayed.isFinite) {
       _smoothMinMax = null;
-    } else {
-      _smoothMinMax = MinMax.lerp(_smoothMinMax ?? _minMax!, _minMax!, smoothFactor);
-      _dyFactor = null;
+      return;
     }
+    final next = MinMax.lerp(displayed, target, factor);
+    final pixelsPerValue = chartRect.height / target.diffDivisor;
+    final settled =
+        (next.max - target.max).abs() * pixelsPerValue < _kFollowSettlePixels &&
+        (next.min - target.min).abs() * pixelsPerValue < _kFollowSettlePixels;
+    _smoothMinMax = settled ? null : next;
   }
 
   double? _dyFactor;
@@ -268,7 +284,9 @@ mixin PaintGridTicksMixin<T extends Indicator> on PaintObject<T> {
           top: top,
           targetCount: targetDivisions,
           precision: klineData.precision,
+          preferredStep: _niceTickStep,
         );
+        _niceTickStep = ticks.step > 0 ? ticks.step : null;
         return [for (final value in ticks.values) valueToDy(value)];
     }
   }

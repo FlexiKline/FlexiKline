@@ -104,9 +104,69 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
   /// 下一帧待重算的可见区间: 可见 start/end 没变而数据或偏移变了时由调用方置位.
   bool _rangeDirty = false;
 
-  /// 平移过程中Y轴平滑插值因子
-  /// 1.0 = 精确值(无平滑), 0.15 = 平滑过渡
-  double _panSmoothFactor = 1.0;
+  /// 上一个追随帧的时间戳; 没有区间在追随时为 null, 下一次追随从一帧的标称间隔起算。
+  Duration? _lastYAxisFollowFrame;
+
+  bool _yAxisFollowing = false;
+
+  /// 本帧之后已排了一次追随重绘, 同一帧内不重复排。
+  bool _yAxisFollowRepaintScheduled = false;
+
+  /// 自动适配的 Y 轴区间(主区或任一副区)是否还在追随真实值。
+  @visibleForTesting
+  bool get isYAxisFollowing => _yAxisFollowing;
+
+  /// 本帧 Y 轴区间向真实值走的比例, 见 [SettingConfig.yAxisSmoothTime]。
+  ///
+  /// 按帧时间戳计算经过的时间; 不在帧内(测试直接调用绘制)或刚开始追随时按一帧的标称间隔算,
+  /// 标称间隔每次实时读屏幕刷新率, 冷启动后切到高刷也能跟上。
+  /// 单帧最多按 100ms 计, 长时间卡顿后不至于一步跳到底。
+  double _resolveYAxisFollowFactor() {
+    final binding = SchedulerBinding.instance;
+    final now = binding.schedulerPhase == SchedulerPhase.idle ? null : binding.currentFrameTimeStamp;
+    final last = _lastYAxisFollowFrame;
+    _lastYAxisFollowFrame = now;
+    final elapsedMs = now != null && last != null
+        ? (now - last).inMicroseconds / 1000
+        : 1000 / _displayRefreshRate(binding);
+    return yAxisFollowFactor(math.min(elapsedMs, 100), settingConfig.yAxisSmoothTime);
+  }
+
+  /// 没有可用视图或平台未上报刷新率(为 0)时按 60Hz 算。
+  static double _displayRefreshRate(SchedulerBinding binding) {
+    final views = binding.platformDispatcher.views;
+    final rate = views.isEmpty ? 0.0 : views.first.display.refreshRate;
+    return rate > 0 ? rate : 60;
+  }
+
+  /// 区间还在追随时, 帧后请求下一帧重绘: 手指静止、抬手后与惯性结束后都没有别的重绘来源。
+  ///
+  /// 走帧后回调而不是 Ticker: 绘制停下(图表离屏、数据未就绪)时链条自然断开, 不留常驻的帧回调。
+  void _scheduleYAxisFollow(bool following) {
+    _yAxisFollowing = following;
+    if (!following) {
+      _lastYAxisFollowFrame = null;
+      return;
+    }
+    if (_yAxisFollowRepaintScheduled) return;
+    _yAxisFollowRepaintScheduled = true;
+    final binding = SchedulerBinding.instance;
+    binding.addPostFrameCallback((_) {
+      _yAxisFollowRepaintScheduled = false;
+      if (isMounted && _yAxisFollowing) markRepaintChart();
+    });
+    // 在帧内绘制时本帧收尾就会执行回调; 不在帧内时(直接调用绘制)要排一帧回调才会执行。
+    binding.ensureVisualUpdate();
+  }
+
+  /// 主区裁剪区域。区间追随期间延伸到紧贴主区下方的时间轴: 新进入视野的极值在区间追上前
+  /// 会越过主区下缘, 让它短暂压在时间轴上, 而不是被切掉或画进副区。
+  Rect _mainClipRect({required bool following}) {
+    if (!following) return mainRect;
+    final time = timeRect;
+    if ((time.top - mainRect.bottom).abs() > precisionError || time.height <= 0) return mainRect;
+    return mainRect.expandToInclude(time);
+  }
 
   /// 触发重绘蜡烛线.
   @override
@@ -144,6 +204,7 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
         paintObject.doPaintPlaceholder(canvas, size);
       }
       logd('chartBinding paintChart data is being prepared!');
+      _scheduleYAxisFollow(false);
       return;
     }
 
@@ -153,28 +214,28 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
 
     /// overlay 是否允许绘制在主图 rect 之外
     final allowOverlayOutsideMainRect = settingConfig.allowOverlayOutsideMainRect;
+
+    // 缩放态下主区不追随: 区间由用户接管, 不做插值; 副区照常追随。
+    final followFactor = _resolveYAxisFollowFactor();
+    if (kProfileMode) FlutterTimeline.startSync('Flexi-UpdateMinMax');
+    try {
+      mainPaintObject.doUpdateVisibleMinMax(
+        paneIndex++,
+        start: klineData.start,
+        end: klineData.end,
+        geometry: _geometryDirty,
+        range: _rangeDirty,
+        followFactor: followFactor,
+      );
+    } finally {
+      if (kProfileMode) FlutterTimeline.finishSync();
+    }
+    var following = mainPaintObject.isFollowingMinMax;
+
     try {
       /// 保存画布状态
       canvas.save();
-      // 平滑期放宽裁剪到 canvasRect: 插值中区间滞后, 新蜡烛会落在区间外, 折线图被裁会有
-      // 削刀感。缩放态不放宽: 区间由用户接管、不做插值, `_panSmoothFactor < 1.0` 不应生效。
-      // 判据取 `hasZoomMinMax`(与 doUpdateVisibleMinMax 分支同源), 而非 `isChartZooming`
-      // (命中滑竿即置位, 早于区间写入)。
-      final smoothing = _panSmoothFactor < 1.0 && !mainPaintObject.hasZoomMinMax;
-      canvas.clipRect(smoothing ? canvasRect : mainRect);
-      if (kProfileMode) FlutterTimeline.startSync('Flexi-UpdateMinMax');
-      try {
-        mainPaintObject.doUpdateVisibleMinMax(
-          paneIndex++,
-          start: klineData.start,
-          end: klineData.end,
-          geometry: _geometryDirty,
-          range: _rangeDirty,
-          panSmoothFactor: _panSmoothFactor,
-        );
-      } finally {
-        if (kProfileMode) FlutterTimeline.finishSync();
-      }
+      canvas.clipRect(_mainClipRect(following: following));
 
       if (kProfileMode) FlutterTimeline.startSync('Flexi-PaintMain');
       try {
@@ -205,11 +266,12 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
           end: klineData.end,
           geometry: _geometryDirty,
           range: _rangeDirty,
-          panSmoothFactor: _panSmoothFactor,
+          followFactor: followFactor,
         );
       } finally {
         if (kProfileMode) FlutterTimeline.finishSync();
       }
+      following = following || paintObject.isFollowingMinMax;
 
       // 高度为 0 的 pane 没有绘制区域(如隐藏的时间轴), 只参与布局与区间计算。
       if (paintObject.height <= 0) continue;
@@ -237,6 +299,7 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
 
     _geometryDirty = false;
     _rangeDirty = false;
+    _scheduleYAxisFollow(following);
   }
 
   /// 惯性平移前检查是否需要加载更多
@@ -309,9 +372,8 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
   /// [delta] 是本帧相对上一帧的位移, 由手势层的 session 差分得出 —— 帧间增量的基准属于
   /// 一轮手势, 只有手势层知道它何时开始与结束。无结束事件的离散平移走 [onChartPanStep],
   /// 两者的分工判据是有没有结束事件, 不是量纲(见该方法注释)。
-  void onChartMove(Offset delta, {double smoothFactor = 1.0}) {
+  void onChartMove(Offset delta) {
     if (delta == Offset.zero) return;
-    _panSmoothFactor = smoothFactor;
 
     bool changed = _setPaintDxOffset(paintDxOffset + delta.dx);
 
@@ -325,9 +387,6 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
     if (changed) {
       markRepaintChart();
       markRepaintDraw();
-    } else if (smoothFactor < 1.0) {
-      // offset 被 clamp 未变化时, 仍需触发重绘以继续 smoothMinMax 收敛
-      markRepaintChart();
     }
   }
 
@@ -348,10 +407,11 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
     return true;
   }
 
-  /// 平移结束(包括惯性平移完成后), 重置平滑因子并触发一次精确重绘
+  /// 平移结束(包括惯性平移完成后), 触发一次区间重算并派发平移事件。
+  ///
+  /// 不打断 Y 轴追随: 区间按 [SettingConfig.yAxisSmoothTime] 继续收敛到真实值, 抬手不跳。
   void onChartPanEnd() {
     logd('onChartPanEnd');
-    _panSmoothFactor = 1.0;
     markRepaintChart(range: true);
     dispatchInteractionEvent(FlexiKlineEventType.pan);
   }
@@ -359,7 +419,7 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
   /// signal 通道(横向滚轮、Web 触控板双指横滑)的一次性横向平移: 每个事件自成一段。
   ///
   /// 与 [onChartMove] 的分工在于有没有结束事件: 后者留 loadMore 给手势层在 [onChartPanEnd] 后调,
-  /// signal 无结束事件, 检查收在这里。同理不写 `_panSmoothFactor`(离散事件无连续位移可插值)。
+  /// signal 无结束事件, 检查收在这里。
   ///
   /// 返回 [paintDxOffset] 是否变化; 调用方据此跳过 Cross 重吸附。
   bool onChartPanStep(double dxDelta) {

@@ -499,8 +499,8 @@ void main() {
     });
   });
 
-  group('smoothFactor reset', () {
-    testWidgets('惯性被新手势打断后 smoothFactor 归位，主区 clipRect 恢复', (tester) async {
+  group('Y 轴区间追随', () {
+    testWidgets('惯性被新手势打断后区间最终追上，停止逐帧重绘', (tester) async {
       final controller = await _pumpNonTouchChart(tester);
       addTearDown(() => disposeChart(tester, controller));
 
@@ -516,9 +516,9 @@ void main() {
       final second = await _dragMouse(tester, steps: 4, pointer: 2);
       await second.gesture.up(timeStamp: second.at);
       await tester.pump(chartGestureSettle);
+      await tester.pumpAndSettle();
 
-      // stopPositionAnimation 调用 onChartPanEnd() 归位 smoothFactor。
-      // 间接验证：下一帧 paintChart 正常执行不抛异常，且 mainRect 可用。
+      expect(controller.isYAxisFollowing, isFalse, reason: '打断后没有后续输入, 区间必须追上并停止重绘');
       expect(controller.mainRect.height, greaterThan(0));
     });
   });
