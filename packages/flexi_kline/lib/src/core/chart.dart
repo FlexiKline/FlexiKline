@@ -113,6 +113,7 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
   bool _yAxisFollowRepaintScheduled = false;
 
   /// 自动适配的 Y 轴区间(主区或任一副区)是否还在追随真实值。
+  @visibleForTesting
   bool get isYAxisFollowing => _yAxisFollowing;
 
   /// 本帧 Y 轴区间向真实值走的比例, 见 [SettingConfig.yAxisSmoothTime]。
