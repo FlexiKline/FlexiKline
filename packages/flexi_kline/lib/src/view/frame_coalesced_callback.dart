@@ -14,25 +14,21 @@
 
 import 'package:flutter/scheduler.dart';
 
-/// 把高频输入按帧合并: 一帧内只保留最后一次参数, 在下一帧开始时(绘制之前)执行一次。
+/// 按帧合并高频输入：下一帧绘制前只执行最后一次。
 ///
-/// 手势更新一帧内会到达多次: 双指捏合每根手指各一个事件, 高采样率屏与鼠标还更多。逐个处理
-/// 时第一指已动、第二指未动的中间状态也会参与计算, 让锚定在质心上的内容漂移; 按定时器节流
-/// 则与 vsync 不同步, 相邻帧拿到的更新忽多忽少。按帧合并两者都避免, 且只在有输入的帧调度。
+/// 双指事件分开到达，逐个处理会用到单指移动的中间状态；Timer 节流不能和 vsync 对齐。
 ///
-/// 手势收尾前调用 [flush], 让抬手前最后一次输入先生效; 宿主销毁时调用 [cancel]。
-final class FrameCoalescedCallback<T> {
+/// 手势收尾前用 [flush] 应用最后一次输入，销毁时用 [cancel]。
+final class FrameCoalescedCallback<T extends Object> {
   FrameCoalescedCallback(this._callback);
 
   final void Function(T value) _callback;
 
   T? _pending;
-  bool _hasPending = false;
   int? _frameCallbackId;
 
   void call(T value) {
     _pending = value;
-    _hasPending = true;
     _frameCallbackId ??= SchedulerBinding.instance.scheduleFrameCallback(_onFrame);
   }
 
@@ -43,17 +39,15 @@ final class FrameCoalescedCallback<T> {
 
   void flush() {
     _unschedule();
-    if (!_hasPending) return;
-    final value = _pending as T;
+    final value = _pending;
+    if (value == null) return;
     _pending = null;
-    _hasPending = false;
     _callback(value);
   }
 
   void cancel() {
     _unschedule();
     _pending = null;
-    _hasPending = false;
   }
 
   void _unschedule() {

@@ -34,7 +34,7 @@ class SettingConfig {
     this.candleMinWidth = 1,
     this.candleMaxWidth = 40,
     this.candleWidth = 7,
-    this.candleFixedSpacing = 1,
+    this.candleFixedSpacing,
     this.candleSpacingParts = 7,
     this.latestCandleInitOffset = 80,
 
@@ -78,7 +78,7 @@ class SettingConfig {
   /// 单根蜡烛柱的宽度
   final double candleWidth;
 
-  /// 蜡烛间的固定间距
+  /// 固定蜡烛间距；为 null 时按 [candleSpacingParts] 随蜡烛宽度派生，不大于 [candleMinWidth] 时无效。
   final double? candleFixedSpacing;
 
   /// 蜡烛间的间距按蜡烛宽度平分 [candleSpacingParts] 份

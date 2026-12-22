@@ -434,7 +434,7 @@ mixin SettingBinding on KlineBindingBase {
       return settingConfig.candleFixedSpacing!;
     }
     if (_candleSpacing != null && _candleSpacing! > 0) return _candleSpacing!;
-    // 只随实时宽度连续变化: 份数按宽度取整会让占位宽度在整数宽度处回跳。至少 1px, 相邻蜡烛才分得开。
+    // 按实时宽度连续计算, 缩放时占位宽度不跳; 至少 1px, 相邻蜡烛才分得开。
     return _candleSpacing = math.max(candleWidth / math.max(1, settingConfig.candleSpacingParts), 1);
   }
 

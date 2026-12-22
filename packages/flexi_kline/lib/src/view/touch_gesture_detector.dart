@@ -53,6 +53,9 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
   /// 不必逐个核对标志位是否都复位了。「有手势在进行」的判据见 [_TouchSession.isActive]。
   _TouchSession? _session;
 
+  /// 第一指按下时停止了惯性动画，本轮点击和长按不生效。
+  bool _pressStoppedAnimation = false;
+
   /// 长按的上一帧位置，帧间增量的基准；非空即代表长按已向业务侧认领。
   ///
   /// 不进 [_session] 有两个理由：长按赢下竞技场即意味着 Scale 被 reject，与归属驱动互斥；
@@ -145,7 +148,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
               ..onLongPressStart = onLongPressStart
               ..onLongPressMoveUpdate = _longPressMoveUpdate.call
               ..onLongPressEnd = onLongPressEnd
-              ..onLongPressCancel = onLongPressCancel
+              ..onLongPressCancel = onLongPressEnd
               ..gestureSettings = gestureSettings,
           ),
 
@@ -190,6 +193,8 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     // [onScaleEnd], 而那次 onEnd 可能缺席。残留在这里被新 session 覆盖, 自愈, 不需要
     // 另一条清理路径。
     final session = _session = _TouchSession(event);
+    _pressStoppedAnimation = animationController != null;
+    if (_pressStoppedAnimation) stopPositionAnimation();
     // initialSpan 保持 0: 单指的 span 恒为 0。
     session.pointers[event.pointer] = position;
     final owner = session.owner = TouchGestureOwner.resolveLanded(controller, position);
@@ -263,6 +268,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
 
   /// 点击
   void onTapUp(TapUpDetails details) {
+    if (_pressStoppedAnimation) return;
     if (controller.isDrawVisible) {
       switch (drawState) {
         case Drawing():
@@ -403,7 +409,6 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
   }
 
   /// 平移/缩放中...
-  ///
   void onScaleUpdate(ScaleUpdateDetails details) {
     final session = _session;
     final anchor = session?.anchor;
@@ -463,7 +468,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     if (owner == TouchGestureOwner.chartPan && gestureConfig.enableScale && session.spanDelta.abs() > kScaleSlop) {
       logd('onScaleUpdate pan > scale focal:$position');
       session.owner = TouchGestureOwner.chartScale;
-      // 平移这一段到此结束: 派发平移事件。Y 轴区间不受影响, 缩放期间照常追随。
+      // 平移这一段到此结束, 派发平移事件; Y 轴区间照常平滑。
       controller.onChartPanEnd();
       session.anchor = position;
       session.lastDrive = position;
@@ -477,8 +482,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     // 一次只会多出一套要保持同步的判据。
     if (owner == TouchGestureOwner.chartScale) {
       final newScale = scaledDecelerate(details.scale);
-      // 两侧同一口径(减速后的比例): 拿原始比例与减速后的比例作差, 缩小方向两项相互抵消,
-      // 增量时常过不了阈值而被整帧跳过, 宽度按台阶变化。
+      // 两侧都用减速后的比例, 缩小方向的小增量才不会被阈值整帧跳过。
       if ((newScale - session.lastScale).abs() > _kScaleUpdateEpsilon) {
         controller.onChartScaleBy(newScale - session.lastScale, focalDx: position.dx);
         session.lastScale = newScale;
@@ -604,6 +608,7 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
   ///
   /// 如果当前正在crossing中时, 不触发后续的长按逻辑.
   void onLongPressStart(LongPressStartDetails details) {
+    if (_pressStoppedAnimation) return;
     if (!gestureConfig.enableLongPress || controller.isCrossing) {
       logd('onLongPressStart ignore! > crossing:${controller.isCrossing}');
       return;
@@ -645,12 +650,8 @@ class _TouchGestureDetectorState extends GestureDetectorState<TouchGestureDetect
     }
   }
 
-  void onLongPressEnd(LongPressEndDetails details) => _endLongPress();
-
-  /// 系统接管(来电等)时不会有 onLongPressEnd, 同样收尾。
-  void onLongPressCancel() => _endLongPress();
-
-  void _endLongPress() {
+  /// 长按抬起或被系统取消时收尾。
+  void onLongPressEnd([LongPressEndDetails? details]) {
     _longPressMoveUpdate.flush();
     if (!gestureConfig.enableLongPress || _longPressLast == null) return;
     if (controller.isDrawVisible && drawState.isOngoing) {

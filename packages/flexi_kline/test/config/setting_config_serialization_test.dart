@@ -45,6 +45,13 @@ void main() {
       expect(config.toJson().containsKey('firstCandleInitOffset'), isFalse);
     });
 
+    test('默认值: 不固定蜡烛间距', () {
+      for (final config in [const SettingConfig(), SettingConfig.fromJson(const {})]) {
+        expect(config.candleFixedSpacing, isNull);
+        expect(config.isFixedCandleSpacing, isFalse);
+      }
+    });
+
     test('默认值: 平滑期允许画出主区', () {
       for (final config in [const SettingConfig(), SettingConfig.fromJson(const {})]) {
         expect(config.allowSmoothOutsideMainRect, isTrue);

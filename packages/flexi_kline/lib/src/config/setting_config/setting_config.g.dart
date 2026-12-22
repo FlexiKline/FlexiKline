@@ -330,7 +330,7 @@ SettingConfig _$SettingConfigFromJson(Map<String, dynamic> json) =>
       candleMinWidth: (json['candleMinWidth'] as num?)?.toDouble() ?? 1,
       candleMaxWidth: (json['candleMaxWidth'] as num?)?.toDouble() ?? 40,
       candleWidth: (json['candleWidth'] as num?)?.toDouble() ?? 7,
-      candleFixedSpacing: (json['candleFixedSpacing'] as num?)?.toDouble() ?? 1,
+      candleFixedSpacing: (json['candleFixedSpacing'] as num?)?.toDouble(),
       candleSpacingParts: (json['candleSpacingParts'] as num?)?.toInt() ?? 7,
       latestCandleInitOffset:
           (json['latestCandleInitOffset'] as num?)?.toDouble() ?? 80,

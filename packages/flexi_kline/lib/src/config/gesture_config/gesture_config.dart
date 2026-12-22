@@ -117,7 +117,7 @@ class GestureConfig {
   /// 当没有足够平移的蜡烛时, 加载更多.
   final int loadMoreWhenNoEnoughCandles;
 
-  /// 是否启用缩放操作
+  /// 是否启用蜡烛宽度缩放(双指捏合、滚轮、触控板捏合), 不影响 Y 轴价格缩放。
   final bool enableScale;
 
   /// 缩放操作位置; JSON 中的未知值回退为 [ScalePosition.auto], 与构造默认值一致。
@@ -130,7 +130,7 @@ class GestureConfig {
   /// 是否启用键盘操作
   final bool supportKeyboardShortcuts;
 
-  /// 是否启用缩放操作
+  /// 是否启用 Y 轴价格缩放(拖动缩放滑竿、滑竿区域滚轮), 不影响蜡烛宽度缩放。
   final bool enableZoom;
 
   /// Zoom缩放操作启动最小距离. 默认5. 注: 仅支持触摸设备.
