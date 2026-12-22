@@ -39,4 +39,23 @@ void main() {
     expect(() => ToleranceConfig(curvestr: 'fastOutSlowIn'), throwsAssertionError);
     expect(ToleranceConfig(curvestr: 'linear').curve, Curves.linear);
   });
+
+  group('withCurve', () {
+    test('使用传入的曲线并据它求起点斜率', () {
+      const curve = Cubic(0.2, 0.6, 0.35, 1);
+      final config = ToleranceConfig.withCurve(curvestr: 'custom', curve: curve);
+      expect(config.curve, same(curve));
+      expect(config.curvestr, 'custom');
+      expect(config.curveSlope, closeTo(0.6 / 0.2, 1e-9));
+    });
+
+    test('fromJson 按 curvestr 解析, 不认识的名字回落到 easeOutCubic', () {
+      final config = ToleranceConfig.withCurve(curvestr: 'custom', curve: const Cubic(0.2, 0.6, 0.35, 1));
+      expect(ToleranceConfig.fromJson(config.toJson()).curve, Curves.easeOutCubic);
+    });
+
+    test('起点过缓的曲线同样断言失败', () {
+      expect(() => ToleranceConfig.withCurve(curvestr: 'custom', curve: Curves.easeIn), throwsAssertionError);
+    });
+  });
 }

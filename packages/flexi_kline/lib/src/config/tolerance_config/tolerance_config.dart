@@ -39,7 +39,24 @@ class ToleranceConfig {
     double distanceFactor = 0.5,
     String curvestr = 'easeOutCubic',
   }) {
-    var curve = parseCurve(curvestr);
+    return ToleranceConfig.withCurve(
+      maxDuration: maxDuration,
+      distanceFactor: distanceFactor,
+      curvestr: curvestr,
+      curve: parseCurve(curvestr),
+    );
+  }
+
+  /// 使用自定义惯性曲线 [curve]。
+  ///
+  /// [curvestr] 用于配置存储标识，无法还原自定义 [curve]；`fromJson` 与 `copyWith` 会按它解析内置曲线。
+  /// 使用持久化配置时，每次生成手势配置都需通过本构造传入 [curve]。
+  factory ToleranceConfig.withCurve({
+    int maxDuration = 3000,
+    double distanceFactor = 0.5,
+    required String curvestr,
+    required Curve curve,
+  }) {
     // Cubic.transform 按 0.001 的精度二分求解, 小步长差分会失真, 所以 Cubic 直接取起点切线:
     // 首个控制点在原点时切线落在第二个控制点上。
     var curveSlope = switch (curve) {

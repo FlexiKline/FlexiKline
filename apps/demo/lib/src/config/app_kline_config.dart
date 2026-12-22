@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flexi_kline/flexi_kline.dart';
 import 'package:flexi_kline_draw_tools/flexi_kline_draw_tools.dart';
 import 'package:flutter/material.dart';
@@ -82,9 +84,19 @@ class AppKlineConfig with AppKlineStorageMixin, FlexiKlineConfigurationMixin, Dr
     );
   }
 
+  /// 惯性用 Android `OverScroller` 的减速曲线; 自定义曲线不随 JSON 保存, 每次生成配置时传入。
   @override
   GestureConfig genGestureConfig([GestureConfig? gesture]) {
-    return super.genGestureConfig(gesture).copyWith(enableZoom: true);
+    return super
+        .genGestureConfig(gesture)
+        .copyWith(
+          enableZoom: true,
+          // tolerance: ToleranceConfig.withCurve(
+          //   distanceFactor: 0.304,
+          //   curvestr: 'clamping',
+          //   curve: const ClampingCurve(),
+          // ),
+        );
   }
 
   @override
@@ -113,4 +125,15 @@ class AppKlineConfig with AppKlineStorageMixin, FlexiKlineConfigurationMixin, Dr
 
   @override
   Set<IIndicatorKey> genSubIndicators([Set<IIndicatorKey>? sub]) => sub ?? {...initialSubIndicatorKeys};
+}
+
+/// Android `OverScroller` 的样条减速 `1 - (1 - t)^r`, 与 Flutter `ClampingScrollSimulation` 同一形状。
+class ClampingCurve extends Curve {
+  const ClampingCurve();
+
+  /// `DECELERATION_RATE`: ln(0.78) / ln(0.9)。
+  static final double _rate = math.log(0.78) / math.log(0.9);
+
+  @override
+  double transformInternal(double t) => 1 - math.pow(1 - t, _rate).toDouble();
 }
