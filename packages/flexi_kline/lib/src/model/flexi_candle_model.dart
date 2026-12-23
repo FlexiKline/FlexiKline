@@ -80,10 +80,13 @@ extension FlexiICandleModelExt on ICandleModel {
 
   Decimal get changeDecimal => closeDecimal - openDecimal;
 
-  Decimal get changeRateDecimal {
+  /// 涨跌幅; [open] 为 0 且 [close] 不为 0 时无法用 [Decimal] 表示, 返回 null。
+  Decimal? get changeRateDecimal {
     final chg = changeDecimal;
     if (chg == Decimal.zero) return Decimal.zero;
-    return (chg / openDecimal).toDecimal();
+    final open = openDecimal;
+    if (open == Decimal.zero) return null;
+    return (chg / open).toDecimal();
   }
 
   Decimal get rangeDecimal => highDecimal - lowDecimal;
@@ -102,6 +105,7 @@ extension FlexiICandleModelExt on ICandleModel {
 
   double get changeDouble => closeDouble - openDouble;
 
+  /// 涨跌幅; [open] 为 0 且 [close] 不为 0 时返回 ±Infinity。
   double get changeRateDouble {
     final chg = changeDouble;
     if (chg == 0) return 0;
@@ -224,7 +228,7 @@ extension type FlexiCandleModel._(
   /// 涨跌幅
   double get change => close - open;
 
-  /// 涨跌幅(百分比)
+  /// 涨跌幅(百分比); [open] 为 0 且 [close] 不为 0 时返回 ±Infinity。
   double get changeRate {
     final chg = close - open;
     if (chg == 0) return 0;
@@ -234,7 +238,7 @@ extension type FlexiCandleModel._(
   /// 振幅
   double get range => high - low;
 
-  /// 振幅率(百分比)
+  /// 振幅率(百分比); [pre] 的 close 为 0 且振幅不为 0 时返回 Infinity。
   double rangeRate(FlexiCandleModel pre) {
     final rng = high - low;
     if (rng == 0) return 0;

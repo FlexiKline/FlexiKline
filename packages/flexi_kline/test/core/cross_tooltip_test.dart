@@ -88,6 +88,34 @@ void main() {
       expect(canvas.rrectBounds, isEmpty);
     });
 
+    group('默认文案的涨跌幅与振幅', () {
+      FlexiCandleModel candle(num open, num close) => FlexiCandleModel.init(
+        candle: CandleModel(timestamp: 0, open: open, high: 2, low: 0, close: close, volume: 1),
+        count: 0,
+      );
+      const labels = {TooltipLabel.chgRate: 'chgRate', TooltipLabel.range: 'range'};
+
+      Map<String, (String, Color?)> rows(FlexiCandleModel model, FlexiCandleModel prev) => {
+        for (final row in chart.generateTooltipInfoListByLabels(labels, model: model, prev: prev))
+          row.label: (row.value, row.valueStyle?.color),
+      };
+
+      testWidgets('开盘价或上一根收盘价为 0 时显示空值, 用中性色', (tester) async {
+        await arrange(tester);
+        final neutral = chart.theme.tooltipTextColor;
+
+        expect(rows(candle(0, 1), candle(1, 0)), {'chgRate': ('--%', neutral), 'range': ('--%', neutral)});
+      });
+
+      testWidgets('涨跌幅为 0 时用中性色, 为正时用涨色', (tester) async {
+        await arrange(tester);
+        final neutral = chart.theme.tooltipTextColor;
+
+        expect(rows(candle(1, 1), candle(1, 1))['chgRate'], ('0.00%', neutral));
+        expect(rows(candle(1, 2), candle(1, 1))['chgRate'], ('100.00%', chart.theme.longColor));
+      });
+    });
+
     testWidgets('点击关闭十字线时不调用 builder', (tester) async {
       await arrange(tester);
       var calls = 0;

@@ -160,7 +160,7 @@ class VolMaPaintObject<T extends VolMaIndicator> extends ComputedPaintObject<T>
     // 刻度值是核心库按像素反推的(dyToValue), 与数据值差 1e-13 ~ 1e-10 量级的浮点误差.
     // 截断时误差落在边界下方会少显示末位(3091 显示成 3.0909K), 所以先用 Decimal 收到比显示位数多 3 位.
     return formatAmount(
-      value.d.round(scale: precision + 3),
+      value.d?.round(scale: precision + 3),
       precision: precision,
       roundMode: RoundMode.truncate,
       defIfZero: '0.00',
@@ -181,7 +181,7 @@ class VolMaPaintObject<T extends VolMaIndicator> extends ComputedPaintObject<T>
   String formatTicksValueOnCross(double value, {required int precision}) {
     // 同 formatTicksValue: 十字线上的刻度值也是按像素反推的, 先收口再截断.
     return formatAmount(
-      value.d.round(scale: precision + 3),
+      value.d?.round(scale: precision + 3),
       precision: precision,
       roundMode: RoundMode.truncate,
       defIfZero: '0.00',

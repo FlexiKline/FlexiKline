@@ -57,11 +57,11 @@ Future<List<CandleModel>> genRandomCandleList({
     list.add(
       CandleModel(
         timestamp: latest - (count - 1 - i) * interval.milliseconds,
-        high: h.d,
-        open: o.d,
-        close: c.d,
-        low: l.d,
-        volume: v.d,
+        high: h.d!,
+        open: o.d!,
+        close: c.d!,
+        low: l.d!,
+        volume: v.d!,
       ),
     );
   }

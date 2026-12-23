@@ -506,6 +506,34 @@ void main() {
     });
   });
 
+  group('涨跌幅与振幅率', () {
+    CandleModel candle(num open, num close) =>
+        CandleModel(timestamp: 0, open: open, high: 2, low: 0, close: close, volume: 1);
+
+    test('开盘价为 0 且收盘价不为 0 时, changeRateDecimal 返回 null, double 版本为 Infinity', () {
+      final c = candle(0, 1);
+      expect(c.changeRateDecimal, isNull);
+      expect(c.changeRateDouble, double.infinity);
+      expect(FlexiCandleModel.init(candle: c, count: 0).changeRate, double.infinity);
+    });
+
+    test('开盘价与收盘价都为 0 时涨跌幅为 0', () {
+      final c = candle(0, 0);
+      expect(c.changeRateDecimal, Decimal.zero);
+      expect(c.changeRateDouble, 0);
+    });
+
+    test('开盘价不为 0 时正常计算', () {
+      expect(candle(2, 3).changeRateDecimal, Decimal.parse('0.5'));
+    });
+
+    test('上一根收盘价为 0 且振幅不为 0 时, rangeRate 为 Infinity', () {
+      final model = FlexiCandleModel.init(candle: candle(1, 1), count: 0);
+      final prev = FlexiCandleModel.init(candle: candle(1, 0), count: 0);
+      expect(model.rangeRate(prev), double.infinity);
+    });
+  });
+
   group('FlexiCandleModel.rebuildSlots', () {
     /// **M9: rebuildSlots 数据保留**
     ///

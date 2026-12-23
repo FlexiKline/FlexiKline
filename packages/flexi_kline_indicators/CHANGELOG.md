@@ -1,3 +1,6 @@
+## 2.9.1
+* Show `--` on the VOLMA Y-axis ticks for non-finite values instead of throwing; require `flexi_formatter` `^2.1.0`.
+
 ## 2.9.0
 
 First release to pub.dev, built in the FlexiKline monorepo; the version is aligned with `flexi_kline` 2.9.0.

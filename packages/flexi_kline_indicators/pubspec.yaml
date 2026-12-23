@@ -1,7 +1,7 @@
 resolution: workspace
 name: flexi_kline_indicators
 description: "Technical indicators for flexi_kline charts: volume, MA, VOLMA, MACD and more, with incremental calculation and cached painting."
-version: 2.9.0
+version: 2.9.1
 homepage: "https://flexikline.github.io"
 repository: "https://github.com/FlexiKline/FlexiKline/tree/main/packages/flexi_kline_indicators"
 issue_tracker: "https://github.com/FlexiKline/FlexiKline/issues"
@@ -20,7 +20,7 @@ dependencies:
     sdk: flutter
 
   flexi_kline: ^2.9.0
-  flexi_formatter: ^2.0.1
+  flexi_formatter: ^2.1.0
   equatable: ^2.0.8
   json_annotation: ^4.12.0
   copy_with_extension: ">=6.0.0 <18.0.0"

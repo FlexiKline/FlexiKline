@@ -338,13 +338,11 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
     final p = klineData.precision;
 
     final tooltipTextStyle = crossConfig.tooltipConfig.style;
-    TextStyle? getValueStyle(num signum) {
-      if (signum > 0) {
-        return tooltipTextStyle.ensure(theme.longColor);
-      } else if (signum < 0) {
-        return tooltipTextStyle.ensure(theme.shortColor);
-      }
-      return null;
+
+    /// [signum] 为 null(值无法表示) 或 0 时用中性色。
+    TextStyle getValueStyle(num? signum) {
+      if (signum == null || signum == 0) return tooltipTextStyle.ensure(theme.tooltipTextColor);
+      return tooltipTextStyle.ensure(signum > 0 ? theme.longColor : theme.shortColor);
     }
 
     final list = <TooltipInfo>[];
@@ -373,13 +371,15 @@ mixin CrossBinding on KlineBindingBase, SettingBinding {
           valueStyle = getValueStyle(model.change.sign);
           break;
         case TooltipLabel.chgRate:
-          value = formatPercentage(model.changeRate.d, precision: 2);
-          valueStyle = getValueStyle(model.change.sign);
+          final rate = model.changeRate.d;
+          value = formatPercentage(rate, precision: 2);
+          valueStyle = getValueStyle(rate?.sign);
           break;
         case TooltipLabel.range:
           if (prev != null) {
-            value = formatPercentage(model.rangeRate(prev).d, precision: 2);
-            valueStyle = getValueStyle(model.rangeRate(prev));
+            final rate = model.rangeRate(prev).d;
+            value = formatPercentage(rate, precision: 2);
+            valueStyle = getValueStyle(rate?.sign);
           } else {
             value = formatPrice(model.range.d, precision: p, cutInvalidZero: false);
             valueStyle = getValueStyle(model.range.sign);

@@ -20,7 +20,7 @@ dependencies:
   flutter:
     sdk: flutter
   decimal: ^3.2.4
-  flexi_formatter: ^2.0.1
+  flexi_formatter: ^2.1.0
   flexi_painting: ^0.3.0
   equatable: ^2.0.8
   json_annotation: ^4.12.0

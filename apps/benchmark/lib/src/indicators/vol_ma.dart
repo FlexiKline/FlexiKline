@@ -161,7 +161,7 @@ class _BenchVolMaPaintObject extends ComputedPaintObject<BenchVolMaIndicator> wi
 
   // 刻度值是核心库按像素反推的, 与数据值差浮点误差; 截断时误差落在边界下方会少显示末位, 所以先收到比显示位数多 3 位。
   String _formatTicks(double value, int precision) => formatAmount(
-    value.d.round(scale: precision + 3),
+    value.d?.round(scale: precision + 3),
     precision: precision,
     roundMode: RoundMode.truncate,
     defIfZero: '0.00',
