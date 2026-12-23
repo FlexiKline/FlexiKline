@@ -530,7 +530,7 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
     short.flushHollowBodies(canvas);
   }
 
-  /// 下标区间 [start, end) 的收盘价折线图, [line] 画在 [fill] 之上; 渐变铺在 [chartRect] 上。
+  /// 下标区间 [start, end) 的收盘价折线图, [line] 画在 [fill] 之上; 渐变铺在 [chartRect] 上, 折线越过其顶边时铺到最高点。
   ///
   /// 线与填充的样式由调用方持有的 Painter 决定; [style] 决定填充的底边与分色:
   /// - [ChartLineStyle.normal]: 填充折线向下投影的区域, 底边取 chart 底边与最低点中更低的那个。
@@ -559,10 +559,14 @@ mixin PaintCandleChartMixin<T extends Indicator> on PaintObject<T> {
       case ChartLineStyle.normal:
         if (fill != null) {
           var baseline = chartRect.bottom;
+          var top = chartRect.top;
           for (final point in points) {
             baseline = math.max(baseline, point.dy);
+            top = math.min(top, point.dy);
           }
-          fill.paintToBaseline(canvas, points, baseline, shaderRect: chartRect);
+          // 折线越过 chart 顶边时(Y 区间平滑中滞后), 渐变随之铺到最高点, 否则 decal 渐变在顶边之上是透明的。
+          final shaderRect = Rect.fromLTRB(chartRect.left, top, chartRect.right, chartRect.bottom);
+          fill.paintToBaseline(canvas, points, baseline, shaderRect: shaderRect);
         }
         line.paint(canvas, points, shaderRect: chartRect);
       case ChartLineStyle.updown:

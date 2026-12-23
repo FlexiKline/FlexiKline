@@ -9,6 +9,7 @@
 * Fix pinch zoom skipping updates when zooming out.
 * Add `ToleranceConfig.withCurve` for runtime custom inertia curves; reapply it when generating configuration from storage.
 * Stop inertia when a touch starts; that touch does not open the crosshair.
+* Fix the line chart fill being cut off at the top of the main rect while the Y range is smoothing: the gradient now extends to the highest point of the line.
 
 ## 2.9.0
 * Add `FlexiKlineConfig.simple` for a chart with only the candle pane and the time axis: it keeps panning and turns off load more, scale, zoom, crosshair, Y-axis ticks, grid borders and keyboard shortcuts, the switches plus `mainPadding`, `candleWidth` and `latestCandleInitOffset` through parameters; sub panes with height 0 are no longer painted and add no grid border, so height 0 hides the time axis.

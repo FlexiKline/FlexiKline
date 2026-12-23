@@ -20,6 +20,8 @@
 /// 覆盖层级：controller 挂载的 PaintObject 直接绘制到 [RecordingCanvas]。
 library;
 
+import 'dart:ui' as ui;
+
 import 'package:flexi_formatter/date_time.dart' show TimeUnit;
 import 'package:flexi_kline/flexi_kline.dart';
 import 'package:flutter/painting.dart';
@@ -120,6 +122,48 @@ void main() {
     final fillPath = canvas.invocations.firstWhere((i) => i.memberName == #drawPath).positionalArguments[0] as Path;
     final belowBottom = (object.chartRect.bottom + oldestDy) / 2;
     expect(fillPath.contains(Offset(chart.indexToDx(data.end - 1), belowBottom)), isTrue);
+  });
+
+  testWidgets('折线越过 chart 顶边时, 渐变铺到最高点: 顶边之上的填充不透明', (tester) async {
+    final (:chart, :object) = await arrange(tester);
+    final data = chart.klineData;
+    final latest = data.latest!.copyWith(high: data.latest!.high + 100, close: data.latest!.high + 100);
+    final peakDy = object.valueToDy(latest.close);
+    final top = object.chartRect.top;
+    expect(peakDy, lessThan(top - 4), reason: '前置条件: 最新点越过 chart 顶边');
+
+    // decal 渐变: 顶部不透明, 超出铺设范围的部分透明。
+    const vertical = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
+      tileMode: TileMode.decal,
+    );
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    object.paintLineChart(
+      canvas,
+      start: data.length - 3,
+      end: data.length,
+      style: ChartLineStyle.normal,
+      line: lineOf(const LineStyle.solid(color: Color(0x00000000))),
+      fill: fillOf(const AreaStyle(gradient: vertical)),
+      latest: latest,
+    );
+    final picture = recorder.endRecording();
+    addTearDown(picture.dispose);
+
+    // 取最新点左侧一个像素; 最新一根在视区外, 图像要延伸到它的横坐标。
+    final x = chart.indexToDx(data.length - 1).floor() - 1;
+    final y = (top - 2).floor();
+    final alpha = await tester.runAsync(() async {
+      final width = x + 2;
+      final image = await picture.toImage(width, chart.canvasRect.bottom.ceil());
+      final bytes = (await image.toByteData())!;
+      image.dispose();
+      return bytes.getUint8((y * width + x) * 4 + 3);
+    });
+    expect(alpha, 255, reason: '顶边之上、折线之下的填充应有颜色');
   });
 
   testWidgets('涨跌线图: 填充以最新价为底边, 线与填充都按最新价分色', (tester) async {
