@@ -149,7 +149,7 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
     final binding = SchedulerBinding.instance;
     binding.addPostFrameCallback((_) {
       _yAxisSmoothRepaintScheduled = false;
-      if (isMounted && _yAxisSmoothing) markRepaintChart();
+      if (isMounted && _yAxisSmoothing) markRepaintAll();
     });
     // 不在帧内绘制(测试直接调用)时, 要排一帧帧后回调才会执行。
     binding.ensureVisualUpdate();
@@ -161,6 +161,10 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
     _geometryDirty = _geometryDirty || geometry;
     _rangeDirty = _rangeDirty || range || geometry;
     _markRepaintChart();
+    if (range || geometry) {
+      markRepaintDraw();
+      markRepaintCross();
+    }
   }
 
   @override
@@ -493,6 +497,7 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
 
     markRepaintChart();
     markRepaintDraw();
+    markRepaintCross();
   }
 
   // 蜡烛图缩放结束
@@ -513,7 +518,6 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
     if (!mainPaintObject.hasZoomMinMax) return;
     mainPaintObject.clearZoomMinMax();
     markRepaintChart(range: true);
-    markRepaintDraw();
   }
 
   /// 触摸端本轮 zoom 手势的锚点: 按下时的区间快照、手指距主图区底部的距离、按下时的累计倍率。
@@ -566,6 +570,7 @@ mixin ChartBinding on KlineBindingBase, SettingBinding, StateBinding {
     mainPaintObject.setZoomMinMax(next);
     markRepaintChart();
     markRepaintDraw();
+    markRepaintCross();
     return true;
   }
 

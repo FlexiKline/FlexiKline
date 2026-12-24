@@ -1,3 +1,6 @@
+## 2.9.2
+* Fix drawings and the crosshair price label lagging behind candles when the Y axis changes: while the Y range is smoothing, after zooming or scaling, after showing or hiding a main indicator, or after the main tips area changes height.
+
 ## 2.9.1
 * Coalesce gesture updates once per frame; remove `throttleOnFps`, `refreshInterval` and `currentFps` (Breaking Changes).
 * Derive candle spacing continuously from its live width to prevent zoom-out jitter.

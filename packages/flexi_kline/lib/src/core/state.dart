@@ -245,7 +245,6 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
       _setPaintDxOffset(getInitPaintDxOffset());
     }
     markRepaintChart(geometry: true);
-    markRepaintDraw();
     requestCancelCross();
   }
 
@@ -378,7 +377,6 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
     if ((begin - end).abs() >= precisionError) {
       _setPaintDxOffset(end);
       markRepaintChart(range: true);
-      markRepaintDraw();
     }
     return true;
   }
@@ -563,15 +561,11 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
     _notifySpecChange();
     // start/end 未变但数据内容变了: 区间失效跳过早退, 否则新 high/low 会画出主区。
     markRepaintChart(range: true);
-    markRepaintCross();
-    markRepaintDraw();
   }
 
   void _onComputed() {
     // 同 [_onCandlesMerged]。
     markRepaintChart(range: true);
-    markRepaintCross();
-    markRepaintDraw();
   }
 
   /// 启动流水线并处理挂载前暂存的数据.

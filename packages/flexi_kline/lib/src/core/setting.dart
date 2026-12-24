@@ -602,7 +602,6 @@ mixin SettingBinding on KlineBindingBase {
     }
     // 主区矩形不随子指标变化, 只需重算区间; 子对象的布局在进出主区时各自处理.
     markRepaintChart(range: true);
-    markRepaintCross();
     dispatchInteractionEvent(FlexiKlineEventType.indicatorToggle, {
       'key': key.toString(),
       'visible': true,
@@ -615,7 +614,6 @@ mixin SettingBinding on KlineBindingBase {
   bool hideMainIndicator(IIndicatorKey key) {
     if (!_paintObjectManager.removeMainPaintObject(key)) return false;
     markRepaintChart(range: true);
-    markRepaintCross();
     dispatchInteractionEvent(FlexiKlineEventType.indicatorToggle, {
       'key': key.toString(),
       'visible': false,

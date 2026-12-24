@@ -201,6 +201,8 @@ abstract class KlineBindingBase with FlexiLog, PaintResourceOwner implements Pai
   /// [range] 让下一帧重算可见区间, 用于可见 start/end 未变而数据或偏移变了的场景(数据更新、跳转、
   /// 平移结束、退出缩放); [geometry] 让各 pane 的绘制矩形失效, 用于数据集、画布尺寸或指标布局变化,
   /// 并蕴含 [range]。两者都不传时, 只有 start/end 变化才会重算区间。
+  ///
+  /// 传任一参数都意味着 Y 坐标可能变化, 同时重绘按它换算的 Draw 与 Cross 图层。
   @protected
   void markRepaintChart({bool geometry = false, bool range = false});
 
@@ -285,14 +287,14 @@ extension on KlineBindingBase {
     return _paintObjectManager.subPaintObjects;
   }
 
-  /// 主区 tips 区高度较绘制前的 [previous] 变了时, 帧后补绘一次 Chart 图层。
+  /// 主区 tips 区高度较绘制前的 [previous] 变了时, 帧后补绘全部图层。
   ///
-  /// 本帧已按旧几何画出的网格线、先读过 dyFactor 的蜡烛, 以及 cross 时整个 Chart 图层,
+  /// 本帧已按旧几何画出的网格线、先读过 dyFactor 的蜡烛与画线, 以及 cross 时整个 Chart 图层,
   /// 都与新几何不一致; 绘制阶段不能标记重绘, 只能排到帧后。
   void repaintChartIfTipsAreaChanged(double previous) {
     if (mainPaintObject.tipsAreaHeight == previous) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (isMounted) markRepaintChart();
+      if (isMounted) markRepaintAll();
     });
   }
 }
