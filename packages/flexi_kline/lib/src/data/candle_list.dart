@@ -94,17 +94,21 @@ mixin CandleListData on BaseData {
     return Range.fullRecompute;
   }
 
-  /// 把最新方向的 [batch](升序)合并进尾部, 返回被改写的尾段; 方向不符时返回 null。
+  /// 合并 [batch] 覆盖的时间段; 同时间戳蜡烛保留计算槽, 范围后的蜡烛保持不变。
   ///
-  /// [batch] 覆盖的时间段以 [batch] 为准: 同 ts 蜡烛保留计算槽后更新行情, 其余替换或追加。
+  /// [batch] 起点早于已加载数据时返回 null; 批次连续性由调用方保证。
   Range? updateLatest(List<ICandleModel> batch, {required int slotCount}) {
     if (batch.isEmpty || list.isEmpty) return null;
     assert(_isAscending(batch), 'updateLatest batch must be in ascending time order');
-    if (batch.last.timestamp < _list.last.ts || batch.first.timestamp < _list.first.ts) return null;
+    if (batch.first.timestamp < _list.first.ts) return null;
 
     var tailStart = length;
     while (tailStart > 0 && _list[tailStart - 1].ts >= batch.first.timestamp) {
       tailStart--;
+    }
+    var tailEnd = tailStart;
+    while (tailEnd < length && _list[tailEnd].ts <= batch.last.timestamp) {
+      tailEnd++;
     }
 
     final merged = <FlexiCandleModel>[];
@@ -129,7 +133,7 @@ mixin CandleListData on BaseData {
       );
     }
 
-    _list.replaceRange(tailStart, length, merged);
+    _list.replaceRange(tailStart, tailEnd, merged);
     updateState();
     return Range(tailStart, length);
   }

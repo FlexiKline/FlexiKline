@@ -17,12 +17,12 @@ import 'package:flexi_formatter/date_time.dart' show TimeUnit;
 import 'package:flexi_kline/flexi_kline.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CandleModel _candle(int timestamp) => CandleModel(
+CandleModel _candle(int timestamp, {int close = 1}) => CandleModel(
   timestamp: timestamp,
   open: Decimal.one,
   high: Decimal.fromInt(2),
   low: Decimal.zero,
-  close: Decimal.one,
+  close: Decimal.fromInt(close),
   volume: Decimal.one,
 );
 
@@ -114,6 +114,67 @@ void main() {
 
       expect(data.list.map((item) => item.ts), [1, 2, 3, 4]);
       expect(data.list.map((item) => item.get<int>(0)), [10, 20, 30, null]);
+    });
+
+    test('updateLatest 批次落在中间: 只改写批次时间段, 保留更新的蜡烛及其指标数据', () {
+      final data = _data();
+      addTearDown(data.dispose);
+      data.replace([_candle(1), _candle(2), _candle(3), _candle(4), _candle(5)], slotCount: 1);
+      for (var i = 0; i < 5; i++) {
+        data[i].set(0, (i + 1) * 10);
+      }
+
+      final range = data.updateLatest([_candle(2, close: 2), _candle(3, close: 0)], slotCount: 1);
+
+      expect(range, const Range(1, 5));
+      expect(data.list.map((item) => item.ts), [1, 2, 3, 4, 5]);
+      expect(data.list.map((item) => item.close), [1, 2, 0, 1, 1]);
+      expect(data.list.map((item) => item.get<int>(0)), [10, 20, 30, 40, 50]);
+    });
+
+    test('updateLatest 单根中间批次只更新同时间戳蜡烛', () {
+      final data = _data();
+      addTearDown(data.dispose);
+      data.replace([_candle(1), _candle(2), _candle(3), _candle(4), _candle(5)], slotCount: 0);
+
+      final range = data.updateLatest([_candle(3, close: 0)], slotCount: 0);
+
+      expect(range, const Range(2, 5));
+      expect(data.list.map((item) => item.ts), [1, 2, 3, 4, 5]);
+      expect(data.list.map((item) => item.close), [1, 1, 0, 1, 1]);
+    });
+
+    test('updateLatest 批次落在中间且缺根: 时间段内批次没有的蜡烛被丢弃', () {
+      final data = _data();
+      addTearDown(data.dispose);
+      data.replace([_candle(1), _candle(2), _candle(3), _candle(4), _candle(5)], slotCount: 0);
+
+      final range = data.updateLatest([_candle(1), _candle(4)], slotCount: 0);
+
+      expect(range, const Range(0, 3));
+      expect(data.list.map((item) => item.ts), [1, 4, 5]);
+    });
+
+    test('updateLatest 批次补齐中间缺口: 更新的蜡烛下标后移, 返回范围覆盖到末尾', () {
+      final data = _data();
+      addTearDown(data.dispose);
+      data.replace([_candle(1), _candle(2), _candle(5)], slotCount: 0);
+
+      final range = data.updateLatest([_candle(2), _candle(3), _candle(4)], slotCount: 0);
+
+      expect(range, const Range(1, 5));
+      expect(data.list.map((item) => item.ts), [1, 2, 3, 4, 5]);
+    });
+
+    test('updateLatest 不检查连续性: 断档之后的批次原样追加', () {
+      final data = _data();
+      addTearDown(data.dispose);
+      data.replace([_candle(1), _candle(2)], slotCount: 0);
+
+      final range = data.updateLatest([_candle(5)], slotCount: 0);
+
+      expect(range, const Range(2, 3));
+      expect(data.list.map((item) => item.ts), [1, 2, 5]);
     });
 
     test('prependHistory 插入头部并要求全量计算; 与头端重叠的蜡烛被覆盖', () {

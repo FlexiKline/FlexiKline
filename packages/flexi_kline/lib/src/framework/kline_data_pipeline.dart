@@ -172,8 +172,9 @@ final class KlineDataPipeline with FlexiLog {
           );
         }
         final recoveryPending = _retryPending || _dirty?.requiresFullRecompute == true || _requested.isNotEmpty;
-        // updateLatest 只改写尾段且不移动已有下标, 脏区直接取并集。
-        _dirty = _mergeRange(_dirty, range);
+        // 递推指标须从最早变化处计算至当前末尾。
+        final dirty = _mergeRange(_dirty, range);
+        _dirty = dirty.requiresFullRecompute ? dirty : Range(dirty.start, data.length);
         final insertedLatest =
             update.kind == _UpdateKind.updateLatest && previousLatestTs != null && data.latest!.ts > previousLatestTs;
         if (update.kind != _UpdateKind.updateLatest || (insertedLatest && update.allowUrgent && !recoveryPending)) {

@@ -25,12 +25,12 @@ import '../support/support.dart';
 
 const _spec = KlineSpec(symbol: 'TEST', interval: FlexiTimeInterval(1, TimeUnit.day));
 
-CandleModel _candle(int timestamp) => CandleModel(
+CandleModel _candle(int timestamp, {int close = 1}) => CandleModel(
   timestamp: timestamp,
   open: Decimal.one,
   high: Decimal.fromInt(2),
   low: Decimal.zero,
-  close: Decimal.one,
+  close: Decimal.fromInt(close),
   volume: Decimal.one,
 );
 
@@ -734,10 +734,58 @@ void main() {
         data.dispose();
       }
     });
+
+    for (final (name, initialTs, batchTs, expectedTs, expectedStart) in [
+      ('尾段批次缺根', [1, 2, 3, 4, 5], [2, 6], [1, 2, 6], 1),
+      ('中间批次缺根', [1, 2, 3, 4, 5], [1, 4], [1, 4, 5], 0),
+      ('中间批次后保留最新蜡烛', [1, 2, 3, 4, 5, 6], [2, 4], [1, 2, 4, 5, 6], 1),
+    ]) {
+      testWidgets('$name使蜡烛变少: 挂起的脏区终点收口到新长度', (tester) async {
+        const key = ComputedIndicatorKey('shrink');
+        final calls = <({Range range, bool reset, int length})>[];
+        final indicator = _RunningTotalIndicator(key: key, log: LifecycleLog(), calls: calls);
+        final manager = IndicatorPaintObjectManager(
+          configuration: FakeFlexiKlineConfiguration(mainChildren: {key}),
+        );
+        manager.mountIndicators(
+          candle: TestCandleIndicator(),
+          time: TestTimeIndicator(),
+          mainIndicators: [indicator],
+          subIndicators: const [],
+          context: FakePaintContext(),
+        );
+        final data = KlineData(_spec);
+        addTearDown(data.dispose);
+        addTearDown(manager.dispose);
+        var elapsed = Duration.zero;
+        final pipeline = KlineDataPipeline(
+          data,
+          manager,
+          elapsed: () => elapsed,
+          onCandlesMerged: ({required replace}) {},
+          onComputed: () {},
+        );
+        addTearDown(pipeline.dispose);
+        pipeline.start();
+        pipeline.replace([for (final ts in initialTs) _candle(ts, close: ts)]);
+        calls.clear();
+        indicator.values.clear();
+
+        pipeline.updateLatest([_candle(initialTs.last, close: initialTs.last)]);
+        pipeline.updateLatest([for (final ts in batchTs) _candle(ts, close: ts)]);
+        elapsed += const Duration(milliseconds: 600);
+        await tester.pump(const Duration(milliseconds: 600));
+
+        expect(data.list.map((item) => item.ts), expectedTs);
+        expect(calls, [(range: Range(expectedStart, expectedTs.length), reset: false, length: expectedTs.length)]);
+        final incrementalValues = List<double?>.of(indicator.values.single);
+        pipeline.invalidateAll();
+        expect(indicator.values, [incrementalValues, incrementalValues]);
+      });
+    }
   });
 }
 
-/// 记录每次 compute 的区间、是否全量与当时的数据长度。
 class _CallRecordingIndicator extends SpyComputedIndicator {
   _CallRecordingIndicator({required super.key, required super.log, required this.calls});
 
@@ -753,6 +801,31 @@ class _CallRecordingCalculator extends IndicatorCalculator<_CallRecordingIndicat
   @override
   void compute(KlineData data, Range range, {bool reset = false}) {
     indicator.calls.add((range: range, reset: reset, length: data.length));
+  }
+}
+
+class _RunningTotalIndicator extends SpyComputedIndicator {
+  _RunningTotalIndicator({required super.key, required super.log, required this.calls});
+
+  final List<({Range range, bool reset, int length})> calls;
+  final values = <List<double?>>[];
+
+  @override
+  IndicatorCalculator createCalculator(int dataIndex) => _RunningTotalCalculator(this, dataIndex);
+}
+
+class _RunningTotalCalculator extends IndicatorCalculator<_RunningTotalIndicator> {
+  _RunningTotalCalculator(super.indicator, super.dataIndex);
+
+  @override
+  void compute(KlineData data, Range range, {bool reset = false}) {
+    var total = range.start == 0 ? 0.0 : data[range.start - 1].get<double>(dataIndex)!;
+    for (var index = range.start; index < range.end; index++) {
+      total += data[index].close;
+      data[index].set(dataIndex, total);
+    }
+    indicator.calls.add((range: range, reset: reset, length: data.length));
+    indicator.values.add([for (final candle in data.list) candle.get<double>(dataIndex)]);
   }
 }
 
