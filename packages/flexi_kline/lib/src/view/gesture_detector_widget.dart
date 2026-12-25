@@ -153,9 +153,17 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
     );
   }
 
+  /// 绘制偏移是否已夹在 [delta] 方向的边界上。
+  bool _clampedToward(double delta) {
+    final offset = controller.paintDxOffset;
+    return delta < 0
+        ? offset <= controller.minPaintDxOffset + precisionError
+        : offset >= controller.maxPaintDxOffset - precisionError;
+  }
+
   /// 以动画的形式在[panDuration]内从[begin]移动到[end]指定位置
   /// [tolerance] 惯性平移参数
-  /// [onCompleted] 动画完成回调
+  /// [onCompleted] 动画完成回调; 惯性撞到边界时提前完成也会回调。
   @protected
   Future<bool> animateToPosition(
     double begin,
@@ -194,6 +202,8 @@ abstract class GestureDetectorState<T extends GestureDetectorWidget> extends Sta
       final delta = value - last;
       last = value;
       controller.onChartMove(Offset(delta, 0));
+      // 已夹在边界上且剩余位移仍朝外: 之后每帧空转, 提前完成。
+      if (delta != 0 && (end - value) * delta >= 0 && _clampedToward(delta)) current.stop(canceled: false);
     });
 
     try {
