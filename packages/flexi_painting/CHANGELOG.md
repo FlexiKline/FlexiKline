@@ -1,3 +1,6 @@
+## 0.3.1
+* Add `TooltipStyle.rowSpacing` (default 0) for the gap between rows of `TooltipPainter`: the card height includes it, the row hit rects do not.
+
 ## 0.3.0
 * Add `LinePainter` and `LineStyle` (built from a `LinePattern`, or through `LineStyle.solid`, `dashed` and `dotted`) to draw a polyline from its vertices, reusing its paint, shader, buffers and path across frames: dashes and dots are computed only inside `bounds` (the clip bounds by default), so cost follows the visible length however far the points lie off the canvas, and each call submits a single draw.
 * Add `LinePainter.paintSegments` to draw separate segments (grid lines, crosshairs, a line with a gap) in one draw call.

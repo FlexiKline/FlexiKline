@@ -29,12 +29,13 @@ import 'text_layout_cache.dart';
 /// tooltip 的一行; 行样式为 null 时沿用列样式。
 typedef TooltipRow = ({String label, TextStyle? labelStyle, String value, TextStyle? valueStyle});
 
-/// tooltip 卡片的外观: 列基础文本样式、两列间距、行内排布、装饰与内边距。不可变, 按值比较。
+/// tooltip 卡片的外观: 列基础文本样式、两列间距、行间距、行内排布、装饰与内边距。不可变, 按值比较。
 @immutable
 final class TooltipStyle {
   const TooltipStyle({
     this.text = const TextStyle(),
     this.spacing = 0,
+    this.rowSpacing = 0,
     this.alignment = MainAxisAlignment.spaceBetween,
     this.decoration,
     this.padding = EdgeInsets.zero,
@@ -45,6 +46,9 @@ final class TooltipStyle {
 
   /// 两列间的最小间距, 小于 0 按 0 计。
   final double spacing;
+
+  /// 相邻两行间的间距, 小于 0 按 0 计; 逐行命中区不含间距。
+  final double rowSpacing;
 
   /// 定宽与行内排布, 语义见 [TooltipPainter]。
   final MainAxisAlignment alignment;
@@ -60,23 +64,26 @@ final class TooltipStyle {
       other is TooltipStyle &&
           text == other.text &&
           spacing == other.spacing &&
+          rowSpacing == other.rowSpacing &&
           alignment == other.alignment &&
           decoration == other.decoration &&
           padding == other.padding;
 
   @override
-  int get hashCode => Object.hash(text, spacing, alignment, decoration, padding);
+  int get hashCode => Object.hash(text, spacing, rowSpacing, alignment, decoration, padding);
 
   /// 派生变体。参数为 null 表示沿用原值, 因此不能借此清除 [decoration]。
   TooltipStyle copyWith({
     TextStyle? text,
     double? spacing,
+    double? rowSpacing,
     MainAxisAlignment? alignment,
     ShapeDecoration? decoration,
     EdgeInsets? padding,
   }) => TooltipStyle(
     text: text ?? this.text,
     spacing: spacing ?? this.spacing,
+    rowSpacing: rowSpacing ?? this.rowSpacing,
     alignment: alignment ?? this.alignment,
     decoration: decoration ?? this.decoration,
     padding: padding ?? this.padding,
@@ -192,7 +199,7 @@ final class TooltipPainter implements PaintResource {
       label.paint(canvas, Offset(left + labelDx, top + (height - label.height) / 2));
       value.paint(canvas, Offset(left + valueDx, top + (height - value.height) / 2));
       rows.add(Rect.fromLTRB(card.left, top, card.right, top + height));
-      top += height;
+      top += height + key.rowGap;
     }
     _decoration.paintBorder(canvas, card);
     return (bounds: card, rows: rows);
@@ -217,6 +224,7 @@ final class TooltipPainter implements PaintResource {
     final key = (
       style: style.text,
       gap: math.max(0.0, style.spacing),
+      rowGap: math.max(0.0, style.rowSpacing),
       alignment: style.alignment,
       minContentWidth: minContentWidth,
       maxContentWidth: maxContentWidth,
@@ -233,7 +241,7 @@ final class TooltipPainter implements PaintResource {
       debugMeasureCount++;
       return true;
     }());
-    final (:style, :gap, :alignment, :minContentWidth, :maxContentWidth) = key;
+    final (:style, :gap, :rowGap, :alignment, :minContentWidth, :maxContentWidth) = key;
     _configure(style, infos.length, alignment == MainAxisAlignment.spaceEvenly);
 
     final labels = _labelRows..clear();
@@ -273,7 +281,7 @@ final class TooltipPainter implements PaintResource {
       }
     }
 
-    double contentHeight = 0;
+    double contentHeight = (infos.length - 1) * rowGap;
     for (var i = 0; i < infos.length; i++) {
       contentHeight += math.max(labels[i].height, values[i].height);
     }
@@ -365,6 +373,7 @@ final class TooltipPainter implements PaintResource {
 typedef _MeasureKey = ({
   TextStyle style,
   double gap,
+  double rowGap,
   MainAxisAlignment alignment,
   double? minContentWidth,
   double maxContentWidth,

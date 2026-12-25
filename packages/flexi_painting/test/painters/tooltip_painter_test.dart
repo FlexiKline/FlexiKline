@@ -65,6 +65,7 @@ void main() {
     Offset anchor = const Offset(10, 10),
     Alignment align = Alignment.topLeft,
     MainAxisAlignment alignment = MainAxisAlignment.spaceBetween,
+    double rowSpacing = 0,
     Rect? bounds,
     double? minContentWidth,
     double maxContentWidth = double.infinity,
@@ -75,6 +76,7 @@ void main() {
     TooltipStyle(
       text: _style,
       spacing: 8,
+      rowSpacing: rowSpacing,
       alignment: alignment,
       decoration: decoration,
       padding: _padding,
@@ -475,6 +477,78 @@ void main() {
     });
   });
 
+  group('rowSpacing', () {
+    final rows = [_row('Open', '1.00'), _row('High', '2.00'), _row('Close', '3.00')];
+
+    test('相邻行 top 差 = 行高 + rowSpacing, 卡片高 = 各行高之和 + 行间隙 + 上下 padding', () {
+      final plain = paint(RecordingCanvas(), rows);
+      final card = paint(RecordingCanvas(), rows, rowSpacing: 4);
+
+      expect(card.rows, hasLength(3));
+      for (var i = 0; i < 2; i++) {
+        expect(card.rows[i + 1].top - card.rows[i].top, closeTo(card.rows[i].height + 4, 0.001));
+      }
+      expect(card.bounds.height, closeTo(plain.bounds.height + 8, 0.001));
+      expect(card.rows.first.top, card.bounds.top + _padding.top);
+      expect(card.rows.last.bottom, closeTo(card.bounds.bottom - _padding.bottom, 0.001));
+    });
+
+    test('命中区保持行自身高度, 间隙不属于任何一行', () {
+      final plain = paint(RecordingCanvas(), rows);
+      final card = paint(RecordingCanvas(), rows, rowSpacing: 4);
+
+      for (var i = 0; i < 3; i++) {
+        expect(card.rows[i].height, closeTo(plain.rows[i].height, 0.001));
+      }
+      final gap = Offset(card.bounds.center.dx, (card.rows[0].bottom + card.rows[1].top) / 2);
+      expect(card.rows.any((row) => row.contains(gap)), isFalse);
+    });
+
+    test('文字随行下移 rowSpacing', () {
+      final plain = RecordingCanvas();
+      final spaced = RecordingCanvas();
+      paint(plain, rows);
+      paint(spaced, rows, rowSpacing: 4);
+
+      double dy(RecordingCanvas c, int i) =>
+          c.invocations.where((e) => e.memberName == #drawParagraph).toList()[i].positionalArguments[1].dy as double;
+      // 每行依次绘制 label 与 value。
+      for (var row = 0; row < 3; row++) {
+        expect(dy(spaced, row * 2) - dy(plain, row * 2), closeTo(row * 4, 0.001));
+        expect(dy(spaced, row * 2 + 1) - dy(plain, row * 2 + 1), closeTo(row * 4, 0.001));
+      }
+    });
+
+    test('单行不加间距, 空列表为 Size.zero', () {
+      final single = [_row('Open', '1.00')];
+      expect(paint(RecordingCanvas(), single, rowSpacing: 4).bounds.size, paint(RecordingCanvas(), single).bounds.size);
+
+      const style = TooltipStyle(text: _style, rowSpacing: 4, padding: _padding);
+      expect(painter.measureWith(single, style), painter.measureWith(single, style.copyWith(rowSpacing: 0)));
+      expect(painter.measureWith(const [], style), Size.zero);
+    });
+
+    test('measureWith 的尺寸等于 paintWith 绘制出的卡片尺寸', () {
+      const style = TooltipStyle(text: _style, spacing: 8, rowSpacing: 4, decoration: _decoration, padding: _padding);
+      TooltipPainter.debugMeasureCount = 0;
+      final size = painter.measureWith(rows, style);
+      final card = painter.paintWith(RecordingCanvas(), [...rows], style, anchor: Offset.zero);
+
+      expect(size, card.bounds.size);
+      expect(size.height, closeTo(painter.measureWith(rows, style.copyWith(rowSpacing: 0)).height + 8, 0.001));
+      expect(TooltipPainter.debugMeasureCount, 2, reason: 'rowSpacing 变化时重排, 相同时复用');
+    });
+
+    test('负值按 0 计, 与 0 共用排版', () {
+      TooltipPainter.debugMeasureCount = 0;
+      final zero = paint(RecordingCanvas(), rows);
+      final negative = paint(RecordingCanvas(), rows, rowSpacing: -5);
+
+      expect(negative.bounds, zero.bounds);
+      expect(TooltipPainter.debugMeasureCount, 1);
+    });
+  });
+
   test('空列表不画任何东西', () {
     final canvas = RecordingCanvas();
     final card = paint(canvas, const []);
@@ -524,6 +598,7 @@ void main() {
       const style = TooltipStyle();
       expect(style.text, const TextStyle());
       expect(style.spacing, 0);
+      expect(style.rowSpacing, 0);
       expect(style.alignment, MainAxisAlignment.spaceBetween);
       expect(style.decoration, isNull);
       expect(style.padding, EdgeInsets.zero);
@@ -532,6 +607,7 @@ void main() {
     final variants = <String, TooltipStyle>{
       'text': base.copyWith(text: const TextStyle(fontSize: 11)),
       'spacing': base.copyWith(spacing: 9),
+      'rowSpacing': base.copyWith(rowSpacing: 2),
       'alignment': base.copyWith(alignment: MainAxisAlignment.start),
       'decoration': base.copyWith(decoration: const ShapeDecoration(shape: RoundedRectangleBorder())),
       'padding': base.copyWith(padding: EdgeInsets.zero),
