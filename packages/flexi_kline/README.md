@@ -25,7 +25,7 @@ Real-device benchmark results: [docs/benchmark](https://github.com/FlexiKline/Fl
 
 ## Versioning
 
-2.x is a refactoring phase: any 2.x release, patch releases included, may contain breaking changes, each marked `(Breaking Changes)` in the [CHANGELOG](CHANGELOG.md). Pin the version you have tested, for example `flexi_kline: 2.9.0`, and read the CHANGELOG before upgrading. The API is planned to stabilize in 3.0.0; from then on, releases follow semantic versioning.
+2.x is a refactoring phase: any 2.x release, patch releases included, may contain breaking changes, each marked `(Breaking Changes)` in the [CHANGELOG](CHANGELOG.md). Pin the version you have tested, for example `flexi_kline: 2.9.2`, and read the CHANGELOG before upgrading. The API is planned to stabilize in 3.0.0; from then on, releases follow semantic versioning.
 
 ## Features
 
@@ -42,7 +42,7 @@ Add the dependency to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flexi_kline: ^2.9.0
+  flexi_kline: ^2.9.2
 ```
 
 Then run:

@@ -38,7 +38,7 @@
 
 ```yaml
 dependencies:
-  flexi_painting: ^0.3.0
+  flexi_painting: ^0.3.1
 ```
 
 ```dart
