@@ -2,6 +2,7 @@
 * Fix drawings and the crosshair price label lagging behind candles when the Y axis changes: while the Y range is smoothing, after zooming or scaling, after showing or hiding a main indicator, or after the main tips area changes height.
 
 * Fix inertial panning that hits the data edge idling until its full duration: it now finishes on the frame it is clamped, so the `pan` event and pan-end handling no longer lag.
+* Rename `switchKlineData(useCachePaintDxOffset:)` to `resetPaintDxOffset` with default `false`: on an unchanged key, `true` now resets the paint offset to the latest, which the old name implied the opposite of (Breaking Changes).
 
 ## 2.9.1
 * Coalesce gesture updates once per frame; remove `throttleOnFps`, `refreshInterval` and `currentFps` (Breaking Changes).

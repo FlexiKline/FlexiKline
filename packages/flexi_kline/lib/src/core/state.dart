@@ -465,14 +465,14 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
   /// 切换[spec]规格指定的蜡烛数据
   /// [spec] 待切换的[KlineSpec]
   /// [useCacheFirst] 是否优先使用缓存. 注: 如果有缓存数据(说明之前加载过), loading不会展示.
-  /// [useCachePaintDxOffset] 是否仍使用缓存的绘制位置(如果当前没有切换请求);
+  /// [resetPaintDxOffset] 命中缓存且 key 未变时是否复位绘制偏移; key 变化时总是复位。
   /// return
   ///   1. true:  代表使用了缓存, [klineData] 的加载状态为 [KlineLoadingState.none], 不展示 loading
   ///   2. false: 代表未使用缓存; 且 [klineData] 数据会被清空(如果有).
   bool switchKlineData(
     KlineSpec spec, {
     bool useCacheFirst = true,
-    bool useCachePaintDxOffset = false,
+    bool resetPaintDxOffset = false,
   }) {
     dispatchInteractionEvent(FlexiKlineEventType.switchKlineData, {
       'symbol': spec.symbol,
@@ -484,7 +484,7 @@ mixin StateBinding on KlineBindingBase, SettingBinding {
       // 如果优先使用缓存且缓存数据不为空时, 设置缓存为当前KlineData, 同时结束loading状态.
       _setKlineData(
         data,
-        resetPaintDxOffset: spec.key != klineDataKey ? true : useCachePaintDxOffset,
+        resetPaintDxOffset: spec.key != klineDataKey || resetPaintDxOffset,
       );
       return true;
     }

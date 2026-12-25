@@ -76,7 +76,6 @@ mixin KlineDataCenterMixin<T extends StatefulWidget> on KlineStateBase<T> {
     klineController.switchKlineData(
       spec,
       useCacheFirst: !reset,
-      useCachePaintDxOffset: true,
     );
 
     final candles = await klineRepository.fetchCandles(

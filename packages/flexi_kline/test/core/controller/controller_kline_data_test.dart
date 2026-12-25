@@ -62,6 +62,23 @@ class _SpecChangeSpyController extends FlexiKlineController {
 
 void main() {
   group('v2.2.0/FlexiKlineController/kline_data', () {
+    testWidgets('同 key 命中缓存: 默认保留绘制偏移, resetPaintDxOffset 为 true 时复位', (tester) async {
+      final scene = await pumpChartInListView(tester, spec: _spec, candles: genFlatCandleList(count: 120));
+      addTearDown(() => disposeChart(tester, scene.chart));
+      final chart = scene.chart;
+      final initial = chart.getInitPaintDxOffset();
+
+      chart.onChartMove(const Offset(-50, 0));
+      final moved = chart.paintDxOffset;
+      expect(moved, isNot(initial), reason: '前置: 偏移已离开初始位置');
+
+      expect(chart.switchKlineData(_spec), isTrue);
+      expect(chart.paintDxOffset, moved, reason: '默认不复位, 保留当前位置');
+
+      expect(chart.switchKlineData(_spec, resetPaintDxOffset: true), isTrue);
+      expect(chart.paintDxOffset, initial);
+    });
+
     testWidgets('mount 前切换 spec 只保留最终 Current 的 pending', (tester) async {
       final scene = ControllerScenario();
       addTearDown(scene.dispose);
